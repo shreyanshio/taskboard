@@ -117,9 +117,128 @@ class TelegramTokenStore:
 
 TELEGRAM_TOKEN_DB_PATH = os.getenv(
     "TELEGRAM_TOKEN_DB_PATH",
-    os.path.join(os.getenv("TMPDIR", "/tmp"), "taskboard_telegram_tokens.sqlite3"),
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "taskboard_telegram_tokens.sqlite3"),
 )
-telegram_token_store = TelegramTokenStore(TELEGRAM_TOKEN_DB_PATH)
+
+
+class ResilientTelegramTokenStore(TelegramTokenStore):
+    """Durable token store: prefers Supabase `telegram_login_tokens` table across
+    ephemeral container restarts, falling back to local SQLite if the table
+    migration has not been applied yet.
+    """
+
+    def __init__(self, path: str, supabase_client: "SupabaseClient | None" = None) -> None:
+        super().__init__(path)
+        self._sb = supabase_client
+        self._use_supabase: bool | None = None
+
+    async def _supabase_available(self) -> bool:
+        if self._sb is None:
+            return False
+        if self._use_supabase is not None:
+            return self._use_supabase
+        try:
+            await self._sb.request("GET", "telegram_login_tokens", params={"select": "token", "limit": "1"})
+            self._use_supabase = True
+        except Exception:
+            self._use_supabase = False
+        return self._use_supabase
+
+    async def acreate(self, token: str, created_at: float) -> None:
+        if await self._supabase_available():
+            try:
+                await self._sb.request(
+                    "POST",
+                    "telegram_login_tokens",
+                    headers={"prefer": "return=minimal"},
+                    json={"token": token, "created_at": created_at, "verified": False},
+                )
+                return
+            except Exception:
+                self._use_supabase = False
+        self.create(token, created_at)
+
+    async def aget(self, token: str) -> dict[str, Any] | None:
+        if await self._supabase_available():
+            try:
+                rows = await self._sb.request(
+                    "GET",
+                    "telegram_login_tokens",
+                    params={"token": f"eq.{token}", "limit": "1"},
+                )
+                return rows[0] if rows else None
+            except Exception:
+                self._use_supabase = False
+        return self.get(token)
+
+    async def aupdate(self, token: str, values: dict[str, Any]) -> None:
+        if await self._supabase_available():
+            allowed = {
+                "telegram_id", "display_name", "telegram_username", "verified",
+                "verify_chat_id", "verify_message_id",
+            }
+            patch = {k: (bool(v) if k == "verified" else v) for k, v in values.items() if k in allowed}
+            if not patch:
+                return
+            try:
+                await self._sb.request(
+                    "PATCH",
+                    "telegram_login_tokens",
+                    params={"token": f"eq.{token}"},
+                    headers={"prefer": "return=minimal"},
+                    json=patch,
+                )
+                return
+            except Exception:
+                self._use_supabase = False
+        self.update(token, values)
+
+    async def adelete(self, token: str) -> None:
+        if await self._supabase_available():
+            try:
+                await self._sb.request(
+                    "DELETE",
+                    "telegram_login_tokens",
+                    params={"token": f"eq.{token}"},
+                    headers={"prefer": "return=minimal"},
+                )
+                return
+            except Exception:
+                self._use_supabase = False
+        self.delete(token)
+
+    async def aconsume_verified(self, token: str, now: float, max_age: float = 300) -> dict[str, Any] | None:
+        if await self._supabase_available():
+            try:
+                rows = await self._sb.request(
+                    "DELETE",
+                    "telegram_login_tokens",
+                    params={"token": f"eq.{token}", "verified": "eq.true"},
+                    headers={"prefer": "return=representation"},
+                )
+                row = rows[0] if rows else None
+                if not row:
+                    return None
+                if now - float(row["created_at"]) > max_age:
+                    return None
+                return row
+            except Exception:
+                self._use_supabase = False
+        return self.consume_verified(token, now, max_age=max_age)
+
+    async def apurge_expired(self, cutoff: float) -> None:
+        if await self._supabase_available():
+            try:
+                await self._sb.request(
+                    "DELETE",
+                    "telegram_login_tokens",
+                    params={"created_at": f"lt.{cutoff}"},
+                    headers={"prefer": "return=minimal"},
+                )
+                return
+            except Exception:
+                self._use_supabase = False
+        self.purge_expired(cutoff)
 
 
 class SupabaseError(RuntimeError):
@@ -257,6 +376,7 @@ class SupabaseClient:
 
 
 sb = SupabaseClient(SUPABASE_URL, SUPABASE_KEY)
+telegram_token_store = ResilientTelegramTokenStore(TELEGRAM_TOKEN_DB_PATH, sb)
 
 
 def today_key() -> str:
@@ -448,11 +568,11 @@ async def require_linked_user(update: Update) -> dict[str, Any] | None:
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     # Deep-link login flow: /start <token>
     token = context.args[0] if context.args else ""
-    entry = telegram_token_store.get(token) if token else None
+    entry = await telegram_token_store.aget(token) if token else None
     if entry:
         now = time.time()
         if now - float(entry["created_at"]) > 300:
-            telegram_token_store.delete(token)
+            await telegram_token_store.adelete(token)
             await update.message.reply_text("This login link has expired. Please try again from the TaskBoard website.")
             return
 
@@ -461,7 +581,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         if tg_user.last_name:
             display_name += f" {tg_user.last_name}"
         username = tg_user.username or ""
-        telegram_token_store.update(token, {
+        await telegram_token_store.aupdate(token, {
             "telegram_id": tg_user.id,
             "display_name": display_name,
             "telegram_username": username,
@@ -475,7 +595,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             reply_markup=get_login_keyboard(callback_url),
         )
         # Remember this message so it can be removed after login completes.
-        telegram_token_store.update(token, {
+        await telegram_token_store.aupdate(token, {
             "verify_chat_id": update.effective_chat.id,
             "verify_message_id": sent.message_id,
         })
@@ -658,13 +778,18 @@ async def study(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         total_secs = sum(int(s.get("secs") or 0) for s in study_subjects if isinstance(s, dict))
         if total_secs > 0:
             try:
-                await sb.request("POST", "study_history", json={
-                    "user_id": str(user["id"]),
-                    "date": study_date,
-                    "subjects": subjects_dict,
-                    "total_secs": total_secs,
-                    "updated_at": datetime.now().isoformat()
-                })
+                await sb.request(
+                    "POST",
+                    "study_history",
+                    headers={"prefer": "resolution=merge-duplicates,return=minimal"},
+                    json={
+                        "user_id": str(user["id"]),
+                        "date": study_date,
+                        "subjects": subjects_dict,
+                        "total_secs": total_secs,
+                        "updated_at": datetime.now(ZoneInfo(APP_TIMEZONE)).isoformat(),
+                    },
+                )
             except Exception:
                 pass
         

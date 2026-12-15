@@ -5,18 +5,21 @@ import os
 import time
 import uuid
 from calendar import monthrange
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
-from pydantic import BaseModel, ConfigDict
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler
 
 from telegram_bot import (
+    APP_TIMEZONE,
     BOT_TOKEN,
     sb,
     button_handler,
@@ -37,7 +40,11 @@ from telegram_bot import (
 SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
 SUPABASE_SERVICE_ROLE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
 SUPABASE_ANON_KEY = os.environ["SUPABASE_ANON_KEY"]
+TELEGRAM_BOT_USERNAME = os.getenv("TELEGRAM_BOT_USERNAME", "taskboard7_bot").strip().lstrip("@")
+TELEGRAM_ENABLE_POLLING = os.getenv("TELEGRAM_ENABLE_POLLING", "true").strip().lower() in {"1", "true", "yes", "on"}
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+FRONTEND_DIST_DIR = os.path.join(BASE_DIR, "frontend", "dist")
+FRONTEND_ASSETS_DIR = os.path.join(FRONTEND_DIST_DIR, "assets")
 ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv("ALLOWED_ORIGINS", "*").split(",")
@@ -69,14 +76,26 @@ class LoginBody(BaseModel):
 
 
 class SignupBody(BaseModel):
-    name: str
-    email: str
-    password: str
+    name: str = Field(min_length=1, max_length=80)
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=6, max_length=128)
+
+
+class PasswordChangeBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    new_password: str = Field(min_length=6, max_length=128)
+
+
+class RecoverBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=254)
 
 
 class TaskBody(BaseModel):
-    title: str
-    description: str = ""
+    title: str = Field(min_length=1, max_length=300)
+    description: str = Field(default="", max_length=5000)
     category: str = "study"
     priority: str = "normal"
     date: str
@@ -165,6 +184,25 @@ async def fetch_telegram_avatar_data_url(telegram_id: int) -> str | None:
         return None  # Avatar fetch is best-effort; login must still succeed.
 
 
+def _extract_auth_error_detail(response: httpx.Response) -> str:
+    """Return a safe, user-facing authentication error without leaking internals."""
+    if response.status_code >= 500:
+        return "Authentication service is temporarily unavailable. Please try again."
+    try:
+        payload = response.json()
+        if isinstance(payload, dict):
+            msg = payload.get("msg") or payload.get("error_description") or payload.get("message")
+            if isinstance(msg, str) and msg.strip():
+                return msg.strip()
+    except Exception:
+        pass
+    if response.status_code == 401:
+        return "Invalid or expired session."
+    if response.status_code == 400:
+        return "Invalid authentication request."
+    return "Authentication failed. Please try again."
+
+
 async def supabase_auth_request(method: str, path: str, **kwargs: Any) -> Any:
     headers = kwargs.pop("headers", {})
     headers.update({"apikey": SUPABASE_ANON_KEY})
@@ -176,7 +214,7 @@ async def supabase_auth_request(method: str, path: str, **kwargs: Any) -> Any:
             **kwargs,
         )
     if response.status_code >= 400:
-        raise HTTPException(status_code=response.status_code, detail=response.text)
+        raise HTTPException(status_code=response.status_code, detail=_extract_auth_error_detail(response))
     return response.json() if response.content else None
 
 
@@ -231,15 +269,23 @@ def clean_payload(payload: Any) -> Any:
     return {k: v for k, v in payload.items() if v is not None}
 
 
-def restricted_params(table: str, raw_params: dict[str, str], profile: dict[str, Any]) -> dict[str, str]:
-    params = dict(raw_params)
-    if table in {"tasks", "quick_notes", "routines", "routine_logs"}:
-        params["user_id"] = f"eq.{profile['id']}"
-    elif table == "study_history":
-        params["user_id"] = f"eq.{profile['id']}"
-    elif table == "users":
-        params["id"] = f"eq.{profile['id']}"
-    return params
+def restricted_params(
+    table: str,
+    raw_params: list[tuple[str, str]],
+    profile: dict[str, Any],
+) -> list[tuple[str, str]]:
+    """Preserve duplicate query filters (e.g. date=gte...&date=lte...) while
+    enforcing per-user isolation on protected columns.
+    """
+    if table in {"tasks", "quick_notes", "routines", "routine_logs", "study_history"}:
+        filtered = [(k, v) for k, v in raw_params if k != "user_id"]
+        filtered.append(("user_id", f"eq.{profile['id']}"))
+        return filtered
+    if table == "users":
+        filtered = [(k, v) for k, v in raw_params if k != "id"]
+        filtered.append(("id", f"eq.{profile['id']}"))
+        return filtered
+    return list(raw_params)
 
 
 PROFILE_EDIT_FIELDS = {
@@ -252,12 +298,12 @@ PROTECTED_PROFILE_FIELDS = {
 REST_PATCH_FIELDS: dict[str, set[str]] = {
     "users": PROFILE_EDIT_FIELDS,
     "tasks": {"title", "description", "category", "priority", "date", "time", "subtasks", "done", "pinned", "done_at"},
-    "quick_notes": {"content"},
+    "quick_notes": {"content", "updated_at"},
     "study_history": {"date", "subjects", "total_secs", "updated_at"},
 }
 REST_POST_FIELDS: dict[str, set[str]] = {
     "tasks": {"user_id", "title", "description", "category", "priority", "date", "time", "subtasks", "done", "pinned", "done_at"},
-    "quick_notes": {"user_id", "content"},
+    "quick_notes": {"user_id", "content", "updated_at"},
     "study_history": {"user_id", "date", "subjects", "total_secs", "updated_at"},
     "routines": {"user_id", "name", "icon", "order", "archived"},
     "routine_logs": {"user_id", "routine_id", "date", "done"},
@@ -353,14 +399,60 @@ async def persist_validated_study(profile: dict[str, Any], body: StudySyncBody) 
     return rows[0] if rows else {**profile, **patch}
 
 
+_polling_lock_path: str | None = None
+
+
+def _acquire_polling_lock(token: str) -> bool:
+    """Ensure only one process on this host polls Telegram for a given bot token."""
+    global _polling_lock_path
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()[:12]
+    lock_dir = os.path.join(BASE_DIR, ".locks")
+    os.makedirs(lock_dir, exist_ok=True)
+    lock_path = os.path.join(lock_dir, f"tg_poll_{token_hash}.lock")
+    if os.path.exists(lock_path):
+        try:
+            with open(lock_path, "r", encoding="utf-8") as fh:
+                old_pid = int((fh.read() or "0").strip() or 0)
+            if old_pid and old_pid != os.getpid():
+                try:
+                    os.kill(old_pid, 0)
+                    return False  # Another live process holds the polling lock
+                except OSError:
+                    pass  # Stale lock from a dead process
+        except Exception:
+            pass
+    try:
+        with open(lock_path, "w", encoding="utf-8") as fh:
+            fh.write(str(os.getpid()))
+        _polling_lock_path = lock_path
+        return True
+    except Exception:
+        return True
+
+
+def _release_polling_lock() -> None:
+    global _polling_lock_path
+    if _polling_lock_path and os.path.exists(_polling_lock_path):
+        try:
+            os.remove(_polling_lock_path)
+        except OSError:
+            pass
+    _polling_lock_path = None
+
+
 @app.on_event("startup")
 async def startup() -> None:
-
     global telegram_app
     index_path = os.path.join(BASE_DIR, "index.html")
     print(f"[startup] index.html: {'found' if os.path.isfile(index_path) else 'MISSING'} at {index_path}")
     if not BOT_TOKEN:
         print("TELEGRAM_BOT_TOKEN is not set; website API will run without Telegram bot polling.")
+        return
+    if not TELEGRAM_ENABLE_POLLING:
+        print("TELEGRAM_ENABLE_POLLING is disabled; skipping Telegram bot polling in this worker.")
+        return
+    if not _acquire_polling_lock(BOT_TOKEN):
+        print("Another worker already holds the Telegram polling lock; skipping duplicate polling.")
         return
     telegram_app = Application.builder().token(BOT_TOKEN).build()
     telegram_app.add_handler(CommandHandler("start", start))
@@ -376,7 +468,7 @@ async def startup() -> None:
     telegram_app.add_error_handler(error_handler)
     await telegram_app.initialize()
     await telegram_app.start()
-    await telegram_app.updater.start_polling()
+    await telegram_app.updater.start_polling(drop_pending_updates=False)
 
 
 @app.on_event("shutdown")
@@ -397,17 +489,37 @@ async def shutdown() -> None:
                 await asyncio.wait_for(step(), timeout=5)
             except Exception as e:  # noqa: BLE001 - best-effort cleanup
                 print(f"Telegram bot shutdown step {step.__qualname__} failed: {e}")
+    _release_polling_lock()
     await sb.close()
 
 
 @app.get("/api/health")
-async def health() -> dict[str, str]:
-    return {"ok": "true"}
+async def health() -> dict[str, Any]:
+    """Lightweight liveness probe (does not query external services)."""
+    return {"ok": True, "status": "alive"}
+
+
+@app.get("/api/ready")
+async def readiness() -> JSONResponse:
+    """Database readiness probe — verifies Supabase REST connectivity without exposing secrets."""
+    try:
+        await sb.request("GET", "users", params={"select": "id", "limit": "1"})
+        return JSONResponse(status_code=200, content={"ok": True, "status": "ready", "database": "connected"})
+    except Exception as e:
+        print(f"[ready] database readiness check failed: {type(e).__name__}")
+        return JSONResponse(status_code=503, content={"ok": False, "status": "degraded", "database": "unavailable"})
+
+
+def _frontend_index_path() -> str:
+    dist_index = os.path.join(FRONTEND_DIST_DIR, "index.html")
+    if os.path.isfile(dist_index):
+        return dist_index
+    return os.path.join(BASE_DIR, "index.html")
 
 
 @app.get("/")
 async def index() -> FileResponse:
-    return FileResponse(os.path.join(BASE_DIR, "index.html"))
+    return FileResponse(_frontend_index_path())
 
 
 @app.post("/api/auth/login")
@@ -435,15 +547,15 @@ async def telegram_start() -> RedirectResponse:
     """Create a persistent, single-use token and redirect to the Telegram bot."""
     now = time.time()
     token = uuid.uuid4().hex
-    telegram_token_store.create(token, now)
-    telegram_token_store.purge_expired(now - 300)
-    return RedirectResponse(f"https://t.me/taskboard7_bot?start={token}")
+    await telegram_token_store.acreate(token, now)
+    await telegram_token_store.apurge_expired(now - 300)
+    return RedirectResponse(f"https://t.me/{TELEGRAM_BOT_USERNAME}?start={token}")
 
 
 @app.get("/api/auth/telegram/callback")
 async def telegram_callback(token: str, request: Request) -> RedirectResponse:
     """Verify the bot-filled token, create/sign-in the Supabase user, redirect with session hash."""
-    entry = telegram_token_store.consume_verified(token, time.time())
+    entry = await telegram_token_store.aconsume_verified(token, time.time())
     if not entry:
         raise HTTPException(status_code=400, detail="Invalid or expired token. Please try again.")
 
@@ -629,25 +741,62 @@ async def auth_user(user: dict[str, Any] = Depends(current_auth_user)) -> dict[s
     return user
 
 
+@app.post("/api/auth/password")
+async def update_password(
+    body: PasswordChangeBody,
+    authorization: str = Header(default=""),
+) -> dict[str, bool]:
+    """Update the authenticated user's password via Supabase Auth using their own bearer token."""
+    if not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Missing bearer token")
+    token = authorization.split(" ", 1)[1]
+    await supabase_auth_request(
+        "PUT",
+        "user",
+        headers={
+            "authorization": f"Bearer {token}",
+            "content-type": "application/json",
+        },
+        json={"password": body.new_password},
+    )
+    return {"ok": True}
+
+
+@app.post("/api/auth/recover")
+async def recover_password(body: RecoverBody, request: Request) -> dict[str, bool]:
+    """Trigger a real Supabase Auth password-reset email pointing back to this app."""
+    redirect_to = str(request.url_for("index"))
+    await supabase_auth_request(
+        "POST",
+        "recover",
+        params={"redirect_to": redirect_to},
+        json={"email": body.email.strip()},
+    )
+    return {"ok": True}
+
+
 @app.post("/api/auth/signup")
 async def signup(body: SignupBody) -> dict[str, Any]:
     result = await supabase_auth_request(
         "POST",
         "signup",
         json={
-            "email": body.email,
+            "email": body.email.strip(),
             "password": body.password,
-            "data": {"name": body.name, "full_name": body.name},
+            "data": {"name": body.name.strip(), "full_name": body.name.strip()},
         },
     )
     user_id = result.get("id") or (result.get("user") or {}).get("id")
     if user_id:
-        await sb.request(
-            "POST",
-            "users",
-            headers={"prefer": "return=minimal"},
-            json={"name": body.name, "email": body.email, "auth_id": user_id},
-        )
+        try:
+            await sb.request(
+                "POST",
+                "users",
+                headers={"prefer": "return=minimal"},
+                json={"name": body.name.strip(), "email": body.email.strip(), "auth_id": user_id},
+            )
+        except Exception as e:
+            print(f"[signup] profile pre-create deferred to first login: {type(e).__name__}")
     return result
 
 
@@ -774,7 +923,7 @@ async def routine_analytics(
     year: int | None = None,
     profile: dict[str, Any] = Depends(current_profile),
 ) -> dict[str, Any]:
-    target = datetime.now().date()
+    target = datetime.now(ZoneInfo(APP_TIMEZONE)).date()
     month = month or target.month
     year = year or target.year
     if month < 1 or month > 12 or year < 2000 or year > 2100:
@@ -866,7 +1015,7 @@ async def leaderboard(
             )
         except Exception as e:
             print(f"[leaderboard] all-time query failed: {type(e).__name__}: {e}")
-            raise HTTPException(status_code=500, detail=f"leaderboard(all) failed: {e}")
+            raise HTTPException(status_code=500, detail="Could not load leaderboard. Please try again.")
 
     target_date = date or today_key()
 
@@ -883,7 +1032,7 @@ async def leaderboard(
         )
     except Exception as e:
         print(f"[leaderboard] study_history query failed for date={target_date}: {type(e).__name__}: {e}")
-        raise HTTPException(status_code=500, detail=f"study_history query failed: {e}")
+        raise HTTPException(status_code=500, detail="Could not load leaderboard. Please try again.")
     if not hist_rows:
         return []
 
@@ -899,7 +1048,7 @@ async def leaderboard(
         )
     except Exception as e:
         print(f"[leaderboard] users query failed for ids={user_ids}: {type(e).__name__}: {e}")
-        raise HTTPException(status_code=500, detail=f"users query failed: {e}")
+        raise HTTPException(status_code=500, detail="Could not load leaderboard. Please try again.")
     users_by_id = {str(u["id"]): u for u in users_rows}
 
     result: list[dict[str, Any]] = []
@@ -931,7 +1080,7 @@ async def rest_proxy(
         raise HTTPException(status_code=403, detail="Table is not allowed")
 
     method = request.method
-    raw_params = dict(request.query_params)
+    raw_params = list(request.query_params.multi_items())
     params = restricted_params(table, raw_params, profile)
 
     if table == "leaderboard_view" and method != "GET":
@@ -944,8 +1093,8 @@ async def rest_proxy(
         try:
             raw_payload = await request.json()
         except Exception as e:
-            print(f"[rest_proxy] {method} {table}: invalid/empty JSON body — {type(e).__name__}: {e}")
-            raise HTTPException(status_code=400, detail=f"Invalid JSON body: {e}")
+            print(f"[rest_proxy] {method} {table}: invalid/empty JSON body — {type(e).__name__}")
+            raise HTTPException(status_code=400, detail="Invalid JSON request body")
     else:
         raw_payload = None
     # Validate every write before forwarding it to Supabase. In particular,
@@ -994,3 +1143,21 @@ async def rest_proxy(
             raise HTTPException(status_code=405, detail="Deleting users is disabled")
         await sb.request("DELETE", table, params=params, headers={"prefer": "return=minimal"})
         return {"ok": True}
+
+
+if os.path.isdir(FRONTEND_ASSETS_DIR):
+    app.mount("/assets", StaticFiles(directory=FRONTEND_ASSETS_DIR), name="frontend-assets")
+
+
+@app.get("/{full_path:path}")
+async def spa_fallback(full_path: str) -> FileResponse:
+    """Serve static files from frontend/dist or fall back to index.html for SPA routes.
+    API routes are never intercepted here.
+    """
+    if full_path.startswith("api/") or full_path == "api":
+        raise HTTPException(status_code=404, detail="API route not found")
+    candidate = os.path.realpath(os.path.join(FRONTEND_DIST_DIR, full_path))
+    dist_root = os.path.realpath(FRONTEND_DIST_DIR)
+    if candidate.startswith(dist_root + os.sep) and os.path.isfile(candidate):
+        return FileResponse(candidate)
+    return FileResponse(_frontend_index_path())
