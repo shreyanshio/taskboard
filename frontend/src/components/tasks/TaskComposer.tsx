@@ -71,22 +71,25 @@ export function TaskComposer({ onCreate, defaultDate }: TaskComposerProps) {
   return (
     <Card className="p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-display text-sm font-bold">Add Task</h3>
-        <span className="text-[11px] text-[var(--text-muted)]">
-          Prefix lines with <code className="rounded bg-[var(--elevated)] px-1">- </code> in notes for subtasks
+        <span className="font-mono-tech text-[11px] font-medium tracking-[0.14em] text-[var(--ink-secondary)] uppercase">
+          New Entry
+        </span>
+        <span className="font-mono-tech text-[10px] text-[var(--ink-muted)]">
+          Prefix lines with &quot;- &quot; for subtasks
         </span>
       </div>
 
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-3">
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-[1fr_145px_135px]">
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-[1fr_140px_130px]">
           <div>
             <Input
-              placeholder="What needs to be done?"
+              id="task-composer-title"
+              placeholder="What needs your attention?"
               aria-label="Task title"
               {...form.register('title')}
             />
             {form.formState.errors.title && (
-              <p className="mt-1 text-xs text-[var(--danger)]">{form.formState.errors.title.message}</p>
+              <p className="mt-1 text-xs text-[var(--ember)]">{form.formState.errors.title.message}</p>
             )}
           </div>
           <Select aria-label="Category" {...form.register('category')}>
@@ -103,17 +106,17 @@ export function TaskComposer({ onCreate, defaultDate }: TaskComposerProps) {
           </Select>
         </div>
 
-        <div className="grid grid-cols-1 items-start gap-2.5 md:grid-cols-[1fr_150px_125px_auto]">
+        <div className="grid grid-cols-1 items-start gap-2.5 md:grid-cols-[1fr_148px_122px_auto]">
           <Textarea
-            className="min-h-[40px] py-2"
+            className="min-h-[42px] py-2"
             rows={1}
             placeholder="Notes or - subtasks…"
             {...form.register('description')}
           />
           <Input type="date" aria-label="Due date" {...form.register('date')} />
           <Input type="time" aria-label="Due time" {...form.register('time')} />
-          <Button type="submit" className="h-10 w-full md:w-auto" loading={form.formState.isSubmitting}>
-            <Plus className="h-4 w-4" /> Add Task
+          <Button type="submit" className="h-10.5 w-full md:w-auto" loading={form.formState.isSubmitting}>
+            <Plus className="h-4 w-4" /> Add task
           </Button>
         </div>
       </form>

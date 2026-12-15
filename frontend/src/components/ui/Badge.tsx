@@ -2,23 +2,23 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  variant?: 'default' | 'indigo' | 'mint' | 'warning' | 'danger' | 'info';
+  variant?: 'default' | 'moss' | 'ember' | 'ochre' | 'danger' | 'forest';
 }
 
 export function Badge({ className, variant = 'default', ...props }: BadgeProps) {
   const styles: Record<NonNullable<BadgeProps['variant']>, string> = {
-    default: 'bg-[var(--elevated)] text-[var(--text-secondary)] border-[var(--border)]',
-    indigo: 'bg-[var(--indigo-soft)] text-[var(--indigo)] border-[var(--indigo)]/30',
-    mint: 'bg-[var(--mint-soft)] text-[var(--mint)] border-[var(--mint)]/30',
-    warning: 'bg-[var(--warning)]/15 text-[var(--warning)] border-[var(--warning)]/30',
-    danger: 'bg-[var(--danger)]/15 text-[var(--danger)] border-[var(--danger)]/30',
-    info: 'bg-[var(--info)]/15 text-[var(--info)] border-[var(--info)]/30',
+    default: 'bg-[var(--surface-secondary)] text-[var(--ink-secondary)] border-[var(--border)]',
+    moss: 'bg-[var(--sage-soft)] text-[var(--moss)] border-[var(--moss)]/30',
+    ember: 'bg-[var(--ember-soft)] text-[var(--ember)] border-[var(--ember)]/30',
+    ochre: 'bg-[var(--ochre-soft)] text-[var(--ochre)] border-[var(--ochre)]/35',
+    danger: 'bg-[var(--danger-soft)] text-[var(--danger)] border-[var(--danger)]/30',
+    forest: 'bg-[var(--forest)] text-[#F2EBDD] border-[var(--forest-elevated)]',
   };
 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold',
+        'inline-flex items-center gap-1 rounded-[5px] border px-2 py-0.5 font-mono-tech text-[11px] font-medium',
         styles[variant],
         className,
       )}

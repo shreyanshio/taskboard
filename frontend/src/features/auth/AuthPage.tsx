@@ -3,34 +3,26 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import {
-  ArrowRight,
-  CheckCircle2,
-  Clock,
-  Eye,
-  EyeOff,
-  KeyRound,
-  Sparkles,
-  Sun,
-  Moon,
-} from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, KeyRound, Mail, Moon, Sun } from 'lucide-react';
 import { toast } from 'sonner';
+import { BrandMark } from '@/components/shared/BrandMark';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { MOTION_EASE } from '@/lib/motion';
 import { authService } from '@/services/auth.service';
 import { profileService } from '@/services/profile.service';
 import { useAuthStore } from '@/stores/auth.store';
 import { useThemeStore } from '@/stores/theme.store';
 
 const loginSchema = z.object({
-  email: z.string().email('Enter a valid email address'),
-  password: z.string().min(1, 'Password is required'),
+  email: z.string().email('Please enter a valid email address'),
+  password: z.string().min(1, 'Please enter your password'),
 });
 
 const signupSchema = z
   .object({
     name: z.string().min(2, 'Name must be at least 2 characters').max(80),
-    email: z.string().email('Enter a valid email address'),
+    email: z.string().email('Please enter a valid email address'),
     password: z.string().min(6, 'Password must be at least 6 characters').max(128),
     confirmPassword: z.string(),
   })
@@ -40,7 +32,7 @@ const signupSchema = z
   });
 
 const recoverSchema = z.object({
-  email: z.string().email('Enter a valid email address'),
+  email: z.string().email('Please enter a valid email address'),
 });
 
 type LoginValues = z.infer<typeof loginSchema>;
@@ -75,7 +67,7 @@ export function AuthPage() {
       localStorage.setItem('tb_api_session_v1', JSON.stringify(session));
       const profile = await profileService.getMe();
       setAuthenticated(session, profile);
-      toast.success(`Welcome back, ${profile.name}!`);
+      toast.success(`Welcome back, ${profile.name}`);
     } catch (err) {
       setServerError(err instanceof Error ? err.message : 'Unable to sign in');
     }
@@ -101,9 +93,9 @@ export function AuthPage() {
         localStorage.setItem('tb_api_session_v1', JSON.stringify(session));
         const profile = await profileService.getMe();
         setAuthenticated(session, profile);
-        toast.success('Account created! Welcome to TaskBoard.');
+        toast.success('Your workspace is ready');
       } else {
-        setServerSuccess('Check your email to confirm your account, then sign in.');
+        setServerSuccess('Check your email to confirm your account, then return to sign in.');
       }
     } catch (err) {
       setServerError(err instanceof Error ? err.message : 'Unable to create account');
@@ -122,231 +114,272 @@ export function AuthPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text-primary)] lg:flex-row">
-      {/* Theme switcher */}
-      <button
-        type="button"
-        onClick={toggleTheme}
-        aria-label="Toggle color theme"
-        className="fixed top-4 right-4 z-30 flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)]/90 text-[var(--text-secondary)] backdrop-blur-sm transition-colors hover:border-[var(--indigo)] hover:text-[var(--text-primary)]"
+    <div className="relative flex min-h-screen flex-col bg-[var(--bg)] text-[var(--ink)] lg:flex-row">
+      {/* ═══ LEFT PANEL — DEEP FOREST & ACADEMIC STUDY FOLIO (58%) ═══ */}
+      <section
+        aria-label="Product overview"
+        className="relative hidden flex-col justify-between overflow-hidden bg-[#15251F] px-11 py-10 text-[#F2EBDD] lg:flex lg:w-[58%] xl:px-14"
       >
-        {resolved === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-      </button>
-
-      {/* Left Visual Composition */}
-      <div className="relative hidden flex-1 flex-col justify-between overflow-hidden border-r border-[var(--border)] bg-[var(--sidebar-bg)] p-12 lg:flex">
+        {/* Subtle paper-grain & soft radial depth — no loud gradients */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -left-24 h-96 w-96 rounded-full opacity-25 blur-3xl"
-          style={{ background: 'radial-gradient(circle, var(--indigo), transparent 70%)' }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -bottom-24 h-96 w-96 rounded-full opacity-20 blur-3xl"
-          style={{ background: 'radial-gradient(circle, var(--mint), transparent 70%)' }}
+          className="pointer-events-none absolute inset-0 opacity-45"
+          style={{
+            background:
+              'radial-gradient(circle at 22% 18%, rgba(38, 58, 48, 0.75) 0%, transparent 55%), radial-gradient(circle at 82% 85%, rgba(200, 121, 91, 0.08) 0%, transparent 45%)',
+          }}
         />
 
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35 }}
-          className="relative z-10 flex items-center gap-3"
-        >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[image:var(--indigo-grad)] font-display text-lg font-extrabold text-white shadow-md">
-            T
-          </div>
-          <span className="font-display text-xl font-extrabold tracking-tight">TaskBoard</span>
-          <span className="rounded-full border border-[var(--mint)]/30 bg-[var(--mint-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--mint)]">
-            2.0
-          </span>
-        </motion.div>
+        {/* Top Brand + Headline */}
+        <div className="relative z-10 max-w-xl">
+          <BrandMark tone="on-forest" size={32} />
 
-        <div className="relative z-10 my-auto max-w-lg py-10">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: MOTION_EASE }}
+            className="mt-9"
+          >
+            <h1 className="font-editorial text-[42px] leading-[1.09] font-normal tracking-[-0.025em] text-[#FBF9F3] xl:text-[48px]">
+              Make space for the
+              <br />
+              work that{' '}
+              <em className="font-editorial italic text-[#D98B69]">matters.</em>
+            </h1>
+            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[#B3BCAE]">
+              A quieter space for clearer plans, deeper focus and better days.
+            </p>
+          </motion.div>
+        </div>
+
+        {/* Signature Academic Study Folio Composition */}
+        <div className="relative z-10 my-auto py-8">
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.05 }}
+            transition={{ duration: 0.55, delay: 0.08, ease: MOTION_EASE }}
+            className="relative mx-auto max-w-[560px]"
           >
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)]">
-              <Sparkles className="h-3.5 w-3.5 text-[var(--indigo)]" />
-              Built for focused students &amp; daily learners
-            </div>
-            <h1 className="font-display text-4xl leading-[1.12] font-extrabold tracking-tight xl:text-[42px]">
-              Your goals deserve more than{' '}
-              <span className="text-[var(--mint)]">good intentions.</span>
-            </h1>
-            <p className="mt-4 text-base leading-relaxed text-[var(--text-secondary)]">
-              Plan smarter, focus deeper, and turn every productive day into meaningful progress.
-            </p>
-          </motion.div>
+            {/* Layered back folio sheet */}
+            <div
+              aria-hidden="true"
+              className="absolute -inset-x-2 top-3 -bottom-2 -rotate-1 rounded-[14px] border border-[#A8B69F]/20 bg-[#1D3027]"
+            />
 
-          {/* Illustrative preview cards */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.12 }}
-            className="mt-9 space-y-3.5"
-          >
-            <div className="grid grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/95 p-4 shadow-[var(--shadow-elevated)]">
-                <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                  <span className="flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
-                    <Clock className="h-3.5 w-3.5 text-[var(--mint)]" /> Study Timer
-                  </span>
-                  <span className="rounded-full bg-[var(--mint-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--mint)]">
-                    Preview
+            {/* Main Academic Folio Sheet */}
+            <div className="relative rounded-[14px] border border-[#DED9CD] bg-[#FBF9F3] p-6 text-[#253129] shadow-[0_24px_48px_rgba(9,16,13,0.42)]">
+              {/* Copper Bookmark Ribbon */}
+              <motion.div
+                initial={{ y: -6, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ duration: 0.45, delay: 0.25, ease: MOTION_EASE }}
+                aria-hidden="true"
+                className="absolute -top-1 right-8 h-9 w-5 bg-[#C8795B] shadow-sm"
+                style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%)' }}
+              />
+
+              {/* Folio Header */}
+              <div className="flex items-center justify-between border-b border-[#DED9CD] pr-9 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="font-mono-tech text-[10px] font-medium tracking-[0.18em] text-[#697369] uppercase">
+                    Study Folio · No. 04
                   </span>
                 </div>
-                <div className="mt-3 flex items-center gap-3">
-                  <svg width="44" height="44" viewBox="0 0 48 48" className="shrink-0">
-                    <circle cx="24" cy="24" r="19" fill="none" stroke="var(--border)" strokeWidth="4" />
-                    <circle
-                      cx="24"
-                      cy="24"
-                      r="19"
-                      fill="none"
-                      stroke="var(--indigo)"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                      strokeDasharray="84 120"
-                      transform="rotate(-90 24 24)"
-                    />
-                  </svg>
-                  <div className="font-display text-xl font-extrabold tabular-nums">
-                    01:42:18
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/95 p-4 shadow-[var(--shadow-elevated)]">
-                <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                  <span className="flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[var(--indigo)]" /> Daily Progress
-                  </span>
-                </div>
-                <div className="mt-3 space-y-2 text-xs">
-                  <div className="flex items-center gap-2 text-[var(--text-secondary)]">
-                    <span className="flex h-3.5 w-3.5 items-center justify-center rounded bg-[var(--mint)] text-[9px] font-bold text-[#0B1020]">
-                      ✓
-                    </span>
-                    <span className="line-through opacity-75">Problem Set 4</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-[var(--text-primary)]">
-                    <span className="h-3.5 w-3.5 rounded border border-[var(--indigo)]" />
-                    <span>Algorithms Notes</span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg)]">
-                    <div className="h-full w-2/3 rounded-full bg-[var(--mint)]" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {['Physics', 'Calculus', 'Deep Work', 'Habits'].map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-lg border border-[var(--border)] bg-[var(--surface)]/80 px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]"
-                >
-                  {tag}
+                <span className="font-mono-tech text-[10px] tracking-[0.14em] text-[#718774] uppercase">
+                  Illustrative Edition
                 </span>
-              ))}
+              </div>
+
+              {/* Three Editorial Sections: PLAN / FOCUS / REFLECT */}
+              <div className="mt-4 grid grid-cols-3 gap-4">
+                {/* PLAN */}
+                <div className="border-r border-[#DED9CD]/80 pr-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono-tech text-[10px] font-semibold tracking-[0.14em] text-[#C8795B]">
+                      01 · PLAN
+                    </span>
+                  </div>
+                  <div className="mt-2.5 space-y-2 text-[11px] text-[#253129]">
+                    <div className="flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-[2px] border border-[#718774] bg-[#718774]/20" />
+                      <span className="truncate font-medium">Thermodynamics</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-[2px] border border-[#DED9CD]" />
+                      <span className="truncate text-[#697369]">Seminar reading</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-[2px] border border-[#DED9CD]" />
+                      <span className="truncate text-[#697369]">Problem set IV</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* FOCUS */}
+                <div className="border-r border-[#DED9CD]/80 pr-3">
+                  <span className="font-mono-tech text-[10px] font-semibold tracking-[0.14em] text-[#718774]">
+                    02 · FOCUS
+                  </span>
+                  <div className="mt-2.5 flex items-center gap-2.5">
+                    <svg width="40" height="40" viewBox="0 0 44 44" className="shrink-0">
+                      <circle cx="22" cy="22" r="17" fill="none" stroke="#DED9CD" strokeWidth="3.5" />
+                      <motion.circle
+                        cx="22"
+                        cy="22"
+                        r="17"
+                        fill="none"
+                        stroke="#718774"
+                        strokeWidth="3.5"
+                        strokeLinecap="round"
+                        strokeDasharray="106.8"
+                        initial={{ strokeDashoffset: 106.8 }}
+                        animate={{ strokeDashoffset: 32 }}
+                        transition={{ duration: 0.9, delay: 0.25, ease: MOTION_EASE }}
+                        transform="rotate(-90 22 22)"
+                      />
+                      <circle cx="22" cy="5" r="2.2" fill="#C8795B" />
+                    </svg>
+                    <div>
+                      <div className="font-mono-tech text-xs font-semibold text-[#253129]">
+                        45:00
+                      </div>
+                      <div className="text-[10px] text-[#697369]">Deep block</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* REFLECT */}
+                <div>
+                  <span className="font-mono-tech text-[10px] font-semibold tracking-[0.14em] text-[#C5A56B]">
+                    03 · REFLECT
+                  </span>
+                  {/* Minimal 7-column calendar grid */}
+                  <div className="mt-2.5 grid grid-cols-7 gap-1" aria-hidden="true">
+                    {Array.from({ length: 14 }).map((_, idx) => (
+                      <span
+                        key={idx}
+                        className={`h-2.5 w-2.5 rounded-[2px] ${
+                          idx === 4 || idx === 11
+                            ? 'bg-[#C8795B]'
+                            : idx % 3 === 0
+                              ? 'bg-[#718774]'
+                              : 'bg-[#DED9CD]/80'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <div className="mt-2 h-[1px] w-full bg-[#DED9CD]" />
+                  <div className="mt-1.5 font-mono-tech text-[9px] text-[#697369]">
+                    Steady cadence
+                  </div>
+                </div>
+              </div>
+
+              {/* Subject Index Strip */}
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#DED9CD] pt-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="rounded-[4px] border border-[#DED9CD] bg-[#F3EFE5] px-2 py-0.5 font-mono-tech text-[10px] text-[#253129]">
+                    Mathematics
+                  </span>
+                  <span className="rounded-[4px] border border-[#718774]/35 bg-[#718774]/12 px-2 py-0.5 font-mono-tech text-[10px] text-[#253129]">
+                    Biology
+                  </span>
+                  <span className="rounded-[4px] border border-[#C8795B]/35 bg-[#C8795B]/12 px-2 py-0.5 font-mono-tech text-[10px] text-[#253129]">
+                    Literature
+                  </span>
+                </div>
+                <span className="font-mono-tech text-[10px] italic text-[#697369]">
+                  margin note — review Ch. 4
+                </span>
+              </div>
             </div>
           </motion.div>
         </div>
 
-        <div className="relative z-10 text-xs text-[var(--text-muted)]">
-          TaskBoard Workspace · Real-time Supabase &amp; Telegram sync
+        {/* Lower Editorial Statement */}
+        <div className="relative z-10 flex items-center justify-between border-t border-[#A8B69F]/20 pt-5">
+          <p className="font-editorial text-sm text-[#DED9CD]">
+            One place for everything you&apos;re working toward.
+          </p>
+          <span className="font-mono-tech text-[11px] tracking-[0.2em] text-[#A8B69F] uppercase">
+            PLAN / STUDY / GROW
+          </span>
         </div>
-      </div>
+      </section>
 
-      {/* Right Authentication Panel */}
-      <div className="flex flex-1 items-center justify-center p-5 sm:p-8 lg:p-12">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="w-full max-w-[420px] rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl sm:p-8"
-        >
-          {/* Mobile brand header */}
-          <div className="mb-6 flex items-center gap-2.5 lg:hidden">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[image:var(--indigo-grad)] font-display text-base font-extrabold text-white">
-              T
-            </div>
-            <span className="font-display text-lg font-extrabold">TaskBoard</span>
+      {/* ═══ RIGHT PANEL — WARM PAPER AUTHENTICATION (42%) ═══ */}
+      <section className="relative flex flex-1 flex-col justify-between px-6 py-7 sm:px-10 lg:w-[42%] lg:px-12 lg:py-10">
+        {/* Top utility row */}
+        <div className="flex items-center justify-between">
+          <div className="lg:hidden">
+            <BrandMark tone="on-paper" size={28} />
           </div>
+          <div className="hidden font-mono-tech text-[11px] tracking-[0.16em] text-[var(--ink-muted)] uppercase lg:block">
+            Workspace Access
+          </div>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle color theme"
+            className="flex h-9 w-9 items-center justify-center rounded-[9px] border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--moss)] hover:text-[var(--ink)]"
+          >
+            {resolved === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+        </div>
 
-          <div className="mb-6">
-            <h2 className="font-display text-2xl font-extrabold tracking-tight">
-              {mode === 'login' && 'Welcome back'}
-              {mode === 'signup' && 'Create your account'}
-              {mode === 'recover' && 'Reset your password'}
+        {/* Mobile Compact Brand Strip */}
+        <div className="mt-6 mb-2 rounded-[12px] border border-[var(--border)] bg-[#15251F] px-4 py-3.5 text-[#FBF9F3] lg:hidden">
+          <p className="font-editorial text-lg leading-snug">
+            Make space for the work that{' '}
+            <em className="italic text-[#D98B69]">matters.</em>
+          </p>
+          <p className="mt-1 font-mono-tech text-[10px] tracking-[0.16em] text-[#A8B69F] uppercase">
+            PLAN / STUDY / GROW
+          </p>
+        </div>
+
+        {/* Unboxed Editorial Form Canvas */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: MOTION_EASE }}
+          className="mx-auto my-auto w-full max-w-[410px] py-6"
+        >
+          <div className="mb-7">
+            <h2 className="font-editorial text-[30px] leading-tight font-normal text-[var(--ink)]">
+              {mode === 'login' && 'Welcome back.'}
+              {mode === 'signup' && 'Create your space.'}
+              {mode === 'recover' && 'Recover access.'}
             </h2>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              {mode === 'login' && 'Sign in to access your tasks, timers, and habits.'}
-              {mode === 'signup' && 'Start tracking your study hours and daily goals.'}
-              {mode === 'recover' && 'We will send a real recovery link to your email.'}
+            <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
+              {mode === 'login' && 'Your space is ready when you are.'}
+              {mode === 'signup' && 'Set up your personal planner and study journal.'}
+              {mode === 'recover' && 'Enter your email and we will send a recovery link.'}
             </p>
           </div>
 
           {mode !== 'recover' && (
             <>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="h-10 w-full text-xs sm:text-sm"
-                  onClick={() => authService.startGoogleOAuth()}
-                >
-                  <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
-                    <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.56 2.7-3.87 2.7-6.62z" />
-                    <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.8.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.98v2.33A9 9 0 0 0 9 18z" />
-                    <path fill="#FBBC05" d="M3.95 10.7A5.4 5.4 0 0 1 3.67 9c0-.59.1-1.17.28-1.7V4.97H.98A9 9 0 0 0 0 9c0 1.45.35 2.83.98 4.03l2.97-2.33z" />
-                    <path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .98 4.97l2.97 2.33C4.66 5.17 6.65 3.58 9 3.58z" />
-                  </svg>
-                  Google
-                </Button>
-                <Button
-                  type="button"
-                  className="h-10 w-full border-0 bg-[#1D93D2] bg-none text-xs text-white hover:bg-[#1882BA] sm:text-sm"
-                  onClick={() => authService.startTelegramOAuth()}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" />
-                  </svg>
-                  Telegram
-                </Button>
-              </div>
+              {/* Authentic Google Sign-In */}
+              <Button
+                type="button"
+                variant="secondary"
+                className="h-11 w-full justify-center text-sm font-medium"
+                onClick={() => authService.startGoogleOAuth()}
+              >
+                <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
+                  <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.56 2.7-3.87 2.7-6.62z" />
+                  <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.8.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.98v2.33A9 9 0 0 0 9 18z" />
+                  <path fill="#FBBC05" d="M3.95 10.7A5.4 5.4 0 0 1 3.67 9c0-.59.1-1.17.28-1.7V4.97H.98A9 9 0 0 0 0 9c0 1.45.35 2.83.98 4.03l2.97-2.33z" />
+                  <path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .98 4.97l2.97 2.33C4.66 5.17 6.65 3.58 9 3.58z" />
+                </svg>
+                Continue with Google
+              </Button>
 
-              <div className="my-5 flex items-center gap-3 text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+              <div className="my-5 flex items-center gap-3 font-mono-tech text-[10px] tracking-[0.16em] text-[var(--ink-muted)] uppercase">
                 <span className="h-px flex-1 bg-[var(--border)]" />
                 or continue with email
                 <span className="h-px flex-1 bg-[var(--border)]" />
-              </div>
-
-              <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-1">
-                <button
-                  type="button"
-                  onClick={() => switchMode('login')}
-                  className={`h-8 rounded-lg text-xs font-semibold transition-all ${
-                    mode === 'login'
-                      ? 'bg-[var(--elevated)] text-[var(--text-primary)] shadow-xs'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchMode('signup')}
-                  className={`h-8 rounded-lg text-xs font-semibold transition-all ${
-                    mode === 'signup'
-                      ? 'bg-[var(--elevated)] text-[var(--text-primary)] shadow-xs'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  Register
-                </button>
               </div>
             </>
           )}
@@ -355,38 +388,42 @@ export function AuthPage() {
             {mode === 'login' && (
               <motion.form
                 key="login"
-                initial={{ opacity: 0, x: -6 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 6 }}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.15 }}
                 onSubmit={loginForm.handleSubmit(handleLogin)}
                 className="space-y-4"
               >
                 <div>
-                  <label htmlFor="login-email" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
-                    Email
+                  <label htmlFor="login-email" className="mb-1.5 block text-xs font-medium text-[var(--ink-secondary)]">
+                    Email address
                   </label>
-                  <Input
-                    id="login-email"
-                    type="email"
-                    placeholder="you@university.edu"
-                    autoComplete="email"
-                    {...loginForm.register('email')}
-                  />
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
+                    <Input
+                      id="login-email"
+                      type="email"
+                      placeholder="you@university.edu"
+                      autoComplete="email"
+                      className="pl-10"
+                      {...loginForm.register('email')}
+                    />
+                  </div>
                   {loginForm.formState.errors.email && (
-                    <p className="mt-1 text-xs text-[var(--danger)]">{loginForm.formState.errors.email.message}</p>
+                    <p className="mt-1.5 text-xs text-[var(--ember)]">{loginForm.formState.errors.email.message}</p>
                   )}
                 </div>
 
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <label htmlFor="login-pw" className="text-xs font-semibold text-[var(--text-secondary)]">
+                    <label htmlFor="login-pw" className="text-xs font-medium text-[var(--ink-secondary)]">
                       Password
                     </label>
                     <button
                       type="button"
                       onClick={() => switchMode('recover')}
-                      className="text-xs font-semibold text-[var(--indigo)] hover:underline"
+                      className="text-xs font-medium text-[var(--ember)] hover:underline"
                     >
                       Forgot password?
                     </button>
@@ -404,18 +441,18 @@ export function AuthPage() {
                       type="button"
                       onClick={() => setShowPw((v) => !v)}
                       aria-label={showPw ? 'Hide password' : 'Show password'}
-                      className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[var(--ink-muted)] hover:text-[var(--ink)]"
                     >
                       {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
                   {loginForm.formState.errors.password && (
-                    <p className="mt-1 text-xs text-[var(--danger)]">{loginForm.formState.errors.password.message}</p>
+                    <p className="mt-1.5 text-xs text-[var(--ember)]">{loginForm.formState.errors.password.message}</p>
                   )}
                 </div>
 
                 <Button type="submit" className="h-11 w-full" loading={loginForm.formState.isSubmitting}>
-                  Sign In <ArrowRight className="h-4 w-4" />
+                  Open my workspace <ArrowRight className="h-4 w-4" />
                 </Button>
               </motion.form>
             )}
@@ -423,26 +460,26 @@ export function AuthPage() {
             {mode === 'signup' && (
               <motion.form
                 key="signup"
-                initial={{ opacity: 0, x: 6 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -6 }}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.15 }}
                 onSubmit={signupForm.handleSubmit(handleSignup)}
                 className="space-y-3.5"
               >
                 <div>
-                  <label htmlFor="su-name" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
-                    Full Name
+                  <label htmlFor="su-name" className="mb-1.5 block text-xs font-medium text-[var(--ink-secondary)]">
+                    Full name
                   </label>
-                  <Input id="su-name" placeholder="Alex Rivera" autoComplete="name" {...signupForm.register('name')} />
+                  <Input id="su-name" placeholder="Maya Lin" autoComplete="name" {...signupForm.register('name')} />
                   {signupForm.formState.errors.name && (
-                    <p className="mt-1 text-xs text-[var(--danger)]">{signupForm.formState.errors.name.message}</p>
+                    <p className="mt-1 text-xs text-[var(--ember)]">{signupForm.formState.errors.name.message}</p>
                   )}
                 </div>
 
                 <div>
-                  <label htmlFor="su-email" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
-                    Email
+                  <label htmlFor="su-email" className="mb-1.5 block text-xs font-medium text-[var(--ink-secondary)]">
+                    Email address
                   </label>
                   <Input
                     id="su-email"
@@ -452,12 +489,12 @@ export function AuthPage() {
                     {...signupForm.register('email')}
                   />
                   {signupForm.formState.errors.email && (
-                    <p className="mt-1 text-xs text-[var(--danger)]">{signupForm.formState.errors.email.message}</p>
+                    <p className="mt-1 text-xs text-[var(--ember)]">{signupForm.formState.errors.email.message}</p>
                   )}
                 </div>
 
                 <div>
-                  <label htmlFor="su-pw" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
+                  <label htmlFor="su-pw" className="mb-1.5 block text-xs font-medium text-[var(--ink-secondary)]">
                     Password
                   </label>
                   <div className="relative">
@@ -473,19 +510,19 @@ export function AuthPage() {
                       type="button"
                       onClick={() => setShowPw((v) => !v)}
                       aria-label={showPw ? 'Hide password' : 'Show password'}
-                      className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[var(--ink-muted)] hover:text-[var(--ink)]"
                     >
                       {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
                   {signupForm.formState.errors.password && (
-                    <p className="mt-1 text-xs text-[var(--danger)]">{signupForm.formState.errors.password.message}</p>
+                    <p className="mt-1 text-xs text-[var(--ember)]">{signupForm.formState.errors.password.message}</p>
                   )}
                 </div>
 
                 <div>
-                  <label htmlFor="su-cpw" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
-                    Confirm Password
+                  <label htmlFor="su-cpw" className="mb-1.5 block text-xs font-medium text-[var(--ink-secondary)]">
+                    Confirm password
                   </label>
                   <div className="relative">
                     <Input
@@ -500,20 +537,20 @@ export function AuthPage() {
                       type="button"
                       onClick={() => setShowConfirmPw((v) => !v)}
                       aria-label={showConfirmPw ? 'Hide password' : 'Show password'}
-                      className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[var(--ink-muted)] hover:text-[var(--ink)]"
                     >
                       {showConfirmPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
                   {signupForm.formState.errors.confirmPassword && (
-                    <p className="mt-1 text-xs text-[var(--danger)]">
+                    <p className="mt-1 text-xs text-[var(--ember)]">
                       {signupForm.formState.errors.confirmPassword.message}
                     </p>
                   )}
                 </div>
 
                 <Button type="submit" className="h-11 w-full" loading={signupForm.formState.isSubmitting}>
-                  Create Account <ArrowRight className="h-4 w-4" />
+                  Create my space <ArrowRight className="h-4 w-4" />
                 </Button>
               </motion.form>
             )}
@@ -521,16 +558,16 @@ export function AuthPage() {
             {mode === 'recover' && (
               <motion.form
                 key="recover"
-                initial={{ opacity: 0, y: 6 }}
+                initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
+                exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.15 }}
                 onSubmit={recoverForm.handleSubmit(handleRecover)}
                 className="space-y-4"
               >
                 <div>
-                  <label htmlFor="rec-email" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
-                    Account Email
+                  <label htmlFor="rec-email" className="mb-1.5 block text-xs font-medium text-[var(--ink-secondary)]">
+                    Account email
                   </label>
                   <Input
                     id="rec-email"
@@ -540,20 +577,20 @@ export function AuthPage() {
                     {...recoverForm.register('email')}
                   />
                   {recoverForm.formState.errors.email && (
-                    <p className="mt-1 text-xs text-[var(--danger)]">{recoverForm.formState.errors.email.message}</p>
+                    <p className="mt-1 text-xs text-[var(--ember)]">{recoverForm.formState.errors.email.message}</p>
                   )}
                 </div>
 
                 <Button type="submit" className="h-11 w-full" loading={recoverForm.formState.isSubmitting}>
-                  <KeyRound className="h-4 w-4" /> Send Recovery Link
+                  <KeyRound className="h-4 w-4" /> Send recovery link
                 </Button>
 
                 <button
                   type="button"
                   onClick={() => switchMode('login')}
-                  className="w-full text-center text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  className="w-full text-center text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink)]"
                 >
-                  ← Back to Sign In
+                  ← Back to sign in
                 </button>
               </motion.form>
             )}
@@ -562,7 +599,7 @@ export function AuthPage() {
           {serverError && (
             <div
               role="alert"
-              className="mt-4 rounded-xl border border-[var(--danger)]/35 bg-[var(--danger)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--danger)]"
+              className="mt-4 rounded-[9px] border border-[var(--ember)]/40 bg-[var(--ember-soft)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink)]"
             >
               {serverError}
             </div>
@@ -571,13 +608,62 @@ export function AuthPage() {
           {serverSuccess && (
             <div
               role="status"
-              className="mt-4 rounded-xl border border-[var(--mint)]/35 bg-[var(--mint-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--mint)]"
+              className="mt-4 rounded-[9px] border border-[var(--moss)]/40 bg-[var(--sage-soft)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink)]"
             >
               {serverSuccess}
             </div>
           )}
+
+          {mode !== 'recover' && (
+            <>
+              {/* Secondary Telegram Auth */}
+              <div className="mt-5 border-t border-[var(--border)] pt-5">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-10 w-full border border-[var(--border)] bg-[var(--surface)]/65 text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                  onClick={() => authService.startTelegramOAuth()}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="text-[#229ED9]">
+                    <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" />
+                  </svg>
+                  Continue with Telegram
+                </Button>
+              </div>
+
+              <div className="mt-5 text-center text-xs text-[var(--ink-secondary)]">
+                {mode === 'login' ? (
+                  <>
+                    New to TASKBOARD?{' '}
+                    <button
+                      type="button"
+                      onClick={() => switchMode('signup')}
+                      className="font-semibold text-[var(--ink)] underline decoration-[var(--ember)] underline-offset-4 hover:text-[var(--ember)]"
+                    >
+                      Create your space
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    Already have a workspace?{' '}
+                    <button
+                      type="button"
+                      onClick={() => switchMode('login')}
+                      className="font-semibold text-[var(--ink)] underline decoration-[var(--ember)] underline-offset-4 hover:text-[var(--ember)]"
+                    >
+                      Sign in
+                    </button>
+                  </>
+                )}
+              </div>
+            </>
+          )}
         </motion.div>
-      </div>
+
+        <div className="text-center font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase lg:text-left">
+          TASKBOARD · MOSS &amp; EMBER EDITION
+        </div>
+      </section>
     </div>
   );
 }

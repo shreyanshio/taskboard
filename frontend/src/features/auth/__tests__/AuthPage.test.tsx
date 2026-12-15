@@ -4,19 +4,19 @@ import { describe, expect, it } from 'vitest';
 import { AuthPage } from '@/features/auth/AuthPage';
 
 describe('AuthPage', () => {
-  it('renders login form, OAuth buttons, and switches to register & recover', async () => {
+  it('renders Moss & Ember login form, OAuth buttons, and switches to register & recover', async () => {
     render(<AuthPage />);
 
-    expect(screen.getByText(/Your goals deserve more than/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Google/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Telegram/i })).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /Sign In/i }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText(/Make space for the/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('button', { name: /Continue with Google/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Continue with Telegram/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open my workspace/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Register/i }));
-    expect(await screen.findByRole('button', { name: /Create Account/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Create your space/i }));
+    expect(await screen.findByRole('button', { name: /Create my space/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByRole('button', { name: /Sign In/i })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: /^Sign in$/i }));
     fireEvent.click(await screen.findByText(/Forgot password\?/i));
-    expect(await screen.findByRole('button', { name: /Send Recovery Link/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Send recovery link/i })).toBeInTheDocument();
   });
 });

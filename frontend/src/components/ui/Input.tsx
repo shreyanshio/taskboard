@@ -6,7 +6,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       ref={ref}
       className={cn(
-        'h-10 w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--indigo)] focus:outline-none focus:ring-2 focus:ring-[var(--indigo)]/20 disabled:opacity-50',
+        'h-10.5 w-full rounded-[9px] border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--moss)] focus:bg-[var(--elevated)] focus:outline-none disabled:opacity-50',
         className,
       )}
       {...props}
@@ -22,7 +22,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      'min-h-[84px] w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--indigo)] focus:outline-none focus:ring-2 focus:ring-[var(--indigo)]/20 disabled:opacity-50',
+      'min-h-[88px] w-full rounded-[9px] border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--moss)] focus:bg-[var(--elevated)] focus:outline-none disabled:opacity-50',
       className,
     )}
     {...props}
@@ -35,7 +35,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
     <select
       ref={ref}
       className={cn(
-        'h-10 w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--text-primary)] transition-colors focus:border-[var(--indigo)] focus:outline-none focus:ring-2 focus:ring-[var(--indigo)]/20',
+        'h-10.5 w-full rounded-[9px] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] transition-colors focus:border-[var(--moss)] focus:bg-[var(--elevated)] focus:outline-none',
         className,
       )}
       {...props}

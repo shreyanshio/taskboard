@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrandMark } from '@/components/shared/BrandMark';
 import { AppShell } from '@/components/layout/AppShell';
 import { AuthPage } from '@/features/auth/AuthPage';
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
@@ -33,7 +34,7 @@ const ProfilePage = React.lazy(() =>
 function RouteLoader() {
   return (
     <div className="flex min-h-[40vh] items-center justify-center">
-      <div className="h-7 w-7 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--indigo)]" />
+      <div className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--moss)]" />
     </div>
   );
 }
@@ -43,12 +44,9 @@ export function AppRouter() {
 
   if (!initialized || loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[var(--bg)] text-[var(--text-primary)]">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[image:var(--indigo-grad)] font-display text-lg font-extrabold text-white">
-          T
-        </div>
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--indigo)]" />
-        <p className="text-xs text-[var(--text-secondary)]">Loading TaskBoard…</p>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[var(--bg)] text-[var(--ink)]">
+        <BrandMark tone="on-paper" size={32} />
+        <div className="mt-2 h-5 w-5 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--ember)]" />
       </div>
     );
   }

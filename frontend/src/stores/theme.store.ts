@@ -1,10 +1,10 @@
 import { create } from 'zustand';
 
-export type ThemePreference = 'dark' | 'light' | 'system';
+export type ThemePreference = 'light' | 'dark' | 'system';
 
 interface ThemeState {
   preference: ThemePreference;
-  resolved: 'dark' | 'light';
+  resolved: 'light' | 'dark';
   setTheme: (pref: ThemePreference) => void;
   toggleTheme: () => void;
   initTheme: () => void;
@@ -12,24 +12,24 @@ interface ThemeState {
 
 const THEME_KEY = 'tb_theme';
 
-function resolveTheme(pref: ThemePreference): 'dark' | 'light' {
+function resolveTheme(pref: ThemePreference): 'light' | 'dark' {
   if (pref === 'system') {
-    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
   return pref;
 }
 
-function applyThemeToDom(resolved: 'dark' | 'light'): void {
+function applyThemeToDom(resolved: 'light' | 'dark'): void {
   document.documentElement.setAttribute('data-theme', resolved);
 }
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
-  preference: 'dark',
-  resolved: 'dark',
+  preference: 'light',
+  resolved: 'light',
 
   initTheme: () => {
-    const saved = (localStorage.getItem(THEME_KEY) as ThemePreference | null) || 'dark';
-    const valid: ThemePreference = saved === 'light' || saved === 'system' ? saved : 'dark';
+    const saved = (localStorage.getItem(THEME_KEY) as ThemePreference | null) || 'light';
+    const valid: ThemePreference = saved === 'dark' || saved === 'system' ? saved : 'light';
     const resolved = resolveTheme(valid);
     applyThemeToDom(resolved);
     set({ preference: valid, resolved });
@@ -43,7 +43,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   },
 
   toggleTheme: () => {
-    const next: ThemePreference = get().resolved === 'dark' ? 'light' : 'dark';
+    const next: ThemePreference = get().resolved === 'light' ? 'dark' : 'light';
     get().setTheme(next);
   },
 }));

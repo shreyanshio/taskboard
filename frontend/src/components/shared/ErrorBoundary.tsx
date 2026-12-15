@@ -20,12 +20,12 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--danger)]/15 text-[var(--danger)]">
-            <AlertTriangle className="h-7 w-7" />
+        <div className="flex min-h-[60vh] flex-col items-center justify-center bg-[var(--bg)] p-6 text-center text-[var(--ink)]">
+          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-[12px] bg-[var(--danger-soft)] text-[var(--danger)]">
+            <AlertTriangle className="h-6 w-6" />
           </div>
-          <h2 className="font-display text-xl font-bold">Something went wrong</h2>
-          <p className="mt-2 max-w-md text-sm text-[var(--text-secondary)]">
+          <h2 className="font-editorial text-2xl font-medium">Something went wrong</h2>
+          <p className="mt-2 max-w-md text-sm text-[var(--ink-secondary)]">
             An unexpected rendering error occurred. Your saved data is safe on the server.
           </p>
           <Button

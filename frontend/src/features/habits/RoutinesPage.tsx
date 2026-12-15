@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { Check, ChevronLeft, ChevronRight, ListChecks, Pencil, Plus } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Flame, ListChecks, Pencil, Plus } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { toast } from 'sonner';
 import { PageTransition } from '@/components/shared/PageTransition';
@@ -28,7 +28,7 @@ export function RoutinesPage() {
   const [modalOpen, setModalOpen] = React.useState(false);
   const [editingRoutine, setEditingRoutine] = React.useState<Routine | null>(null);
   const [habitName, setHabitName] = React.useState('');
-  const [habitIcon, setHabitIcon] = React.useState('✅');
+  const [habitTag, setHabitTag] = React.useState('H');
   const [saving, setSaving] = React.useState(false);
 
   const { data: routines = [] } = useRoutinesQuery();
@@ -81,7 +81,7 @@ export function RoutinesPage() {
   const openModal = (routine?: Routine) => {
     setEditingRoutine(routine ?? null);
     setHabitName(routine?.name ?? '');
-    setHabitIcon(routine?.icon ?? '✅');
+    setHabitTag(routine?.icon ?? 'H');
     setModalOpen(true);
   };
 
@@ -96,13 +96,13 @@ export function RoutinesPage() {
       if (editingRoutine) {
         await routinesService.update(editingRoutine.id, {
           name: habitName.trim(),
-          icon: habitIcon.trim() || '✅',
+          icon: habitTag.trim() || 'H',
         });
         toast.success('Habit updated');
       } else {
         await routinesService.create({
           name: habitName.trim(),
-          icon: habitIcon.trim() || '✅',
+          icon: habitTag.trim() || 'H',
           order: routines.length,
         });
         toast.success('Habit added');
@@ -138,35 +138,37 @@ export function RoutinesPage() {
   return (
     <PageTransition>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
           <div>
-            <h1 className="font-display text-2xl font-extrabold">Routines &amp; Habits</h1>
-            <p className="text-sm text-[var(--text-secondary)]">
-              Build daily consistency with monthly habit tracking and completion analytics.
+            <p className="font-mono-tech text-[11px] tracking-[0.16em] text-[var(--ink-muted)] uppercase">
+              Daily Cadence
             </p>
+            <h1 className="mt-1 font-editorial text-3xl font-normal text-[var(--ink)]">
+              Routines <em className="italic">&amp; Habits.</em>
+            </h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="secondary" size="icon" onClick={() => changeMonth(-1)} aria-label="Previous month">
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <span className="min-w-[130px] text-center font-display text-sm font-bold">{monthLabel}</span>
+            <span className="min-w-[130px] text-center font-editorial text-base font-medium">{monthLabel}</span>
             <Button type="button" variant="secondary" size="icon" onClick={() => changeMonth(1)} aria-label="Next month">
               <ChevronRight className="h-4 w-4" />
             </Button>
             <Button type="button" onClick={() => openModal()} disabled={routines.length >= 15}>
-              <Plus className="h-4 w-4" /> Add Habit
+              <Plus className="h-4 w-4" /> Add habit
             </Button>
           </div>
         </div>
 
         {routines.length === 0 ? (
           <EmptyState
-            icon={<ListChecks className="h-6 w-6" />}
-            title="No habits yet"
-            description="Create your first daily routine to start tracking your monthly consistency."
+            icon={<ListChecks className="h-5 w-5" />}
+            title="No habits tracked yet"
+            description="Create your first daily routine to measure monthly consistency."
             action={
               <Button type="button" onClick={() => openModal()}>
-                <Plus className="h-4 w-4" /> Add First Habit
+                <Plus className="h-4 w-4" /> Add first habit
               </Button>
             }
           />
@@ -175,8 +177,8 @@ export function RoutinesPage() {
             <Card className="overflow-x-auto p-0">
               <table className="w-full min-w-[760px] border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--border)] bg-[var(--elevated)]/60">
-                    <th className="sticky left-0 z-10 min-w-[190px] border-r border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-left font-bold">
+                  <tr className="border-b border-[var(--border)] bg-[var(--surface-secondary)]/55">
+                    <th className="sticky left-0 z-10 min-w-[200px] border-r border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-left font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
                       Habit
                     </th>
                     {Array.from({ length: daysInMonth }).map((_, idx) => {
@@ -185,8 +187,8 @@ export function RoutinesPage() {
                       return (
                         <th
                           key={d}
-                          className={`w-8 py-2 text-center font-semibold ${
-                            ds === todayStr ? 'bg-[var(--indigo-soft)] text-[var(--indigo)]' : 'text-[var(--text-muted)]'
+                          className={`w-8 py-2 text-center font-mono-tech text-[11px] font-medium ${
+                            ds === todayStr ? 'bg-[var(--ember-soft)] text-[var(--ember)] font-semibold' : 'text-[var(--ink-muted)]'
                           }`}
                         >
                           {d}
@@ -201,18 +203,23 @@ export function RoutinesPage() {
                     const stat = analytics?.routines.find((x) => String(x.id) === String(r.id));
                     return (
                       <tr key={r.id} className="border-b border-[var(--border-subtle)]">
-                        <td className="sticky left-0 z-10 border-r border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+                        <td className="sticky left-0 z-10 border-r border-[var(--border)] bg-[var(--surface)] px-3 py-2.5">
                           <div className="flex items-center gap-2">
-                            <span>{r.icon || '✅'}</span>
-                            <span className="flex-1 truncate font-semibold">{r.name}</span>
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[5px] border border-[var(--border)] bg-[var(--surface-secondary)] font-mono-tech text-[10px] font-semibold text-[var(--ink)]">
+                              {r.name.slice(0, 1).toUpperCase()}
+                            </span>
+                            <span className="flex-1 truncate font-medium text-[var(--ink)]">{r.name}</span>
                             {stat && stat.streak > 0 && (
-                              <span className="text-[11px] font-bold text-[var(--mint)]">🔥{stat.streak}</span>
+                              <span className="inline-flex items-center gap-0.5 font-mono-tech text-[11px] font-medium text-[var(--ember)]">
+                                <Flame className="h-3 w-3" />
+                                {stat.streak}
+                              </span>
                             )}
                             <button
                               type="button"
                               onClick={() => openModal(r)}
                               aria-label={`Edit ${r.name}`}
-                              className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--indigo)]"
+                              className="rounded p-1 text-[var(--ink-muted)] hover:text-[var(--ink)]"
                             >
                               <Pencil className="h-3 w-3" />
                             </button>
@@ -225,19 +232,19 @@ export function RoutinesPage() {
                           return (
                             <td
                               key={ds}
-                              className={`p-1 text-center ${ds === todayStr ? 'bg-[var(--indigo-soft)]/40' : ''}`}
+                              className={`p-1 text-center ${ds === todayStr ? 'bg-[var(--ember-soft)]/30' : ''}`}
                             >
                               <button
                                 type="button"
                                 onClick={() => void toggleDay(r.id, ds, isDone)}
                                 aria-label={`${r.name} on ${ds}`}
-                                className={`mx-auto flex h-6 w-6 items-center justify-center rounded-md border transition-colors ${
+                                className={`mx-auto flex h-6 w-6 items-center justify-center rounded-[5px] border transition-colors ${
                                   isDone
-                                    ? 'border-[var(--mint)] bg-[var(--mint)] text-[#0B1020]'
-                                    : 'border-[var(--border)]/60 hover:border-[var(--indigo)]'
+                                    ? 'border-[var(--moss)] bg-[var(--moss)] text-[#FBF9F3]'
+                                    : 'border-[var(--border)]/70 hover:border-[var(--moss)]'
                                 }`}
                               >
-                                {isDone && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+                                {isDone && <Check className="h-3.5 w-3.5 stroke-[2.6]" />}
                               </button>
                             </td>
                           );
@@ -250,27 +257,27 @@ export function RoutinesPage() {
             </Card>
 
             {analytics && (
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 <Card className="p-5">
-                  <h3 className="font-display text-base font-bold">Monthly Highlights</h3>
+                  <h3 className="font-editorial text-lg font-medium">Monthly Consistency</h3>
                   <div className="mt-4 grid grid-cols-2 gap-3">
-                    <div className="rounded-xl border border-[var(--border)] bg-[var(--elevated)]/60 p-3.5">
-                      <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                    <div className="rounded-[9px] border border-[var(--border)] bg-[var(--surface-secondary)]/45 p-3.5">
+                      <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
                         Strongest
                       </div>
-                      <div className="mt-1 text-sm font-bold text-[var(--mint)]">
+                      <div className="mt-1.5 text-sm font-medium text-[var(--moss)]">
                         {analytics.strongest
-                          ? `${analytics.strongest.icon} ${analytics.strongest.name} · ${analytics.strongest.completion_pct}%`
+                          ? `${analytics.strongest.name} · ${analytics.strongest.completion_pct}%`
                           : '—'}
                       </div>
                     </div>
-                    <div className="rounded-xl border border-[var(--border)] bg-[var(--elevated)]/60 p-3.5">
-                      <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                    <div className="rounded-[9px] border border-[var(--border)] bg-[var(--surface-secondary)]/45 p-3.5">
+                      <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
                         Needs Focus
                       </div>
-                      <div className="mt-1 text-sm font-bold text-[var(--danger)]">
+                      <div className="mt-1.5 text-sm font-medium text-[var(--ember)]">
                         {analytics.weakest
-                          ? `${analytics.weakest.icon} ${analytics.weakest.name} · ${analytics.weakest.completion_pct}%`
+                          ? `${analytics.weakest.name} · ${analytics.weakest.completion_pct}%`
                           : '—'}
                       </div>
                     </div>
@@ -278,7 +285,7 @@ export function RoutinesPage() {
                 </Card>
 
                 <Card className="p-5">
-                  <h3 className="font-display text-base font-bold">Daily Habit Completion %</h3>
+                  <h3 className="font-editorial text-lg font-medium">Daily Completion Rate</h3>
                   <div className="mt-3 h-44 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={analytics.daily_series}>
@@ -286,21 +293,22 @@ export function RoutinesPage() {
                         <XAxis
                           dataKey="date"
                           tickFormatter={(v: string) => v.slice(-2)}
-                          stroke="var(--text-muted)"
+                          stroke="var(--ink-muted)"
                           fontSize={11}
                           tickLine={false}
                           axisLine={false}
                         />
-                        <YAxis stroke="var(--text-muted)" fontSize={11} domain={[0, 100]} tickLine={false} axisLine={false} />
+                        <YAxis stroke="var(--ink-muted)" fontSize={11} domain={[0, 100]} tickLine={false} axisLine={false} />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: 'var(--elevated)',
+                            backgroundColor: 'var(--surface)',
                             borderColor: 'var(--border)',
-                            borderRadius: '12px',
+                            borderRadius: '9px',
                             fontSize: '12px',
+                            color: 'var(--ink)',
                           }}
                         />
-                        <Area type="monotone" dataKey="pct" name="Completion %" stroke="#8B7CFF" fill="#8B7CFF" fillOpacity={0.2} />
+                        <Area type="monotone" dataKey="pct" name="Completion %" stroke="#718774" fill="#A8B69F" fillOpacity={0.28} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
@@ -314,21 +322,21 @@ export function RoutinesPage() {
       <Dialog
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editingRoutine ? 'Edit Habit' : 'Add Habit'}
+        title={editingRoutine ? 'Edit habit' : 'Add habit'}
       >
         <form onSubmit={handleSaveHabit} className="space-y-4">
           <div className="grid grid-cols-[72px_1fr] gap-2.5">
             <Input
-              value={habitIcon}
-              onChange={(e) => setHabitIcon(e.target.value)}
-              maxLength={4}
-              className="text-center text-lg"
-              aria-label="Habit icon"
+              value={habitTag}
+              onChange={(e) => setHabitTag(e.target.value)}
+              maxLength={3}
+              className="text-center font-mono-tech text-sm"
+              aria-label="Habit code"
             />
             <Input
               value={habitName}
               onChange={(e) => setHabitName(e.target.value)}
-              placeholder="e.g. Morning Review, Exercise"
+              placeholder="e.g. Morning Review, Reading"
               maxLength={60}
               aria-label="Habit name"
             />

@@ -1,8 +1,8 @@
 import * as React from 'react';
-import { Award, Medal, Trophy } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import { PageTransition } from '@/components/shared/PageTransition';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { Card } from '@/components/ui/Card';
+import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useLeaderboardQuery } from '@/hooks/useTaskBoardData';
@@ -28,58 +28,62 @@ export function LeaderboardPage() {
   return (
     <PageTransition>
       <div className="space-y-6">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold">Global Leaderboard</h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Real study durations synced across TaskBoard learners.
-          </p>
-        </div>
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
+          <div>
+            <p className="font-mono-tech text-[11px] tracking-[0.16em] text-[var(--ink-muted)] uppercase">
+              Community Standings
+            </p>
+            <h1 className="mt-1 font-editorial text-3xl font-normal text-[var(--ink)]">
+              Study <em className="italic">Leaderboard.</em>
+            </h1>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {[
-            { id: 'today', label: 'Today' },
-            { id: 'yesterday', label: 'Yesterday' },
-            { id: 'all', label: 'All Time' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setRange(tab.id)}
-              className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors ${
-                range === tab.id
-                  ? 'border-[var(--indigo)] bg-[var(--indigo-soft)] text-[var(--indigo)]'
-                  : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-          <Input
-            type="date"
-            aria-label="Custom leaderboard date"
-            value={!['today', 'yesterday', 'all'].includes(range) ? range : ''}
-            onChange={(e) => {
-              if (e.target.value) setRange(e.target.value);
-            }}
-            className="h-8 w-40 rounded-full text-xs"
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { id: 'today', label: 'Today' },
+              { id: 'yesterday', label: 'Yesterday' },
+              { id: 'all', label: 'All Time' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setRange(tab.id)}
+                className={`rounded-[7px] border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  range === tab.id
+                    ? 'border-[var(--forest)] bg-[var(--forest)] text-[#FBF9F3]'
+                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:text-[var(--ink)]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+            <Input
+              type="date"
+              aria-label="Custom leaderboard date"
+              value={!['today', 'yesterday', 'all'].includes(range) ? range : ''}
+              onChange={(e) => {
+                if (e.target.value) setRange(e.target.value);
+              }}
+              className="h-8.5 w-38 text-xs"
+            />
+          </div>
         </div>
 
         {isLoading ? (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-16 rounded-2xl" />
+              <Skeleton key={i} className="h-14" />
             ))}
           </div>
         ) : isError ? (
           <EmptyState
-            icon={<Trophy className="h-6 w-6" />}
+            icon={<Trophy className="h-5 w-5" />}
             title="Could not load leaderboard"
             description="Please try again in a moment."
           />
         ) : ranked.length === 0 ? (
           <EmptyState
-            icon={<Trophy className="h-6 w-6" />}
+            icon={<Trophy className="h-5 w-5" />}
             title="No rankings yet"
             description={
               isAll
@@ -88,95 +92,60 @@ export function LeaderboardPage() {
             }
           />
         ) : (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {[1, 0, 2]
-                .filter((idx) => ranked[idx])
-                .map((idx) => {
-                  const entry = ranked[idx];
-                  const secs = isAll
-                    ? (entry.total_study_seconds ?? 0)
-                    : (entry.today_study_seconds ?? 0);
-                  const RankIcon = idx === 0 ? Trophy : idx === 1 ? Medal : Award;
-                  const rankColor =
-                    idx === 0
-                      ? 'text-[var(--warning)]'
-                      : idx === 1
-                        ? 'text-[var(--text-secondary)]'
-                        : 'text-[var(--indigo)]';
-                  return (
-                    <Card
-                      key={entry.id}
-                      className={`p-5 text-center ${
-                        idx === 0 ? 'border-[var(--warning)]/60' : ''
-                      }`}
-                    >
-                      <div className="flex items-center justify-center gap-1.5 text-xs font-bold">
-                        <RankIcon className={`h-4 w-4 ${rankColor}`} />
-                        <span>#{idx + 1}</span>
-                      </div>
-                      <div className="mx-auto my-2.5 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-[image:var(--indigo-grad)] font-bold text-white">
-                        {entry.avatar_url ? (
-                          <img src={entry.avatar_url} alt="" className="h-full w-full object-cover" />
-                        ) : (
-                          getInitials(entry.name)
-                        )}
-                      </div>
-                      <div className="truncate font-display text-sm font-bold">
-                        {entry.name}
-                        {entry.id === profile?.id && ' (You)'}
-                      </div>
-                      <div className="mt-1 text-xs font-semibold text-[var(--mint)] tabular-nums">
-                        {formatDuration(secs)} {isAll ? 'total' : 'today'}
-                      </div>
-                    </Card>
-                  );
-                })}
-            </div>
-
-            <div className="space-y-2">
-              {ranked.map((entry, idx) => {
-                const isMe = entry.id === profile?.id;
-                const secs = isAll
-                  ? (entry.total_study_seconds ?? 0)
-                  : (entry.today_study_seconds ?? 0);
-                return (
-                  <div
-                    key={entry.id}
-                    className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${
-                      isMe
-                        ? 'border-[var(--indigo)] bg-[var(--indigo-soft)]/50'
-                        : 'border-[var(--border)] bg-[var(--surface)]'
+          <div className="overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border-subtle)] shadow-[var(--shadow-card)]">
+            {ranked.map((entry, idx) => {
+              const isMe = entry.id === profile?.id;
+              const secs = isAll
+                ? (entry.total_study_seconds ?? 0)
+                : (entry.today_study_seconds ?? 0);
+              const rankStr = String(idx + 1).padStart(2, '0');
+              return (
+                <div
+                  key={entry.id}
+                  className={`flex items-center gap-4 px-5 py-3.5 transition-colors ${
+                    isMe ? 'bg-[var(--sage-soft)]/55' : 'hover:bg-[var(--elevated-hover)]/60'
+                  }`}
+                >
+                  <span
+                    className={`w-8 font-mono-tech text-sm font-semibold ${
+                      idx === 0
+                        ? 'text-[var(--ember)]'
+                        : idx < 3
+                          ? 'text-[var(--ochre)]'
+                          : 'text-[var(--ink-muted)]'
                     }`}
                   >
-                    <span className="w-8 text-center font-display text-sm font-extrabold tabular-nums">
-                      #{idx + 1}
-                    </span>
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[image:var(--indigo-grad)] text-xs font-bold text-white">
-                      {entry.avatar_url ? (
-                        <img src={entry.avatar_url} alt="" className="h-full w-full object-cover" />
-                      ) : (
-                        getInitials(entry.name)
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold">
+                    #{rankStr}
+                  </span>
+
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-[var(--border)] bg-[var(--forest)] font-mono-tech text-xs font-semibold text-[#F2EBDD]">
+                    {entry.avatar_url ? (
+                      <img src={entry.avatar_url} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      getInitials(entry.name)
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate text-sm font-medium text-[var(--ink)]">
                         {entry.name}
-                        {isMe && <span className="ml-1.5 text-xs text-[var(--indigo)]">· You</span>}
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-display text-sm font-extrabold text-[var(--mint)] tabular-nums">
-                        {formatDuration(secs)}
-                      </div>
-                      <div className="text-[11px] text-[var(--text-muted)]">
-                        {isAll ? 'Total' : 'Today'}
-                      </div>
+                      </span>
+                      {isMe && <Badge variant="ember">You</Badge>}
                     </div>
                   </div>
-                );
-              })}
-            </div>
+
+                  <div className="text-right">
+                    <div className="font-mono-tech text-sm font-semibold text-[var(--moss)]">
+                      {formatDuration(secs)}
+                    </div>
+                    <div className="font-mono-tech text-[10px] text-[var(--ink-muted)] uppercase">
+                      {isAll ? 'Total' : 'Today'}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

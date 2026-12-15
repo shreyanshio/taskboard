@@ -5,16 +5,16 @@ import { studyService } from '@/services/study.service';
 import type { StudySubject, StudyTimer, UserProfile } from '@/types';
 
 export const SUBJECT_COLORS = [
-  '#55D6B0',
-  '#8B7CFF',
-  '#F5BD63',
-  '#76B7FF',
-  '#FF727A',
-  '#38BDF8',
-  '#A78BFA',
-  '#34D399',
-  '#FBBF24',
-  '#F472B6',
+  '#718774',
+  '#C8795B',
+  '#C5A56B',
+  '#4A6B5D',
+  '#A8B69F',
+  '#9A6B52',
+  '#5D7A72',
+  '#B08B5B',
+  '#607B6D',
+  '#D99A79',
 ];
 
 interface StudyState {

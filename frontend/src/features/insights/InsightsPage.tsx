@@ -143,54 +143,64 @@ export function InsightsPage() {
   return (
     <PageTransition>
       <div className="space-y-6">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold">Smart Insights</h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Measured study metrics and calculated observations derived from your real records.
+        <div className="border-b border-[var(--border)] pb-5">
+          <p className="font-mono-tech text-[11px] tracking-[0.16em] text-[var(--ink-muted)] uppercase">
+            Editorial Observations
           </p>
+          <h1 className="mt-1 font-editorial text-3xl font-normal text-[var(--ink)]">
+            Study <em className="italic">Insights.</em>
+          </h1>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Card className="p-5">
-            <div className="text-xs font-semibold text-[var(--text-secondary)]">Today&apos;s Study</div>
-            <div className="mt-1 font-display text-2xl font-extrabold text-[var(--mint)] tabular-nums">
-              {formatDuration(todaySecs)}
+        <div className="overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+          <div className="grid grid-cols-1 divide-y divide-[var(--border-subtle)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="p-5">
+              <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                Today&apos;s Study
+              </div>
+              <div className="mt-1.5 font-mono-tech text-2xl font-medium text-[var(--moss)]">
+                {formatDuration(todaySecs)}
+              </div>
             </div>
-          </Card>
-          <Card className="p-5">
-            <div className="text-xs font-semibold text-[var(--text-secondary)]">Last 7 Days</div>
-            <div className="mt-1 font-display text-2xl font-extrabold text-[var(--indigo)] tabular-nums">
-              {formatDuration(weekSecs)}
+            <div className="p-5">
+              <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                Last 7 Days
+              </div>
+              <div className="mt-1.5 font-mono-tech text-2xl font-medium text-[var(--ink)]">
+                {formatDuration(weekSecs)}
+              </div>
             </div>
-          </Card>
-          <Card className="p-5">
-            <div className="text-xs font-semibold text-[var(--text-secondary)]">This Month</div>
-            <div className="mt-1 font-display text-2xl font-extrabold text-[var(--info)] tabular-nums">
-              {formatDuration(monthSecs)}
+            <div className="p-5">
+              <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                This Month
+              </div>
+              <div className="mt-1.5 font-mono-tech text-2xl font-medium text-[var(--ember)]">
+                {formatDuration(monthSecs)}
+              </div>
             </div>
-          </Card>
+          </div>
         </div>
 
         <Card className="p-5">
-          <h3 className="font-display text-base font-bold">Activity Observations</h3>
-          <p className="mb-4 text-xs text-[var(--text-secondary)]">
-            Clearly separated between direct measurements and calculated trends
+          <h3 className="font-editorial text-lg font-medium">Activity Observations</h3>
+          <p className="mb-4 text-xs text-[var(--ink-secondary)]">
+            Measured records separated from calculated trends
           </p>
           {observations.length === 0 ? (
             <EmptyState
               icon={<Lightbulb className="h-5 w-5" />}
-              title="Not enough activity yet"
-              description="Log study sessions or complete tasks to generate insights from your data."
+              title="Insufficient activity yet"
+              description="Log study sessions or complete tasks to generate insights from your real history."
             />
           ) : (
-            <div className="space-y-2.5">
+            <div className="divide-y divide-[var(--border-subtle)]">
               {observations.map((obs) => (
                 <div
                   key={obs.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--elevated)]/50 px-4 py-3 text-sm"
+                  className="flex items-center justify-between gap-3 py-3 text-sm"
                 >
-                  <span>{obs.text}</span>
-                  <Badge variant={obs.kind === 'measured' ? 'mint' : 'indigo'}>
+                  <span className="text-[var(--ink)]">{obs.text}</span>
+                  <Badge variant={obs.kind === 'measured' ? 'moss' : 'ember'}>
                     {obs.kind === 'measured' ? 'Measured' : 'Observed'}
                   </Badge>
                 </div>
@@ -199,52 +209,52 @@ export function InsightsPage() {
           )}
         </Card>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <Card className="p-5">
-            <h3 className="font-display text-base font-bold">Daily Study (Last 7 Days)</h3>
-            <p className="mb-4 text-xs text-[var(--text-secondary)]">Minutes logged per day</p>
+            <h3 className="font-editorial text-lg font-medium">Daily Study (Last 7 Days)</h3>
+            <p className="mb-4 font-mono-tech text-[11px] text-[var(--ink-muted)] uppercase">
+              Minutes logged per day
+            </p>
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={weekChart}>
                   <CartesianGrid stroke="var(--grid-line)" vertical={false} />
-                  <XAxis dataKey="label" stroke="var(--text-muted)" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke="var(--text-muted)" fontSize={12} tickLine={false} axisLine={false} />
+                  <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                  <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: 'var(--elevated)',
+                      backgroundColor: 'var(--surface)',
                       borderColor: 'var(--border)',
-                      borderRadius: '12px',
+                      borderRadius: '9px',
                       fontSize: '12px',
+                      color: 'var(--ink)',
                     }}
                   />
-                  <Bar dataKey="minutes" name="Minutes" fill="#55D6B0" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="minutes" name="Minutes" fill="#718774" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </Card>
 
           <Card className="p-5">
-            <h3 className="font-display text-base font-bold">Today&apos;s Subject Breakdown</h3>
-            <p className="mb-4 text-xs text-[var(--text-secondary)]">Distribution across active subjects</p>
+            <h3 className="font-editorial text-lg font-medium">Today&apos;s Subject Distribution</h3>
+            <p className="mb-4 text-xs text-[var(--ink-secondary)]">Time allocated across active subjects</p>
             {activeSubjectsToday.length === 0 ? (
-              <p className="text-xs text-[var(--text-muted)]">No subject study time logged today.</p>
+              <p className="text-xs text-[var(--ink-muted)]">No subject study time logged today.</p>
             ) : (
               <div className="space-y-3">
                 {activeSubjectsToday.map((s) => {
                   const pct = todaySecs > 0 ? Math.round((s.live / todaySecs) * 100) : 0;
                   return (
                     <div key={s.id}>
-                      <div className="mb-1 flex justify-between text-xs font-semibold">
+                      <div className="mb-1 flex justify-between text-xs font-medium">
                         <span>{s.name}</span>
-                        <span className="tabular-nums text-[var(--text-secondary)]">
+                        <span className="font-mono-tech text-[var(--ink-secondary)]">
                           {formatDuration(s.live)} ({pct}%)
                         </span>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg)]">
-                        <div
-                          className="h-full rounded-full"
-                          style={{ width: `${pct}%`, backgroundColor: s.color }}
-                        />
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-secondary)]">
+                        <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: s.color }} />
                       </div>
                     </div>
                   );

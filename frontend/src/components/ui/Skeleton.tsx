@@ -4,7 +4,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'animate-pulse rounded-xl bg-[var(--elevated)]/80',
+        'animate-pulse rounded-[12px] bg-[var(--surface-secondary)]/85',
         className,
       )}
     />

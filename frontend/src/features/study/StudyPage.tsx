@@ -7,16 +7,15 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Badge } from '@/components/ui/Badge';
 import { Dialog } from '@/components/ui/Dialog';
 import { useStudyHistoryQuery } from '@/hooks/useTaskBoardData';
 import { useStudyStore } from '@/stores/study.store';
 import { formatDuration, formatTimerClock } from '@/lib/utils';
 
 const POMODORO_PRESETS = [
-  { label: '25m Focus', mins: 25 },
-  { label: '45m Deep', mins: 45 },
-  { label: '90m Block', mins: 90 },
+  { label: '25m', mins: 25 },
+  { label: '45m', mins: 45 },
+  { label: '90m', mins: 90 },
   { label: '5m Break', mins: 5 },
   { label: '15m Break', mins: 15 },
 ];
@@ -64,7 +63,7 @@ export function StudyPage() {
         if (prev <= 1) {
           setPomStatus('done');
           setPomSessions((c) => c + 1);
-          toast.success('Pomodoro session complete!');
+          toast.success('Pomodoro session complete');
           return 0;
         }
         return prev - 1;
@@ -92,110 +91,130 @@ export function StudyPage() {
     focusedSubject && activeTimer && String(activeTimer.subject_id) === String(focusedSubject.id),
   );
 
-  // 2-hour visual goal ring for active subject
+  // 2-hour visual ring baseline
   const studyGoalSecs = 7200;
   const studyRingPct = Math.min((focusedSecs / studyGoalSecs) * 100, 100);
-  const studyRingR = 82;
+  const studyRingR = 86;
   const studyRingC = 2 * Math.PI * studyRingR;
 
   const pomTotalSecs = pomPresetMins * 60;
   const pomPct = pomTotalSecs > 0 ? (pomLeft / pomTotalSecs) * 100 : 0;
-  const pomRingR = 62;
+  const pomRingR = 60;
   const pomRingC = 2 * Math.PI * pomRingR;
 
   return (
     <PageTransition>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
           <div>
-            <h1 className="font-display text-2xl font-extrabold">Study Workspace</h1>
-            <p className="text-sm text-[var(--text-secondary)]">
-              Calm, distraction-free subject tracking with cross-device cloud sync.
+            <p className="font-mono-tech text-[11px] tracking-[0.16em] text-[var(--ink-muted)] uppercase">
+              Focus &amp; Duration
             </p>
+            <h1 className="mt-1 font-editorial text-3xl font-normal text-[var(--ink)]">
+              Study <em className="italic">Studio.</em>
+            </h1>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-right">
-              <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
-                Today&apos;s Study Total
-              </div>
-              <div className="font-display text-lg font-extrabold text-[var(--mint)] tabular-nums">
-                {formatDuration(todayTotal)}
-              </div>
+          <div className="text-right">
+            <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+              Logged Today
+            </div>
+            <div className="font-mono-tech text-xl font-semibold text-[var(--ember)]">
+              {formatDuration(todayTotal)}
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.35fr_1fr]">
-          {/* Primary Minimalist Study Timer + Subjects */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
+          {/* Deep Forest Primary Focus Studio */}
           <div className="space-y-6">
-            <Card className="flex flex-col items-center p-7 text-center">
-              <div className="mb-2 flex items-center gap-2">
-                <Badge variant={isFocusedRunning ? 'mint' : 'default'}>
-                  {isFocusedRunning ? 'Active Session' : focusedSubject ? 'Ready' : 'No Subject'}
-                </Badge>
-                {syncing && <span className="text-[11px] text-[var(--text-muted)]">Syncing…</span>}
+            <div className="rounded-[16px] border border-[#263A30] bg-[#15251F] p-7 text-center text-[#F2EBDD] shadow-[var(--shadow-card)]">
+              <div className="mb-3 flex items-center justify-center gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-0.5 font-mono-tech text-[10px] tracking-[0.14em] uppercase ${
+                    isFocusedRunning
+                      ? 'border-[#D98B69]/45 bg-[#D98B69]/15 text-[#D98B69]'
+                      : 'border-[#304038] bg-[#1D3027] text-[#A8B69F]'
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      isFocusedRunning ? 'bg-[#D98B69]' : 'bg-[#A8B69F]'
+                    }`}
+                  />
+                  {isFocusedRunning ? 'Active Session' : focusedSubject ? 'Standby' : 'No Subject'}
+                </span>
+                {syncing && (
+                  <span className="font-mono-tech text-[10px] text-[#829080]">Syncing…</span>
+                )}
               </div>
 
               <div className="relative my-4 flex items-center justify-center">
-                <svg width="204" height="204" viewBox="0 0 200 200">
+                <svg width="212" height="212" viewBox="0 0 212 212">
                   <circle
-                    cx="100"
-                    cy="100"
+                    cx="106"
+                    cy="106"
                     r={studyRingR}
                     fill="none"
-                    stroke="var(--border)"
-                    strokeWidth="8"
+                    stroke="#263A30"
+                    strokeWidth="6"
                   />
                   <circle
-                    cx="100"
-                    cy="100"
+                    cx="106"
+                    cy="106"
                     r={studyRingR}
                     fill="none"
-                    stroke={isFocusedRunning ? 'var(--mint)' : 'var(--indigo)'}
-                    strokeWidth="8"
+                    stroke="#A8B69F"
+                    strokeWidth="6"
                     strokeLinecap="round"
                     strokeDasharray={`${(studyRingPct / 100) * studyRingC} ${studyRingC}`}
-                    transform="rotate(-90 100 100)"
+                    transform="rotate(-90 106 106)"
                     className="transition-all duration-500"
                   />
+                  {/* Subtle burnt-ember top marker */}
+                  <circle cx="106" cy="20" r="3.5" fill="#C8795B" />
                 </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center px-4">
-                  <span className="font-display text-4xl font-extrabold tracking-tight tabular-nums">
+                <div className="absolute inset-0 flex flex-col items-center justify-center px-5">
+                  <span className="font-mono-tech text-[38px] font-medium tracking-tight text-[#FBF9F3]">
                     {formatTimerClock(focusedSecs)}
                   </span>
-                  <span className="mt-1 max-w-[140px] truncate text-xs font-semibold text-[var(--text-secondary)]">
+                  <span className="mt-1 max-w-[150px] truncate text-xs text-[#A8B69F]">
                     {focusedSubject ? focusedSubject.name : 'Add a subject below'}
                   </span>
                 </div>
               </div>
 
               {focusedSubject && (
-                <div className="mt-2 flex items-center gap-2.5">
-                  <Button
+                <div className="mt-2 flex items-center justify-center gap-2.5">
+                  <button
                     type="button"
-                    variant={isFocusedRunning ? 'secondary' : 'primary'}
                     onClick={() => void toggleSubject(focusedSubject.id)}
+                    className={`inline-flex h-10 items-center gap-2 rounded-[9px] px-5 text-sm font-medium transition-all active:scale-[0.985] ${
+                      isFocusedRunning
+                        ? 'border border-[#D98B69]/50 bg-[#D98B69] text-[#101914]'
+                        : 'bg-[#FBF9F3] text-[#15251F] hover:bg-[#EFEAE0]'
+                    }`}
                   >
                     {isFocusedRunning ? (
                       <>
-                        <Square className="h-3.5 w-3.5" /> Stop Session
+                        <Square className="h-3.5 w-3.5" /> Stop session
                       </>
                     ) : (
                       <>
-                        <Play className="h-4 w-4" /> Start {focusedSubject.name}
+                        <Play className="h-3.5 w-3.5" /> Start {focusedSubject.name}
                       </>
                     )}
-                  </Button>
+                  </button>
                 </div>
               )}
-            </Card>
+            </div>
 
+            {/* Compact Subject List */}
             <Card className="p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="font-display text-base font-bold">Subjects</h3>
-                  <p className="text-xs text-[var(--text-secondary)]">
-                    Select a subject to focus or switch active timers
+                  <h3 className="font-editorial text-lg font-medium">Subjects</h3>
+                  <p className="text-xs text-[var(--ink-secondary)]">
+                    Select a subject or toggle its timer directly
                   </p>
                 </div>
                 {subjects.length > 0 && (
@@ -205,7 +224,7 @@ export function StudyPage() {
                     variant="secondary"
                     onClick={() => setConfirmResetAll(true)}
                   >
-                    <RotateCcw className="h-3.5 w-3.5" /> Reset Today
+                    <RotateCcw className="h-3.5 w-3.5" /> Reset day
                   </Button>
                 )}
               </div>
@@ -214,7 +233,7 @@ export function StudyPage() {
                 <Input
                   value={newSubjectName}
                   onChange={(e) => setNewSubjectName(e.target.value)}
-                  placeholder="Add subject (e.g. Physics, Algorithms)…"
+                  placeholder="Add subject (e.g. Organic Chemistry, Calculus)…"
                   maxLength={40}
                 />
                 <Button type="submit">
@@ -224,12 +243,12 @@ export function StudyPage() {
 
               {subjects.length === 0 ? (
                 <EmptyState
-                  icon={<BookOpen className="h-6 w-6" />}
-                  title="No subjects yet"
-                  description="Add up to 10 subjects to track your daily study hours."
+                  icon={<BookOpen className="h-5 w-5" />}
+                  title="No subjects configured"
+                  description="Add up to 10 subjects to organize your study hours."
                 />
               ) : (
-                <div className="space-y-2.5">
+                <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-[10px] border border-[var(--border)]">
                   {subjects.map((subj) => {
                     const running = Boolean(
                       activeTimer && String(activeTimer.subject_id) === String(subj.id),
@@ -241,12 +260,12 @@ export function StudyPage() {
                         key={subj.id}
                         layout
                         onClick={() => setSelectedSubjectId(subj.id)}
-                        className={`cursor-pointer rounded-2xl border p-3.5 transition-colors ${
+                        className={`cursor-pointer px-4 py-3 transition-colors ${
                           running
-                            ? 'border-[var(--mint)] bg-[var(--mint-soft)]/30'
+                            ? 'bg-[var(--sage-soft)]/70'
                             : String(selectedSubjectId) === String(subj.id)
-                              ? 'border-[var(--indigo)]/60 bg-[var(--elevated)]/70'
-                              : 'border-[var(--border)] bg-[var(--elevated)]/40'
+                              ? 'bg-[var(--elevated-hover)]'
+                              : 'bg-[var(--surface)] hover:bg-[var(--elevated-hover)]/60'
                         }`}
                       >
                         <div className="flex items-center gap-3">
@@ -263,11 +282,11 @@ export function StudyPage() {
                               }
                             }}
                             aria-label="Subject name"
-                            className="min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-0.5 text-sm font-semibold focus:bg-[var(--bg)] focus:outline-none"
+                            className="min-w-0 flex-1 rounded px-1.5 py-0.5 text-sm font-medium focus:bg-[var(--bg)] focus:outline-none"
                           />
                           <span
-                            className={`font-display text-sm font-extrabold tabular-nums ${
-                              running ? 'text-[var(--mint)]' : 'text-[var(--text-primary)]'
+                            className={`font-mono-tech text-xs font-medium ${
+                              running ? 'text-[var(--ember)]' : 'text-[var(--ink-secondary)]'
                             }`}
                           >
                             {formatTimerClock(liveSecs)}
@@ -276,9 +295,10 @@ export function StudyPage() {
                             <Button
                               type="button"
                               size="icon"
-                              variant={running ? 'mint' : 'secondary'}
+                              variant={running ? 'ember' : 'secondary'}
                               onClick={() => void toggleSubject(subj.id)}
                               aria-label={running ? `Stop ${subj.name}` : `Start ${subj.name}`}
+                              className="h-8 w-8"
                             >
                               {running ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                             </Button>
@@ -288,6 +308,7 @@ export function StudyPage() {
                               variant="ghost"
                               onClick={() => void resetSubject(subj.id)}
                               aria-label={`Reset ${subj.name}`}
+                              className="h-8 w-8"
                             >
                               <RotateCcw className="h-3.5 w-3.5" />
                             </Button>
@@ -297,13 +318,13 @@ export function StudyPage() {
                               variant="ghost"
                               onClick={() => void deleteSubject(subj.id)}
                               aria-label={`Delete ${subj.name}`}
-                              className="hover:text-[var(--danger)]"
+                              className="h-8 w-8 hover:text-[var(--danger)]"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                           </div>
                         </div>
-                        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg)]">
+                        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-[var(--surface-secondary)]">
                           <div
                             className="h-full rounded-full transition-all duration-300"
                             style={{ width: `${pct}%`, backgroundColor: subj.color }}
@@ -317,44 +338,42 @@ export function StudyPage() {
             </Card>
           </div>
 
-          {/* Pomodoro Focus */}
+          {/* Pomodoro Focus & Session History */}
           <div className="space-y-6">
-            <Card className="flex flex-col items-center justify-between p-6 text-center">
-              <div>
-                <h3 className="font-display text-base font-bold">Pomodoro Focus</h3>
-                <p className="text-xs text-[var(--text-secondary)]">
-                  Structured deep-work and break intervals
-                </p>
-              </div>
+            <Card className="flex flex-col items-center p-6 text-center">
+              <span className="font-mono-tech text-[10px] tracking-[0.16em] text-[var(--ink-muted)] uppercase">
+                Interval Timer
+              </span>
+              <h3 className="mt-1 font-editorial text-xl font-medium">Pomodoro Focus</h3>
 
               <div className="relative my-6 flex items-center justify-center">
-                <svg width="152" height="152" viewBox="0 0 144 144">
+                <svg width="148" height="148" viewBox="0 0 140 140">
                   <circle
-                    cx="72"
-                    cy="72"
+                    cx="70"
+                    cy="70"
                     r={pomRingR}
                     fill="none"
                     stroke="var(--border)"
-                    strokeWidth="7"
+                    strokeWidth="6"
                   />
                   <circle
-                    cx="72"
-                    cy="72"
+                    cx="70"
+                    cy="70"
                     r={pomRingR}
                     fill="none"
-                    stroke="var(--indigo)"
-                    strokeWidth="7"
+                    stroke="var(--ember)"
+                    strokeWidth="6"
                     strokeLinecap="round"
                     strokeDasharray={`${(pomPct / 100) * pomRingC} ${pomRingC}`}
-                    transform="rotate(-90 72 72)"
+                    transform="rotate(-90 70 70)"
                     className="transition-all duration-500"
                   />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="font-display text-3xl font-extrabold tabular-nums">
+                  <span className="font-mono-tech text-2xl font-medium text-[var(--ink)]">
                     {formatTimerClock(pomLeft)}
                   </span>
-                  <span className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                  <span className="mt-0.5 font-mono-tech text-[10px] text-[var(--ink-muted)] uppercase">
                     {pomStatus === 'running' ? 'Focusing' : pomStatus}
                   </span>
                 </div>
@@ -371,10 +390,10 @@ export function StudyPage() {
                       setPomLeft(p.mins * 60);
                       setPomStatus('idle');
                     }}
-                    className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                    className={`rounded-[7px] border px-2.5 py-1 font-mono-tech text-[11px] font-medium transition-colors disabled:opacity-50 ${
                       pomPresetMins === p.mins
-                        ? 'border-[var(--indigo)] bg-[var(--indigo-soft)] text-[var(--indigo)]'
-                        : 'border-[var(--border)] bg-[var(--elevated)] text-[var(--text-secondary)]'
+                        ? 'border-[var(--forest)] bg-[var(--forest)] text-[#FBF9F3]'
+                        : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)]'
                     }`}
                   >
                     {p.label}
@@ -424,40 +443,31 @@ export function StudyPage() {
                 </Button>
               </div>
 
-              <div className="mt-4 flex gap-3 text-xs text-[var(--text-secondary)]">
-                <span>
-                  Sessions: <strong className="text-[var(--text-primary)]">{pomSessions}</strong>
-                </span>
+              <div className="mt-4 flex gap-3 font-mono-tech text-[11px] text-[var(--ink-secondary)]">
+                <span>Sessions: {pomSessions}</span>
                 <span>·</span>
-                <span>
-                  Focus: <strong className="text-[var(--text-primary)]">{formatDuration(pomFocusSecs)}</strong>
-                </span>
+                <span>Focus: {formatDuration(pomFocusSecs)}</span>
               </div>
             </Card>
 
-            {/* Historical Study Sessions */}
+            {/* Recent Sessions */}
             <Card className="p-5">
-              <h3 className="font-display text-base font-bold">Recent Sessions</h3>
-              <p className="mb-3 text-xs text-[var(--text-secondary)]">
-                Recorded daily study totals
-              </p>
+              <h3 className="font-editorial text-lg font-medium">Recorded History</h3>
+              <p className="mb-3 text-xs text-[var(--ink-secondary)]">Daily totals from your account</p>
               {history.length === 0 ? (
-                <p className="text-xs text-[var(--text-muted)]">
+                <p className="text-xs text-[var(--ink-muted)]">
                   No past study sessions recorded yet.
                 </p>
               ) : (
-                <div className="space-y-2">
-                  {history.slice(0, 5).map((row) => {
+                <div className="divide-y divide-[var(--border-subtle)]">
+                  {history.slice(0, 6).map((row) => {
                     const total =
                       row.total_secs ??
                       Object.values(row.subjects || {}).reduce((a, s) => a + (s.secs || 0), 0);
                     return (
-                      <div
-                        key={row.date}
-                        className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--elevated)]/45 px-3.5 py-2.5 text-xs"
-                      >
-                        <span className="font-semibold text-[var(--text-secondary)]">{row.date}</span>
-                        <span className="font-display font-bold text-[var(--mint)] tabular-nums">
+                      <div key={row.date} className="flex items-center justify-between py-2.5 text-xs">
+                        <span className="font-mono-tech text-[var(--ink-secondary)]">{row.date}</span>
+                        <span className="font-mono-tech font-semibold text-[var(--moss)]">
                           {formatDuration(total)}
                         </span>
                       </div>
@@ -473,8 +483,8 @@ export function StudyPage() {
       <Dialog
         open={confirmResetAll}
         onClose={() => setConfirmResetAll(false)}
-        title="Reset All Study Timers"
-        description="This resets today's subject timers back to 00:00."
+        title="Reset today's timers"
+        description="This sets today's subject timers back to 00:00."
       >
         <div className="mt-4 flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={() => setConfirmResetAll(false)}>
@@ -488,7 +498,7 @@ export function StudyPage() {
               setConfirmResetAll(false);
             }}
           >
-            Reset All
+            Reset all
           </Button>
         </div>
       </Dialog>

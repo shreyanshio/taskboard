@@ -48,12 +48,14 @@ export function CalendarPage() {
   return (
     <PageTransition>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
           <div>
-            <h1 className="font-display text-2xl font-extrabold">Monthly Calendar</h1>
-            <p className="text-sm text-[var(--text-secondary)]">
-              Click any date to inspect and toggle scheduled tasks.
+            <p className="font-mono-tech text-[11px] tracking-[0.16em] text-[var(--ink-muted)] uppercase">
+              Schedule &amp; Deadlines
             </p>
+            <h1 className="mt-1 font-editorial text-3xl font-normal text-[var(--ink)]">
+              Monthly <em className="italic">Calendar.</em>
+            </h1>
           </div>
           <div className="flex items-center gap-2">
             <Button
@@ -65,7 +67,7 @@ export function CalendarPage() {
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <div className="min-w-[140px] text-center font-display text-sm font-bold">
+            <div className="min-w-[140px] text-center font-editorial text-base font-medium">
               {format(monthCursor, 'MMMM yyyy')}
             </div>
             <Button
@@ -93,11 +95,11 @@ export function CalendarPage() {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.45fr_1fr]">
           <Card className="p-4 sm:p-5">
-            <div className="mb-2 grid grid-cols-7 gap-1.5">
+            <div className="mb-2 grid grid-cols-7 gap-1">
               {WEEKDAYS.map((wd) => (
                 <div
                   key={wd}
-                  className="py-1 text-center text-[11px] font-bold tracking-wider text-[var(--text-muted)] uppercase"
+                  className="py-1.5 text-center font-mono-tech text-[10px] font-medium tracking-[0.14em] text-[var(--ink-muted)] uppercase"
                 >
                   {wd}
                 </div>
@@ -106,7 +108,7 @@ export function CalendarPage() {
 
             <div className="grid grid-cols-7 gap-1.5">
               {Array.from({ length: leadingEmpty }).map((_, idx) => (
-                <div key={`empty-${idx}`} className="min-h-[60px] rounded-xl bg-[var(--bg)]/30 sm:min-h-[78px]" />
+                <div key={`empty-${idx}`} className="min-h-[60px] rounded-[8px] bg-[var(--surface-secondary)]/35 sm:min-h-[76px]" />
               ))}
               {days.map((day) => {
                 const dk = toDateKey(day);
@@ -119,14 +121,21 @@ export function CalendarPage() {
                     type="button"
                     onClick={() => setSelectedDate(dk)}
                     className={cn(
-                      'flex min-h-[60px] flex-col justify-between rounded-xl border p-2 text-left transition-all sm:min-h-[78px]',
+                      'flex min-h-[60px] flex-col justify-between rounded-[8px] border p-2 text-left transition-colors sm:min-h-[76px]',
                       isToday
-                        ? 'border-[var(--mint)] bg-[var(--mint-soft)]'
-                        : 'border-[var(--border)] bg-[var(--elevated)]/40 hover:border-[var(--indigo)]/50',
-                      isSelected && 'ring-2 ring-[var(--indigo)]',
+                        ? 'border-[var(--forest)] bg-[var(--sage-soft)]'
+                        : 'border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--elevated-hover)]',
+                      isSelected && 'ring-2 ring-[var(--ember)]',
                     )}
                   >
-                    <span className="text-xs font-bold tabular-nums">{format(day, 'd')}</span>
+                    <span
+                      className={cn(
+                        'font-mono-tech text-xs font-medium',
+                        isToday ? 'text-[var(--ink)] font-semibold' : 'text-[var(--ink-secondary)]',
+                      )}
+                    >
+                      {format(day, 'd')}
+                    </span>
                     <div className="flex flex-wrap gap-1">
                       {dayTasks.slice(0, 6).map((t) => (
                         <span
@@ -134,7 +143,7 @@ export function CalendarPage() {
                           title={t.title}
                           className={cn(
                             'h-1.5 w-1.5 rounded-full',
-                            t.done ? 'bg-[var(--mint)]' : 'bg-[var(--indigo)]',
+                            t.done ? 'bg-[var(--sage)]' : 'bg-[var(--ember)]',
                           )}
                         />
                       ))}
@@ -148,30 +157,27 @@ export function CalendarPage() {
           <Card className="flex flex-col p-5">
             <div className="mb-4 flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <div>
-                <h3 className="font-display text-base font-bold">
+                <h3 className="font-editorial text-lg font-medium">
                   {format(parseISO(selectedDate), 'EEEE, MMM d')}
                 </h3>
-                <p className="text-xs text-[var(--text-secondary)]">
+                <p className="font-mono-tech text-[11px] text-[var(--ink-muted)]">
                   {selectedTasks.length} {selectedTasks.length === 1 ? 'task' : 'tasks'} scheduled
                 </p>
               </div>
-              {selectedDate === today && <Badge variant="mint">Today</Badge>}
+              {selectedDate === today && <Badge variant="moss">Today</Badge>}
             </div>
 
             {selectedTasks.length === 0 ? (
               <EmptyState
                 icon={<CalendarIcon className="h-5 w-5" />}
-                title="No tasks on this day"
-                description="Tasks scheduled for this date will appear here."
+                title="No tasks scheduled"
+                description="Tasks assigned to this date will appear here."
                 className="flex-1 py-8"
               />
             ) : (
-              <div className="space-y-2.5">
+              <div className="divide-y divide-[var(--border-subtle)]">
                 {selectedTasks.map((t) => (
-                  <div
-                    key={t.id}
-                    className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--elevated)]/60 p-3"
-                  >
+                  <div key={t.id} className="flex items-center gap-3 py-3">
                     <button
                       type="button"
                       onClick={() =>
@@ -185,34 +191,30 @@ export function CalendarPage() {
                       }
                       aria-label={t.done ? 'Mark pending' : 'Mark complete'}
                       className={cn(
-                        'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors',
+                        'flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border transition-colors',
                         t.done
-                          ? 'border-[var(--mint)] bg-[var(--mint)] text-[#0B1020]'
-                          : 'border-[var(--border)] bg-[var(--bg)]',
+                          ? 'border-[var(--moss)] bg-[var(--moss)] text-[#FBF9F3]'
+                          : 'border-[var(--border)] bg-[var(--elevated)]',
                       )}
                     >
-                      {t.done && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+                      {t.done && <Check className="h-3.5 w-3.5 stroke-[2.6]" />}
                     </button>
                     <div className="min-w-0 flex-1">
                       <p
                         className={cn(
-                          'truncate text-sm font-semibold',
-                          t.done && 'text-[var(--text-muted)] line-through',
+                          'truncate text-sm font-medium',
+                          t.done && 'text-[var(--ink-muted)] line-through',
                         )}
                       >
                         {t.title}
                       </p>
                       {t.time && (
-                        <p className="text-[11px] text-[var(--text-secondary)]">
+                        <p className="font-mono-tech text-[11px] text-[var(--ink-secondary)]">
                           {formatTime12h(t.time)}
                         </p>
                       )}
                     </div>
-                    <Badge
-                      variant={
-                        t.priority === 'high' ? 'danger' : t.priority === 'low' ? 'mint' : 'warning'
-                      }
-                    >
+                    <Badge variant={t.priority === 'high' ? 'ember' : 'default'}>
                       {t.priority}
                     </Badge>
                   </div>
