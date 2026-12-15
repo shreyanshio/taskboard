@@ -1,126 +1,94 @@
-<div align="center">
+# TaskBoard — Daily Productivity & Study Workspace
 
-# 📋 TaskBoard — Daily Tracker
+TaskBoard is a full-stack daily productivity, task management, habit tracking, and study-time platform built with **Vanilla HTML5/CSS3/JS**, **Python FastAPI**, **Supabase (Auth + PostgreSQL)**, and the **Telegram Bot API**.
 
-### Daily tracker. Visual progress. Zero excuses.
-
-A clean, single-page productivity dashboard to plan your day, track tasks, and stay consistent — with a built-in study timer, analytics, and a global leaderboard. 
-
-🔗 **[Live Demo →  taskboard7.up.railway.app](https://taskboard7.up.railway.app/)**
-
-![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
-![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
-![Railway](https://img.shields.io/badge/Deployed%20on-Railway-0B0D0E?style=for-the-badge&logo=railway&logoColor=white)
-
-</div>
+Live deployment: https://taskboard7.up.railway.app/
 
 ---
 
-## 📖 Table of Contents
+## Architecture
 
-- [✨ Features](#-features)
-- [🖥️ Pages & Navigation](#️-pages--navigation)
-- [🛠️ Tech Stack](#️-tech-stack)
-- [📂 Project Structure](#-project-structure)
-- [🚀 Running Locally](#-running-locally)
-- [🔌 Backend Requirement](#-backend-requirement)
-- [🙌 Author](#-author)
-- [📄 License](#-license)
-
----
-
-## ✨ Features
-
-| | Feature | Description |
+| Layer | Technology | File(s) |
 |---|---|---|
-| 📋 | **Task Board** | Add, edit, complete, pin & organize tasks by category and priority, with subtasks |
-| 📅 | **Calendar View** | Click any day to see what's on your plate |
-| 📚 | **Study Timer** | Track focused study time per subject — auto-resets at midnight |
-| 🍅 | **Pomodoro Focus** | Built-in Pomodoro mode with quick presets (25 min → 3 hrs) |
-| 📊 | **Graphs** | Daily completions, weekly trends, and a 30-day activity heatmap |
-| 🔥 | **Analytics & Streak** | Track your day streak, category breakdowns, and 4-week trends |
-| 💡 | **Smart Insights** | Auto-generated highlights — subject breakdown, focus distribution, monthly study heatmap |
-| 🏆 | **Global Leaderboard** | See how your study hours & focus stack up against the community |
-| 👤 | **Profile & Achievements** | XP levels, achievement badges, and profile customization |
-| 🔐 | **Flexible Sign-in** | Email/password, Google OAuth, or "Continue with Telegram" |
-| 🌙 | **Dark Mode** | Because late-night study sessions deserve better on the eyes |
+| Frontend | Single-file HTML5 + CSS3 + Vanilla JS (Midnight Indigo + Mint dark & warm light themes) | `index.html` |
+| Backend API | FastAPI + Uvicorn + HTTPX | `app.py` |
+| Telegram Bot | `python-telegram-bot` v22.7 (embedded polling with single-worker lock) | `telegram_bot.py` |
+| Database & Auth | Supabase PostgreSQL + Supabase Auth (Email, Google OAuth, Telegram deep-link) | `migrations/` |
+| Deployment | Railway (`Procfile`, `runtime.txt`) | `Procfile`, `runtime.txt` |
 
 ---
 
-## 🖥️ Pages & Navigation
+## Features
 
-```
-📋 Tasks        → Your daily task board
-📅 Calendar     → Monthly view of all tasks
-📊 Graphs       → Visual progress charts
-🔥 Analytics    → Streaks, categories & trends
-🏆 Leaderboard  → Community rankings
-💡 Insights     → Deep dive into study patterns
-👤 Profile      → Settings, achievements & account
-```
-
----
-
-## 🛠️ Tech Stack
-
-- **Frontend:** Vanilla HTML5 + CSS3 + JavaScript — a single file, zero frameworks, zero build step
-- **Backend:** A FastAPI + Supabase REST API (deployed separately), talked to via a lightweight fetch-based client built into the page
-- **Hosting:** [Railway](https://railway.app/)
+- **Task Board**: Create, edit, complete, pin, filter, search, and delete tasks with priorities, categories, due dates/times, and subtasks.
+- **Calendar**: Monthly calendar with task & completion indicators and a selected-day task panel.
+- **Study Timer**: Subject-level timer with live elapsed tracking, cross-device sync (`/api/study/sync`), and midnight rollover.
+- **Pomodoro Focus**: Timed focus sessions (`25m`, `45m`, `90m`, `3h`) with session counts and progress bar.
+- **Routines & Habits**: Monthly habit grid, streaks, composition donut chart, weekly summary, and daily completion trend (`/api/routines/analytics`).
+- **Graphs & Analytics**: Daily completions, completion rate trend, rings, added vs. done, category breakdown, 4-week trend, and 30-day activity heatmap.
+- **Smart Insights**: Measured study metrics and calculated activity observations derived from real `study_history` and `tasks` records.
+- **Global Leaderboard**: Daily, yesterday, custom-date, and all-time study rankings (`/api/leaderboard`).
+- **Profile & Achievements**: Avatar customization, display name & status, XP/levels, real milestone achievements, and secure password updates (`/api/auth/password`).
+- **Quick Notes**: Cloud-synced scratchpad (`quick_notes`).
 
 ---
 
-## 📂 Project Structure
+## Database Setup & Migrations
 
-```
-├── 📄 index.html   # Markup only — auth screens, task board, timer, graphs, insights, leaderboard
-├── 🎨 style.css     # All styling — theme, layout, components
-└── ⚙️ script.js     # All logic — auth client, state, rendering, API calls
-```
+Run additive SQL migrations in the **Supabase SQL Editor** against your existing project (never drop or reset existing tables):
 
-Yes, really — one file. No `npm install`, no bundler, no build pipeline.
+1. `migrations/001_telegram_login_tokens.sql` — creates `public.telegram_login_tokens` with RLS enabled so single-use Telegram login tokens persist across container restarts/redeploys.
+
+Existing tables expected by the backend:
+- `users` (`id`, `auth_id`, `name`, `email`, `avatar_url`, `status_message`, `study_subjects`, `study_timer`, `study_date`, `today_study_seconds`, `total_study_seconds`, `telegram_chat_id`, `telegram_username`, `xp_total`, `current_level`, `created_at`)
+- `tasks` (`id`, `user_id`, `title`, `description`, `category`, `priority`, `date`, `time`, `subtasks`, `done`, `pinned`, `done_at`, `created_at`)
+- `quick_notes` (`id`, `user_id`, `content`, `updated_at`)
+- `study_history` (`user_id`, `date`, `subjects`, `total_secs`, `updated_at`)
+- `routines` (`id`, `user_id`, `name`, `icon`, `order`, `archived`)
+- `routine_logs` (`user_id`, `routine_id`, `date`, `done`)
+- `leaderboard_view`
 
 ---
 
-## 🚀 Running Locally
+## Environment Variables
 
-Since it's a static single-file app, any static file server works:
+Copy `.env.example` and configure these variables in Railway (or locally):
+
+- `SUPABASE_URL` — Supabase project URL
+- `SUPABASE_ANON_KEY` — Supabase anon/public key (backend-side auth requests only)
+- `SUPABASE_SERVICE_ROLE_KEY` — Supabase service role key (kept strictly on the backend)
+- `ALLOWED_ORIGINS` — Comma-separated allowed CORS origins (e.g. `https://taskboard7.up.railway.app`)
+- `TELEGRAM_BOT_TOKEN` — Telegram Bot token from `@BotFather`
+- `TELEGRAM_BOT_USERNAME` — Bot username without `@` (default `taskboard7_bot`)
+- `TELEGRAM_ENABLE_POLLING` — `true` on the single polling worker, `false` on extra web replicas
+- `WEBAPP_URL` — Public HTTPS URL of the app
+- `APP_TIMEZONE` — Timezone for daily rollovers & analytics (default `Asia/Kolkata`)
+
+---
+
+## Running Locally & Testing
 
 ```bash
-python3 -m http.server 8000
+pip install -r requirements.txt
+uvicorn app:app --host 0.0.0.0 --port 8000
 ```
 
-Then open **http://localhost:8000** in your browser. 🎉
+Run the backend unit tests (uses mocked Supabase responses; safe against production data):
 
----
-
-## 🔌 Backend Requirement
-
-This frontend expects a compatible backend API URL, set via:
-
-```js
-window.TASKBOARD_API_URL = "https://your-backend-url.com";
+```bash
+python -m unittest discover -s tests -v
 ```
 
-Without a live backend, login and data syncing won't work — but you can still browse the UI locally.
+Health & readiness endpoints:
+- `GET /api/health` — Liveness check (`200 {"ok": true, "status": "alive"}`)
+- `GET /api/ready` — Database readiness check (`200` when Supabase REST is reachable, `503` otherwise)
 
 ---
 
-## 🙌 Author
+## Deployment & Rollback (Railway)
 
-<div align="center">
-
-Built with ❤️ by **[@shreyanshhh_08](https://t.me/shreyanshhh_08)**
-
-📺 Channel: **[@aurabreaker7](https://t.me/aurabreaker7)**
-
-⭐ If you like this project, consider giving it a star!
-
-</div>
-
----
-
-## 📄 License
-
-No license specified yet — all rights reserved by the author.
+1. Apply `migrations/001_telegram_login_tokens.sql` in Supabase SQL Editor.
+2. Verify all environment variables above are set in Railway Variables (especially `ALLOWED_ORIGINS` and `TELEGRAM_ENABLE_POLLING=true` on a single instance).
+3. Deploy from your branch; Railway builds with `runtime.txt` (`python-3.12.10`) and starts `web: uvicorn app:app --host 0.0.0.0 --port $PORT`.
+4. Verify `/api/health` and `/api/ready` return HTTP `200`.
+5. **Rollback**: Use Railway's **Deployments → Redeploy** on the previous healthy deployment if any regression is observed; no destructive database changes are made.
