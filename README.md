@@ -10,10 +10,11 @@ Live deployment: https://taskboard7.up.railway.app/
 
 | Layer | Technology | File(s) |
 |---|---|---|
-| Frontend | Single-file HTML5 + CSS3 + Vanilla JS (Midnight Indigo + Mint dark & warm light themes) | `index.html` |
-| Backend API | FastAPI + Uvicorn + HTTPX | `app.py` |
+| Frontend | React 19 + TypeScript + Vite + Tailwind CSS + Motion + Recharts + TanStack Query + Zustand | `frontend/` (built to `frontend/dist/`) |
+| Legacy Fallback | Original single-file HTML/CSS/JS preserved for safe rollback | `index.html` |
+| Backend API | FastAPI + Uvicorn + HTTPX (serves `frontend/dist/` and `/api/*`) | `app.py` |
 | Telegram Bot | `python-telegram-bot` v22.7 (embedded polling with single-worker lock) | `telegram_bot.py` |
-| Database & Auth | Supabase PostgreSQL + Supabase Auth (Email, Google OAuth, Telegram deep-link) | `migrations/` |
+| Database & Auth | Supabase PostgreSQL + Supabase Auth (Email, Google OAuth, Telegram deep-link, Password Reset) | `migrations/` |
 | Deployment | Railway (`Procfile`, `runtime.txt`) | `Procfile`, `runtime.txt` |
 
 ---
@@ -68,9 +69,21 @@ Copy `.env.example` and configure these variables in Railway (or locally):
 
 ## Running Locally & Testing
 
+### Backend (FastAPI)
+
 ```bash
 pip install -r requirements.txt
 uvicorn app:app --host 0.0.0.0 --port 8000
+```
+
+### Frontend (React + TypeScript + Vite)
+
+```bash
+cd frontend
+npm install
+npm run dev      # Local dev server on :5173 proxying /api -> :8000
+npm run build    # Typecheck + production build into frontend/dist
+npm test         # Vitest unit & component tests
 ```
 
 Run the backend unit tests (uses mocked Supabase responses; safe against production data):

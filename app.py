@@ -14,6 +14,7 @@ import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler
 
@@ -42,6 +43,8 @@ SUPABASE_ANON_KEY = os.environ["SUPABASE_ANON_KEY"]
 TELEGRAM_BOT_USERNAME = os.getenv("TELEGRAM_BOT_USERNAME", "taskboard7_bot").strip().lstrip("@")
 TELEGRAM_ENABLE_POLLING = os.getenv("TELEGRAM_ENABLE_POLLING", "true").strip().lower() in {"1", "true", "yes", "on"}
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+FRONTEND_DIST_DIR = os.path.join(BASE_DIR, "frontend", "dist")
+FRONTEND_ASSETS_DIR = os.path.join(FRONTEND_DIST_DIR, "assets")
 ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv("ALLOWED_ORIGINS", "*").split(",")
@@ -82,6 +85,12 @@ class PasswordChangeBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     new_password: str = Field(min_length=6, max_length=128)
+
+
+class RecoverBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=254)
 
 
 class TaskBody(BaseModel):
@@ -501,9 +510,16 @@ async def readiness() -> JSONResponse:
         return JSONResponse(status_code=503, content={"ok": False, "status": "degraded", "database": "unavailable"})
 
 
+def _frontend_index_path() -> str:
+    dist_index = os.path.join(FRONTEND_DIST_DIR, "index.html")
+    if os.path.isfile(dist_index):
+        return dist_index
+    return os.path.join(BASE_DIR, "index.html")
+
+
 @app.get("/")
 async def index() -> FileResponse:
-    return FileResponse(os.path.join(BASE_DIR, "index.html"))
+    return FileResponse(_frontend_index_path())
 
 
 @app.post("/api/auth/login")
@@ -742,6 +758,19 @@ async def update_password(
             "content-type": "application/json",
         },
         json={"password": body.new_password},
+    )
+    return {"ok": True}
+
+
+@app.post("/api/auth/recover")
+async def recover_password(body: RecoverBody, request: Request) -> dict[str, bool]:
+    """Trigger a real Supabase Auth password-reset email pointing back to this app."""
+    redirect_to = str(request.url_for("index"))
+    await supabase_auth_request(
+        "POST",
+        "recover",
+        params={"redirect_to": redirect_to},
+        json={"email": body.email.strip()},
     )
     return {"ok": True}
 
@@ -1114,3 +1143,21 @@ async def rest_proxy(
             raise HTTPException(status_code=405, detail="Deleting users is disabled")
         await sb.request("DELETE", table, params=params, headers={"prefer": "return=minimal"})
         return {"ok": True}
+
+
+if os.path.isdir(FRONTEND_ASSETS_DIR):
+    app.mount("/assets", StaticFiles(directory=FRONTEND_ASSETS_DIR), name="frontend-assets")
+
+
+@app.get("/{full_path:path}")
+async def spa_fallback(full_path: str) -> FileResponse:
+    """Serve static files from frontend/dist or fall back to index.html for SPA routes.
+    API routes are never intercepted here.
+    """
+    if full_path.startswith("api/") or full_path == "api":
+        raise HTTPException(status_code=404, detail="API route not found")
+    candidate = os.path.realpath(os.path.join(FRONTEND_DIST_DIR, full_path))
+    dist_root = os.path.realpath(FRONTEND_DIST_DIR)
+    if candidate.startswith(dist_root + os.sep) and os.path.isfile(candidate):
+        return FileResponse(candidate)
+    return FileResponse(_frontend_index_path())

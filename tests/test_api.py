@@ -143,6 +143,21 @@ class TaskBoardBackendTests(unittest.TestCase):
             store.update("tok_old", {"telegram_id": 102, "verified": True})
             self.assertIsNone(store.consume_verified("tok_old", now))
 
+    def test_recover_password_endpoint(self) -> None:
+        with patch.object(taskboard_app, "supabase_auth_request", new=AsyncMock(return_value={})) as mock_auth:
+            resp = self.client.post("/api/auth/recover", json={"email": "alice@example.com"})
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.json(), {"ok": True})
+            mock_auth.assert_awaited_once()
+
+    def test_spa_fallback_does_not_intercept_api(self) -> None:
+        resp_api = self.client.get("/api/does-not-exist")
+        self.assertEqual(resp_api.status_code, 404)
+
+        resp_spa = self.client.get("/calendar")
+        self.assertEqual(resp_spa.status_code, 200)
+        self.assertIn("text/html", resp_spa.headers.get("content-type", ""))
+
 
 if __name__ == "__main__":
     unittest.main()
