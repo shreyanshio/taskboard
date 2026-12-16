@@ -45,29 +45,46 @@ TELEGRAM_ENABLE_POLLING = os.getenv("TELEGRAM_ENABLE_POLLING", "true").strip().l
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FRONTEND_DIST_DIR = os.path.join(BASE_DIR, "frontend", "dist")
 FRONTEND_ASSETS_DIR = os.path.join(FRONTEND_DIST_DIR, "assets")
-ALLOWED_ORIGINS = [
+DEFAULT_ALLOWED_ORIGINS = (
+    "https://taskboard7.up.railway.app,"
+    "http://localhost:5173,"
+    "http://127.0.0.1:5173"
+)
+_configured_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("ALLOWED_ORIGINS", DEFAULT_ALLOWED_ORIGINS).split(",")
+    if origin.strip() and origin.strip() != "*"
+]
+# Ignore wildcard-only configuration and fall back to the known app/dev origins.
+ALLOWED_ORIGINS = _configured_origins or [
     origin.strip()
-    for origin in os.getenv("ALLOWED_ORIGINS", "*").split(",")
-    if origin.strip()
+    for origin in DEFAULT_ALLOWED_ORIGINS.split(",")
 ]
 
 
-app = FastAPI(title="TaskBoard Railway API")
+app = FastAPI(title="TASKBOARD", docs_url=None, redoc_url=None, openapi_url=None)
 telegram_app: Application | None = None
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    # No cookies are used anywhere in this app — auth is a bearer token in the
-    # Authorization header, so allow_credentials must be False. Combining
-    # allow_credentials=True with a wildcard "*" origin is invalid per the
-    # CORS spec and browsers will silently reject those responses; keeping
-    # this False lets ALLOWED_ORIGINS stay "*" safely, or be locked down to
-    # specific origins later without touching this line again.
+    # Auth is sent through bearer headers, never ambient cookies.
+    # Keep browser access restricted to known app/dev origins and required headers.
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Accept", "Authorization", "Content-Type", "x-upsert"],
 )
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 class LoginBody(BaseModel):
@@ -261,6 +278,19 @@ async def current_profile(auth_user: dict[str, Any] = Depends(current_auth_user)
     return created[0]
 
 
+PROFILE_RESPONSE_COLUMNS = (
+    "id", "name", "email", "avatar_url", "status_message", "workspace_title",
+    "layout_sort", "xp_total", "current_level", "total_study_seconds",
+    "today_study_seconds", "study_date", "study_subjects", "study_timer",
+    "telegram_username", "created_at",
+)
+
+
+def public_profile(profile: dict[str, Any]) -> dict[str, Any]:
+    """Return only fields the signed-in client needs; never expose internal account/link IDs."""
+    return {key: profile[key] for key in PROFILE_RESPONSE_COLUMNS if key in profile}
+
+
 def clean_payload(payload: Any) -> Any:
     if isinstance(payload, list):
         return [clean_payload(item) for item in payload]
@@ -396,7 +426,7 @@ async def persist_validated_study(profile: dict[str, Any], body: StudySyncBody) 
         headers={"prefer": "return=representation"},
         json=patch,
     )
-    return rows[0] if rows else {**profile, **patch}
+    return public_profile(rows[0] if rows else {**profile, **patch})
 
 
 _polling_lock_path: str | None = None
@@ -501,13 +531,13 @@ async def health() -> dict[str, Any]:
 
 @app.get("/api/ready")
 async def readiness() -> JSONResponse:
-    """Database readiness probe — verifies Supabase REST connectivity without exposing secrets."""
+    """Generic readiness probe; provider and storage details are never returned."""
     try:
         await sb.request("GET", "users", params={"select": "id", "limit": "1"})
-        return JSONResponse(status_code=200, content={"ok": True, "status": "ready", "database": "connected"})
+        return JSONResponse(status_code=200, content={"ok": True, "status": "ready"})
     except Exception as e:
-        print(f"[ready] database readiness check failed: {type(e).__name__}")
-        return JSONResponse(status_code=503, content={"ok": False, "status": "degraded", "database": "unavailable"})
+        print(f"[ready] readiness probe failed: {type(e).__name__}")
+        return JSONResponse(status_code=503, content={"ok": False, "status": "degraded"})
 
 
 def _frontend_index_path() -> str:
@@ -802,7 +832,7 @@ async def signup(body: SignupBody) -> dict[str, Any]:
 
 @app.get("/api/me")
 async def me(profile: dict[str, Any] = Depends(current_profile)) -> dict[str, Any]:
-    return profile
+    return public_profile(profile)
 
 
 @app.patch("/api/me")
@@ -828,7 +858,7 @@ async def sync_study(
     body: StudySyncBody,
     profile: dict[str, Any] = Depends(current_profile),
 ) -> dict[str, Any]:
-    return await persist_validated_study(profile, body)
+    return public_profile(await persist_validated_study(profile, body))
 
 
 @app.get("/api/bootstrap")
@@ -854,7 +884,7 @@ async def bootstrap(profile: dict[str, Any] = Depends(current_profile)) -> dict[
         params={"user_id": f"eq.{profile['id']}", "select": "date,subjects"},
     )
     return {
-        "profile": profile,
+        "profile": public_profile(profile),
         "tasks": tasks,
         "quick_note": quick_notes[0] if quick_notes else None,
         "study_history": history,
@@ -1087,6 +1117,10 @@ async def rest_proxy(
         raise HTTPException(status_code=405, detail="Leaderboard is read-only")
 
     if method == "GET":
+        if table == "users":
+            # Do not allow clients to request internal auth or messaging identifiers.
+            params = [(key, value) for key, value in params if key != "select"]
+            params.append(("select", ",".join(PROFILE_RESPONSE_COLUMNS)))
         return await sb.request("GET", table, params=params)
 
     if method in {"POST", "PATCH"}:
@@ -1114,7 +1148,7 @@ async def rest_proxy(
 
     if method == "POST":
         if table == "users":
-            return [profile]
+            return [public_profile(profile)]
         if table in {"tasks", "quick_notes", "routines", "routine_logs"}:
             if isinstance(payload, list):
                 payload = [{**item, "user_id": profile["id"]} for item in payload]
@@ -1130,13 +1164,16 @@ async def rest_proxy(
         return await sb.request("POST", table, params=params, headers={"prefer": prefer}, json=payload)
 
     if method == "PATCH":
-        return await sb.request(
+        rows = await sb.request(
             "PATCH",
             table,
             params=params,
             headers={"prefer": "return=representation"},
             json=payload,
         )
+        if table == "users":
+            return [public_profile(row) for row in rows or []]
+        return rows
 
     if method == "DELETE":
         if table == "users":

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 128" role="img" aria-labelledby="title desc">
+  <title id="title">TASKBOARD logo</title>
+  <desc id="desc">An open study folio with a copper bookmark beside the TASKBOARD wordmark.</desc>
+  <rect x="1" y="1" width="618" height="126" rx="18" fill="#F3EFE5" stroke="#DED9CD"/>
+  <g transform="translate(22 15)">
+    <path d="M5 19.2C18.2 12 34.2 12.3 48.5 20V82.5C34 75.2 18.2 75.1 5 82V19.2Z" fill="#FBF9F3"/>
+    <path d="M51.5 20C65.8 12.3 81.8 12 95 19.2V82C81.8 75.1 66 75.2 51.5 82.5V20Z" fill="#A8B69F"/>
+    <path d="M50 19.5V86" stroke="#718774" stroke-width="3" stroke-linecap="round"/>
+    <path d="M16 35H39M16 48H39M62 35H85M62 48H81" stroke="#253129" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M72 1H88V28L80 22.5L72 28V1Z" fill="#C8795B"/>
+    <path d="M5 19.2C18.2 12 34.2 12.3 48.5 20M51.5 20C65.8 12.3 81.8 12 95 19.2" fill="none" stroke="#304038" stroke-width="2"/>
+  </g>
+  <text x="145" y="84" font-family="Syne, Arial, sans-serif" font-size="64" font-weight="800" letter-spacing="-3.6" fill="#15251F">TASK<tspan fill="#C8795B">BOARD</tspan><tspan fill="#C5A56B">.</tspan></text>
+</svg>

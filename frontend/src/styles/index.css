@@ -134,6 +134,37 @@
   }
 }
 
+/* Signature TASKBOARD wordmark — intentionally distinct from the app UI. */
+.font-brand,
+.brand-wordmark {
+  font-family: 'Syne', 'DM Sans', system-ui, sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 800;
+  letter-spacing: -0.075em;
+  line-height: 0.96;
+}
+
+.brand-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  font-size: 15px;
+}
+
+.brand-wordmark__task {
+  font-weight: 700;
+}
+
+.brand-wordmark__board {
+  font-weight: 800;
+}
+
+.brand-wordmark__period {
+  margin-left: 1px;
+  font-size: 1.16em;
+  font-weight: 800;
+}
+
 .font-editorial {
   font-family: 'Fraunces Variable', Georgia, serif;
   letter-spacing: -0.02em;
@@ -145,9 +176,5 @@
 
 .font-mono-tech {
   font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
-  font-variant-numeric: tabular-nums;
-}
-
-.tabular-nums {
   font-variant-numeric: tabular-nums;
 }
