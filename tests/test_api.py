@@ -33,14 +33,37 @@ class TaskBoardBackendTests(unittest.TestCase):
         with patch.object(taskboard_app.sb, "request", new=AsyncMock(return_value=[{"id": 1}])):
             resp = self.client.get("/api/ready")
             self.assertEqual(resp.status_code, 200)
-            self.assertEqual(resp.json()["database"], "connected")
+            self.assertEqual(resp.json(), {"ok": True, "status": "ready"})
+            self.assertNotIn("database", resp.text)
+            self.assertNotIn("supabase", resp.text.lower())
 
         with patch.object(taskboard_app.sb, "request", new=AsyncMock(side_effect=RuntimeError("secret-db-host"))):
             resp = self.client.get("/api/ready")
             self.assertEqual(resp.status_code, 503)
             body = resp.json()
-            self.assertEqual(body["database"], "unavailable")
+            self.assertEqual(body, {"ok": False, "status": "degraded"})
             self.assertNotIn("secret-db-host", str(body))
+            self.assertNotIn("database", resp.text)
+
+    def test_api_docs_are_not_exposed(self) -> None:
+        for path in ("/docs", "/redoc", "/openapi.json"):
+            resp = self.client.get(path)
+            self.assertNotIn("Swagger UI", resp.text)
+            self.assertNotIn('"openapi":', resp.text)
+
+    def test_security_headers_are_set(self) -> None:
+        resp = self.client.get("/api/health")
+        self.assertEqual(resp.headers.get("x-content-type-options"), "nosniff")
+        self.assertEqual(resp.headers.get("x-frame-options"), "DENY")
+        self.assertEqual(resp.headers.get("referrer-policy"), "strict-origin-when-cross-origin")
+        self.assertEqual(resp.headers.get("cache-control"), "no-store")
+
+    def test_cors_rejects_untrusted_origins(self) -> None:
+        allowed = self.client.get("/api/health", headers={"origin": "https://taskboard7.up.railway.app"})
+        self.assertEqual(allowed.headers.get("access-control-allow-origin"), "https://taskboard7.up.railway.app")
+
+        blocked = self.client.get("/api/health", headers={"origin": "https://untrusted.example"})
+        self.assertNotIn("access-control-allow-origin", blocked.headers)
 
     def test_protected_routes_require_auth(self) -> None:
         for path in ("/api/me", "/api/tasks", "/api/leaderboard", "/api/rest/tasks"):

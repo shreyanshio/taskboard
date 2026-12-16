@@ -45,29 +45,41 @@ TELEGRAM_ENABLE_POLLING = os.getenv("TELEGRAM_ENABLE_POLLING", "true").strip().l
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FRONTEND_DIST_DIR = os.path.join(BASE_DIR, "frontend", "dist")
 FRONTEND_ASSETS_DIR = os.path.join(FRONTEND_DIST_DIR, "assets")
+DEFAULT_ALLOWED_ORIGINS = (
+    "https://taskboard7.up.railway.app,"
+    "http://localhost:5173,"
+    "http://127.0.0.1:5173"
+)
 ALLOWED_ORIGINS = [
-    origin.strip()
-    for origin in os.getenv("ALLOWED_ORIGINS", "*").split(",")
-    if origin.strip()
+    origin.strip().rstrip("/")
+    for origin in os.getenv("ALLOWED_ORIGINS", DEFAULT_ALLOWED_ORIGINS).split(",")
+    if origin.strip() and origin.strip() != "*"
 ]
 
 
-app = FastAPI(title="TaskBoard Railway API")
+app = FastAPI(title="TASKBOARD", docs_url=None, redoc_url=None, openapi_url=None)
 telegram_app: Application | None = None
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    # No cookies are used anywhere in this app — auth is a bearer token in the
-    # Authorization header, so allow_credentials must be False. Combining
-    # allow_credentials=True with a wildcard "*" origin is invalid per the
-    # CORS spec and browsers will silently reject those responses; keeping
-    # this False lets ALLOWED_ORIGINS stay "*" safely, or be locked down to
-    # specific origins later without touching this line again.
+    # Auth is sent through bearer headers, never ambient cookies.
+    # Keep browser access restricted to known app/dev origins and required headers.
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Accept", "Authorization", "Content-Type", "x-upsert"],
 )
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 class LoginBody(BaseModel):
@@ -501,13 +513,13 @@ async def health() -> dict[str, Any]:
 
 @app.get("/api/ready")
 async def readiness() -> JSONResponse:
-    """Database readiness probe — verifies Supabase REST connectivity without exposing secrets."""
+    """Generic readiness probe; provider and storage details are never returned."""
     try:
         await sb.request("GET", "users", params={"select": "id", "limit": "1"})
-        return JSONResponse(status_code=200, content={"ok": True, "status": "ready", "database": "connected"})
+        return JSONResponse(status_code=200, content={"ok": True, "status": "ready"})
     except Exception as e:
-        print(f"[ready] database readiness check failed: {type(e).__name__}")
-        return JSONResponse(status_code=503, content={"ok": False, "status": "degraded", "database": "unavailable"})
+        print(f"[ready] readiness probe failed: {type(e).__name__}")
+        return JSONResponse(status_code=503, content={"ok": False, "status": "degraded"})
 
 
 def _frontend_index_path() -> str:
