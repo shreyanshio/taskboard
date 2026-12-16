@@ -1,88 +1,62 @@
 <div align="center">
-  <img src="assets/taskboard-logo.svg" alt="TASKBOARD — Plan. Focus. Grow." width="390" />
+  <img src="assets/taskboard-logo.svg" alt="TASKBOARD productivity and study planner" width="390" />
 
-  <p><strong>A thoughtful workspace for planning your day, building focus, and making progress.</strong></p>
+  <p><strong>Your all-in-one workspace for tasks, study sessions, habits, and focused work.</strong></p>
 
-  <p>
-    <a href="https://taskboard7.up.railway.app/"><strong>Open TASKBOARD ↗</strong></a>
-  </p>
-  <p>
-    <em>Plan clearly. Focus deeply. Grow steadily.</em>
-  </p>
+  <p><a href="https://taskboard7.up.railway.app/"><strong>Open TASKBOARD ↗</strong></a></p>
+
+  <p><em>Plan clearly. Focus deeply. Grow steadily.</em></p>
 </div>
 
 ---
 
-## Your day, with a little more clarity.
+# TASKBOARD — Productivity Planner, Study Tracker & Focus Workspace
 
-TASKBOARD brings the essentials of student life into one calm workspace. Organise what matters, protect time for focused work, and review progress without the clutter.
+TASKBOARD is a web-based productivity planner designed to bring everyday planning and study organisation into one calm workspace. Manage tasks, organise your calendar, track study sessions, build habits, and review your progress without switching between multiple tools.
 
-## The workspace
+Whether you are planning a busy study week, organising personal goals, or building a more consistent daily routine, TASKBOARD keeps your work and progress in one place.
 
-| Space | What it helps you do |
+## Features
+
+| Feature | Description |
 |---|---|
-| **Tasks** | Capture work, set priorities, organise subtasks, and track completion. |
-| **Calendar** | See your schedule and the tasks attached to each day. |
-| **Study & Focus** | Track subject sessions and use focused Pomodoro intervals. |
-| **Habits** | Build routines with daily check-ins and consistency views. |
-| **Analytics** | Review recorded task and study activity over time. |
-| **Insights** | Explore observations derived from your activity. |
-| **Leaderboard** | Compare study progress with the wider TASKBOARD community. |
-| **Profile** | Manage your account, preferences, and earned milestones. |
-| **Quick Notes** | Keep short reminders and working notes close by. |
+| **Task Manager** | Create tasks, set priorities, organise subtasks, and track completion. |
+| **Calendar Planner** | View your schedule and organise tasks by day. |
+| **Study Tracker** | Record study sessions and keep subject-based activity organised. |
+| **Pomodoro Focus Timer** | Structure focused work and break intervals. |
+| **Habit Tracker** | Build routines with daily check-ins and consistency tracking. |
+| **Productivity Analytics** | Review progress using activity recorded in your account. |
+| **Study Insights** | Explore useful observations from your study and task activity. |
+| **Community Leaderboard** | View shared study-progress rankings. |
+| **Quick Notes** | Keep short notes and reminders close to your workspace. |
+| **Personal Profile** | Manage account preferences and milestones. |
 
-## Made to feel considered
+## A calmer way to stay organised
 
-The visual identity follows a warm **Moss & Ember** palette: forest green, paper ivory, muted sage, and a little copper.
+TASKBOARD uses a warm Moss & Ember visual identity, combining forest green, paper ivory, muted sage, and copper accents. Its interface is designed to feel focused and readable rather than crowded with unnecessary dashboards.
 
-- **Syne** gives the TASKBOARD wordmark its character.
-- **Fraunces** brings an editorial feel to headings.
-- **DM Sans** keeps the interface comfortable to read.
-- **IBM Plex Mono** is used for timers and compact numeric details.
+## Privacy-conscious by design
 
-The goal is a focused workspace—not another noisy dashboard.
+- Account-specific workspace data is handled through authenticated application flows.
+- Private task and study records are not intended to appear on the public leaderboard.
+- Public profile responses are limited to fields required by the client.
+- Deployment credentials and private runtime configuration are not included in this product overview.
+- Never share passwords, access tokens, bot tokens, or private account credentials.
 
-## Privacy & account safety
+## Access TASKBOARD
 
-- Private workspace actions require an authenticated account.
-- Personal records are scoped to the signed-in account by the application server.
-- Profile responses include only client-needed fields and omit internal authentication-link and messaging chat identifiers.
-- The community leaderboard is an intentionally shared feature.
-- Credentials belong in private deployment settings or local environment files. Never commit real keys, bot tokens, passwords, or session credentials.
-- API responses avoid exposing provider-specific readiness details, and private API responses are marked as non-cacheable.
+Use the hosted TASKBOARD application:
 
-TASKBOARD does not publish your private task list as part of the community leaderboard.
+**[taskboard7.up.railway.app](https://taskboard7.up.railway.app/)**
 
-## Run locally
+This repository provides project information and source history. It does not provide a local installation or self-hosting guide.
 
-The repository includes the application source and the safe environment template. A working local instance also requires the maintainer's private runtime configuration.
+## Search topics
 
-```bash
-# Install backend dependencies
-python -m pip install -r requirements.txt
-
-# Install frontend dependencies
-cd frontend
-npm install
-
-# Run the frontend development server
-npm run dev
-```
-
-For a production frontend build:
-
-```bash
-npm run build
-```
-
-Do not place production credentials in source files or commit local environment files.
-
-## Project
-
-TASKBOARD is built as a web application with a React and TypeScript interface, a Python API, and a connected account/data layer. Deployment-specific configuration is intentionally kept out of this public product overview.
+TASKBOARD brings together a student productivity planner, online task manager, study planner, Pomodoro focus timer, habit tracker, calendar planner, study tracker, and productivity analytics in one web workspace.
 
 ---
 
 <div align="center">
-  <sub>Made for a clearer day. <strong>TASKBOARD.</strong></sub>
+  <sub>Plan with intention. Make progress every day. <strong>TASKBOARD.</strong></sub>
 </div>
