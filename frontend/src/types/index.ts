@@ -64,8 +64,6 @@ export interface UserProfile {
   study_date?: string | null;
   study_subjects?: StudySubject[];
   study_timer?: StudyTimer | null;
-  telegram_username?: string | null;
-  telegram_chat_id?: string | null;
   created_at?: string;
 }
 
@@ -77,17 +75,12 @@ export interface AuthUser {
     full_name?: string;
     avatar_url?: string;
     picture?: string;
-    telegram_username?: string;
   };
 }
 
 export interface AuthSession {
   access_token: string;
-  refresh_token?: string;
-  token_type?: string;
-  expires_in?: number;
   expires_at?: number | null;
-  provider_token?: string;
   user?: AuthUser | null;
 }
 

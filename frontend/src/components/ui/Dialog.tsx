@@ -2,7 +2,7 @@ import * as React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { MOTION_EASE } from '@/lib/motion';
+import { MODAL_BACKDROP_VARIANTS, MODAL_PANEL_VARIANTS } from '@/lib/motion';
 
 interface DialogProps {
   open: boolean;
@@ -14,53 +14,76 @@ interface DialogProps {
 }
 
 export function Dialog({ open, onClose, title, description, children, className }: DialogProps) {
+  const titleId = React.useId();
+  const panelRef = React.useRef<HTMLDivElement>(null);
+
   React.useEffect(() => {
     if (!open) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const focusTimer = window.setTimeout(() => {
+      const target = panelRef.current?.querySelector<HTMLElement>(
+        'input, textarea, select, button:not([aria-label="Close dialog"])',
+      );
+      target?.focus();
+    }, 50);
+
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.clearTimeout(focusTimer);
+      prevFocus?.focus?.();
+    };
   }, [open, onClose]);
 
   return (
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
+          aria-labelledby={title ? titleId : undefined}
         >
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
+            variants={MODAL_BACKDROP_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
             onClick={onClose}
-            className="fixed inset-0 bg-[#0D1612]/65 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#0B120F]/70"
           />
           <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: 6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 6 }}
-            transition={{ duration: 0.2, ease: MOTION_EASE }}
+            ref={panelRef}
+            variants={MODAL_PANEL_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
             className={cn(
-              'relative z-10 w-full max-w-md rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-elevated)]',
+              'relative z-10 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[20px] border border-[var(--border)] bg-[var(--surface)] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-[var(--shadow-elevated)] sm:rounded-[var(--radius-dialog)] sm:pb-6',
               className,
             )}
           >
             <div className="mb-4 flex items-start justify-between gap-4">
               <div>
-                {title && <h3 className="font-editorial text-xl font-medium text-[var(--ink)]">{title}</h3>}
+                {title && (
+                  <h3 id={titleId} className="font-editorial text-xl font-normal text-[var(--ink)]">
+                    {title}
+                  </h3>
+                )}
                 {description && (
-                  <p className="mt-1 text-xs text-[var(--ink-secondary)]">{description}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                    {description}
+                  </p>
                 )}
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close dialog"
-                className="rounded-lg p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-secondary)] hover:text-[var(--ink)]"
+                className="rounded-[8px] p-1.5 text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-secondary)] hover:text-[var(--ink)]"
               >
                 <X className="h-4 w-4" />
               </button>

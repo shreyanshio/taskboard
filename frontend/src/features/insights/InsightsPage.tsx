@@ -1,11 +1,16 @@
 import * as React from 'react';
 import { format, subDays } from 'date-fns';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Lightbulb } from 'lucide-react';
+import { Clock, Lightbulb } from 'lucide-react';
 import { PageTransition } from '@/components/shared/PageTransition';
+import { PageHeader } from '@/components/shared/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { ErrorState } from '@/components/shared/ErrorState';
+import { EDITORIAL_TOOLTIP_STYLE } from '@/components/shared/ChartTooltip';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
+import { ProgressIndicator } from '@/components/ui/ProgressIndicator';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useStudyHistoryQuery, useTasksQuery } from '@/hooks/useTaskBoardData';
 import { todayDateKey, toDateKey } from '@/lib/date';
 import { formatDuration } from '@/lib/utils';
@@ -18,9 +23,21 @@ interface InsightObservation {
 }
 
 export function InsightsPage() {
-  const { data: tasks = [] } = useTasksQuery();
-  const { data: history = [] } = useStudyHistoryQuery();
-  const { subjects, getTodayTotalSeconds, getLiveSubjectSeconds } = useStudyStore();
+  const {
+    data: tasks = [],
+    isLoading: tasksLoading,
+    isError: tasksError,
+    refetch: refetchTasks,
+  } = useTasksQuery();
+  const {
+    data: history = [],
+    isLoading: historyLoading,
+    isError: historyError,
+    refetch: refetchHistory,
+  } = useStudyHistoryQuery();
+  const subjects = useStudyStore((s) => s.subjects);
+  const getTodayTotalSeconds = useStudyStore((s) => s.getTodayTotalSeconds);
+  const getLiveSubjectSeconds = useStudyStore((s) => s.getLiveSubjectSeconds);
 
   const today = todayDateKey();
   const todaySecs = getTodayTotalSeconds();
@@ -140,129 +157,154 @@ export function InsightsPage() {
     .filter((s) => s.live > 0)
     .sort((a, b) => b.live - a.live);
 
+  const isLoading = tasksLoading || historyLoading;
+  const isError = tasksError || historyError;
+
   return (
     <PageTransition>
       <div className="space-y-6">
-        <div className="border-b border-[var(--border)] pb-5">
-          <p className="font-mono-tech text-[11px] tracking-[0.16em] text-[var(--ink-muted)] uppercase">
-            Editorial Observations
-          </p>
-          <h1 className="mt-1 font-editorial text-3xl font-normal text-[var(--ink)]">
-            Study <em className="italic">Insights.</em>
-          </h1>
-        </div>
+        <PageHeader
+          eyebrow="Editorial Observations"
+          title={
+            <>
+              Study <em className="italic">Insights.</em>
+            </>
+          }
+          subtitle="Observations derived strictly from your measured study logs and tasks."
+        />
 
-        <div className="overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
-          <div className="grid grid-cols-1 divide-y divide-[var(--border-subtle)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            <div className="p-5">
-              <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                Today&apos;s Study
-              </div>
-              <div className="mt-1.5 font-mono-tech text-2xl font-medium text-[var(--moss)]">
-                {formatDuration(todaySecs)}
-              </div>
-            </div>
-            <div className="p-5">
-              <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                Last 7 Days
-              </div>
-              <div className="mt-1.5 font-mono-tech text-2xl font-medium text-[var(--ink)]">
-                {formatDuration(weekSecs)}
-              </div>
-            </div>
-            <div className="p-5">
-              <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                This Month
-              </div>
-              <div className="mt-1.5 font-mono-tech text-2xl font-medium text-[var(--ember)]">
-                {formatDuration(monthSecs)}
-              </div>
-            </div>
+        {isLoading ? (
+          <div className="space-y-4">
+            <Skeleton className="h-28" />
+            <Skeleton className="h-56" />
           </div>
-        </div>
-
-        <Card className="p-5">
-          <h3 className="font-editorial text-lg font-medium">Activity Observations</h3>
-          <p className="mb-4 text-xs text-[var(--ink-secondary)]">
-            Measured records separated from calculated trends
-          </p>
-          {observations.length === 0 ? (
-            <EmptyState
-              icon={<Lightbulb className="h-5 w-5" />}
-              title="Insufficient activity yet"
-              description="Log study sessions or complete tasks to generate insights from your real history."
-            />
-          ) : (
-            <div className="divide-y divide-[var(--border-subtle)]">
-              {observations.map((obs) => (
-                <div
-                  key={obs.id}
-                  className="flex items-center justify-between gap-3 py-3 text-sm"
-                >
-                  <span className="text-[var(--ink)]">{obs.text}</span>
-                  <Badge variant={obs.kind === 'measured' ? 'moss' : 'ember'}>
-                    {obs.kind === 'measured' ? 'Measured' : 'Observed'}
-                  </Badge>
+        ) : isError ? (
+          <ErrorState
+            title="Could not load study insights"
+            description="Your study logs or tasks could not be loaded right now."
+            onRetry={() => {
+              void refetchTasks();
+              void refetchHistory();
+            }}
+          />
+        ) : (
+          <>
+            <Card className="overflow-hidden p-0">
+              <div className="grid grid-cols-1 divide-y divide-[var(--border-subtle)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                <div className="p-5">
+                  <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                    Today&apos;s Study
+                  </div>
+                  <div className="mt-1.5 font-mono-tech text-2xl font-medium text-[var(--moss)]">
+                    {formatDuration(todaySecs)}
+                  </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </Card>
-
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <Card className="p-5">
-            <h3 className="font-editorial text-lg font-medium">Daily Study (Last 7 Days)</h3>
-            <p className="mb-4 font-mono-tech text-[11px] text-[var(--ink-muted)] uppercase">
-              Minutes logged per day
-            </p>
-            <div className="h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={weekChart}>
-                  <CartesianGrid stroke="var(--grid-line)" vertical={false} />
-                  <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                  <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--surface)',
-                      borderColor: 'var(--border)',
-                      borderRadius: '9px',
-                      fontSize: '12px',
-                      color: 'var(--ink)',
-                    }}
-                  />
-                  <Bar dataKey="minutes" name="Minutes" fill="#718774" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </Card>
-
-          <Card className="p-5">
-            <h3 className="font-editorial text-lg font-medium">Today&apos;s Subject Distribution</h3>
-            <p className="mb-4 text-xs text-[var(--ink-secondary)]">Time allocated across active subjects</p>
-            {activeSubjectsToday.length === 0 ? (
-              <p className="text-xs text-[var(--ink-muted)]">No subject study time logged today.</p>
-            ) : (
-              <div className="space-y-3">
-                {activeSubjectsToday.map((s) => {
-                  const pct = todaySecs > 0 ? Math.round((s.live / todaySecs) * 100) : 0;
-                  return (
-                    <div key={s.id}>
-                      <div className="mb-1 flex justify-between text-xs font-medium">
-                        <span>{s.name}</span>
-                        <span className="font-mono-tech text-[var(--ink-secondary)]">
-                          {formatDuration(s.live)} ({pct}%)
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-secondary)]">
-                        <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: s.color }} />
-                      </div>
-                    </div>
-                  );
-                })}
+                <div className="p-5">
+                  <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                    Last 7 Days
+                  </div>
+                  <div className="mt-1.5 font-mono-tech text-2xl font-medium text-[var(--ink)]">
+                    {formatDuration(weekSecs)}
+                  </div>
+                </div>
+                <div className="p-5">
+                  <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                    This Month
+                  </div>
+                  <div className="mt-1.5 font-mono-tech text-2xl font-medium text-[var(--ember)]">
+                    {formatDuration(monthSecs)}
+                  </div>
+                </div>
               </div>
-            )}
-          </Card>
-        </div>
+            </Card>
+
+            <Card className="p-5">
+              <h2 className="font-editorial text-lg font-normal">Activity Observations</h2>
+              <p className="mb-4 text-xs text-[var(--ink-secondary)]">
+                Measured records separated from calculated trends
+              </p>
+              {observations.length === 0 ? (
+                <EmptyState
+                  icon={<Lightbulb className="h-5 w-5" />}
+                  title="Insufficient activity yet"
+                  description="Log study sessions or complete at least three tasks to generate real observations."
+                />
+              ) : (
+                <div className="divide-y divide-[var(--border-subtle)]">
+                  {observations.map((obs) => (
+                    <div
+                      key={obs.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
+                    >
+                      <span className="text-[var(--ink)]">{obs.text}</span>
+                      <Badge variant={obs.kind === 'measured' ? 'moss' : 'ember'}>
+                        {obs.kind === 'measured' ? 'Measured' : 'Observed'}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <Card className="p-5">
+                <h2 className="font-editorial text-lg font-normal">Daily Study (Last 7 Days)</h2>
+                <p className="mb-4 font-mono-tech text-[11px] text-[var(--ink-muted)] uppercase">
+                  Minutes logged per day
+                </p>
+                {weekSecs === 0 ? (
+                  <EmptyState
+                    icon={<Clock className="h-5 w-5" />}
+                    title="No 7-day study data yet"
+                    description="Start a timer in Study Studio to chart your daily study rhythm."
+                    className="py-8"
+                  />
+                ) : (
+                  <div className="h-56 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={weekChart}>
+                        <CartesianGrid stroke="var(--grid-line)" vertical={false} />
+                        <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                        <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                        <Tooltip contentStyle={EDITORIAL_TOOLTIP_STYLE} />
+                        <Bar dataKey="minutes" name="Minutes" fill="var(--moss)" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </Card>
+
+              <Card className="p-5">
+                <h2 className="font-editorial text-lg font-normal">Today&apos;s Subject Distribution</h2>
+                <p className="mb-4 text-xs text-[var(--ink-secondary)]">
+                  Time allocated across active subjects
+                </p>
+                {activeSubjectsToday.length === 0 ? (
+                  <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+                    No subject study time logged today.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {activeSubjectsToday.map((s) => {
+                      const pct = todaySecs > 0 ? Math.round((s.live / todaySecs) * 100) : 0;
+                      return (
+                        <div key={s.id}>
+                          <div className="mb-1 flex justify-between text-xs font-medium">
+                            <span>{s.name}</span>
+                            <span className="font-mono-tech text-[var(--ink-secondary)]">
+                              {formatDuration(s.live)} ({pct}%)
+                            </span>
+                          </div>
+                          <ProgressIndicator value={pct} customColor={s.color} height="sm" />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </Card>
+            </div>
+          </>
+        )}
       </div>
     </PageTransition>
   );

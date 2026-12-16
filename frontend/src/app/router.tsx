@@ -1,11 +1,14 @@
 import * as React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { BrandMark } from '@/components/shared/BrandMark';
-import { AppShell } from '@/components/layout/AppShell';
-import { AuthPage } from '@/features/auth/AuthPage';
-import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
 import { useAuthStore } from '@/stores/auth.store';
 
+const AppShell = React.lazy(() =>
+  import('@/components/layout/AppShell').then((m) => ({ default: m.AppShell })),
+);
+const AuthPage = React.lazy(() =>
+  import('@/features/auth/AuthPage').then((m) => ({ default: m.AuthPage })),
+);
 const DashboardPage = React.lazy(() =>
   import('@/features/tasks/DashboardPage').then((m) => ({ default: m.DashboardPage })),
 );
@@ -33,14 +36,14 @@ const ProfilePage = React.lazy(() =>
 
 function RouteLoader() {
   return (
-    <div className="flex min-h-[40vh] items-center justify-center">
+    <div className="flex min-h-[45vh] items-center justify-center">
       <div className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--moss)]" />
     </div>
   );
 }
 
 export function AppRouter() {
-  const { initialized, loading, session, profile, isRecoveryMode } = useAuthStore();
+  const { initialized, loading, session, profile } = useAuthStore();
 
   if (!initialized || loading) {
     return (
@@ -48,16 +51,6 @@ export function AppRouter() {
         <BrandMark tone="on-paper" size={32} />
         <div className="mt-2 h-5 w-5 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--ember)]" />
       </div>
-    );
-  }
-
-  if (isRecoveryMode) {
-    return (
-      <BrowserRouter>
-        <Routes>
-          <Route path="*" element={<ResetPasswordPage />} />
-        </Routes>
-      </BrowserRouter>
     );
   }
 

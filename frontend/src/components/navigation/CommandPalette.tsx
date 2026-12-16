@@ -14,6 +14,8 @@ import {
   Trophy,
   User,
 } from 'lucide-react';
+import { MODAL_BACKDROP_VARIANTS, MODAL_PANEL_VARIANTS } from '@/lib/motion';
+import { cn } from '@/lib/utils';
 import { useUiStore } from '@/stores/ui.store';
 import { useThemeStore } from '@/stores/theme.store';
 
@@ -30,37 +32,18 @@ export function CommandPalette() {
   const { commandPaletteOpen, setCommandPaletteOpen } = useUiStore();
   const { resolved, toggleTheme } = useThemeStore();
   const [query, setQuery] = React.useState('');
+  const [selectedIdx, setSelectedIdx] = React.useState(0);
   const inputRef = React.useRef<HTMLInputElement>(null);
-
-  React.useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setCommandPaletteOpen(!commandPaletteOpen);
-      } else if (e.key === 'Escape' && commandPaletteOpen) {
-        setCommandPaletteOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [commandPaletteOpen, setCommandPaletteOpen]);
-
-  React.useEffect(() => {
-    if (commandPaletteOpen) {
-      setQuery('');
-      setTimeout(() => inputRef.current?.focus(), 40);
-    }
-  }, [commandPaletteOpen]);
 
   const commands: CommandItem[] = React.useMemo(
     () => [
       { id: 'tasks', label: 'Today & Task Board', hint: 'Planning', icon: <CheckSquare className="h-4 w-4" />, action: () => navigate('/') },
-      { id: 'calendar', label: 'Calendar', hint: 'Planning', icon: <Calendar className="h-4 w-4" />, action: () => navigate('/calendar') },
+      { id: 'calendar', label: 'Monthly Calendar', hint: 'Planning', icon: <Calendar className="h-4 w-4" />, action: () => navigate('/calendar') },
       { id: 'study', label: 'Study Studio & Pomodoro', hint: 'Focus', icon: <Clock className="h-4 w-4" />, action: () => navigate('/study') },
       { id: 'routines', label: 'Habits & Routines', hint: 'Planning', icon: <ListChecks className="h-4 w-4" />, action: () => navigate('/routines') },
-      { id: 'analytics', label: 'Analytics', hint: 'Progress', icon: <BarChart3 className="h-4 w-4" />, action: () => navigate('/analytics') },
-      { id: 'insights', label: 'Insights', hint: 'Progress', icon: <Lightbulb className="h-4 w-4" />, action: () => navigate('/insights') },
-      { id: 'leaderboard', label: 'Leaderboard', hint: 'Community', icon: <Trophy className="h-4 w-4" />, action: () => navigate('/leaderboard') },
+      { id: 'analytics', label: 'Progress Analytics', hint: 'Review', icon: <BarChart3 className="h-4 w-4" />, action: () => navigate('/analytics') },
+      { id: 'insights', label: 'Study Insights', hint: 'Review', icon: <Lightbulb className="h-4 w-4" />, action: () => navigate('/insights') },
+      { id: 'leaderboard', label: 'Study Leaderboard', hint: 'Community', icon: <Trophy className="h-4 w-4" />, action: () => navigate('/leaderboard') },
       { id: 'profile', label: 'Profile & Settings', hint: 'Account', icon: <User className="h-4 w-4" />, action: () => navigate('/profile') },
       {
         id: 'theme',
@@ -73,60 +56,116 @@ export function CommandPalette() {
     [navigate, resolved, toggleTheme],
   );
 
-  const filtered = commands.filter((c) =>
-    c.label.toLowerCase().includes(query.trim().toLowerCase()),
+  const filtered = React.useMemo(
+    () => commands.filter((c) => c.label.toLowerCase().includes(query.trim().toLowerCase())),
+    [commands, query],
   );
+
+  React.useEffect(() => {
+    setSelectedIdx(0);
+  }, [query, commandPaletteOpen]);
+
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen(!commandPaletteOpen);
+      } else if (e.key === 'Escape' && commandPaletteOpen) {
+        setCommandPaletteOpen(false);
+      } else if (commandPaletteOpen && filtered.length > 0) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setSelectedIdx((i) => (i + 1) % filtered.length);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          setSelectedIdx((i) => (i - 1 + filtered.length) % filtered.length);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          filtered[selectedIdx]?.action();
+          setCommandPaletteOpen(false);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [commandPaletteOpen, setCommandPaletteOpen, filtered, selectedIdx]);
+
+  React.useEffect(() => {
+    if (commandPaletteOpen) {
+      setQuery('');
+      setTimeout(() => inputRef.current?.focus(), 40);
+    }
+  }, [commandPaletteOpen]);
 
   return (
     <AnimatePresence>
       {commandPaletteOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[14vh]">
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[14vh]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Command palette"
+        >
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            variants={MODAL_BACKDROP_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
             onClick={() => setCommandPaletteOpen(false)}
-            className="fixed inset-0 bg-[#0B120F]/65 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#0B120F]/70"
           />
           <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: -6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: -6 }}
-            transition={{ duration: 0.16 }}
-            className="relative z-10 w-full max-w-lg overflow-hidden rounded-[14px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-elevated)]"
+            variants={MODAL_PANEL_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="relative z-10 w-full max-w-lg overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-elevated)]"
           >
-            <div className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3">
+            <div className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3.5">
               <Search className="h-4 w-4 text-[var(--ink-muted)]" />
               <input
                 ref={inputRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Jump to a section or toggle theme…"
+                placeholder="Jump to a page or toggle theme…"
+                aria-label="Command search"
                 className="w-full bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none"
               />
-              <kbd className="rounded-[5px] border border-[var(--border)] bg-[var(--surface-secondary)] px-1.5 py-0.5 font-mono-tech text-[10px] text-[var(--ink-muted)]">
+              <kbd className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-secondary)] px-1.5 py-0.5 font-mono-tech text-[10px] text-[var(--ink-muted)]">
                 ESC
               </kbd>
             </div>
-            <div className="max-h-72 overflow-y-auto p-2">
+            <div className="max-h-72 overflow-y-auto p-2" role="listbox">
               {filtered.length === 0 ? (
                 <div className="py-8 text-center text-xs text-[var(--ink-muted)]">
                   No matching destinations
                 </div>
               ) : (
-                filtered.map((item) => (
+                filtered.map((item, idx) => (
                   <button
                     key={item.id}
                     type="button"
+                    role="option"
+                    aria-selected={idx === selectedIdx}
+                    onMouseEnter={() => setSelectedIdx(idx)}
                     onClick={() => {
                       item.action();
                       setCommandPaletteOpen(false);
                     }}
-                    className="flex w-full items-center gap-3 rounded-[9px] px-3 py-2.5 text-left text-sm text-[var(--ink)] transition-colors hover:bg-[var(--surface-secondary)]"
+                    className={cn(
+                      'flex w-full items-center gap-3 rounded-[9px] px-3 py-2.5 text-left text-sm transition-colors',
+                      idx === selectedIdx
+                        ? 'bg-[var(--surface-secondary)] text-[var(--ink)]'
+                        : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-secondary)]/70',
+                    )}
                   >
-                    <span className="text-[var(--moss)]">{item.icon}</span>
+                    <span className={idx === selectedIdx ? 'text-[var(--ember)]' : 'text-[var(--moss)]'}>
+                      {item.icon}
+                    </span>
                     <span className="flex-1 font-medium">{item.label}</span>
-                    <span className="font-mono-tech text-[11px] text-[var(--ink-muted)]">{item.hint}</span>
+                    <span className="font-mono-tech text-[10px] tracking-[0.08em] text-[var(--ink-muted)] uppercase">
+                      {item.hint}
+                    </span>
                   </button>
                 ))
               )}

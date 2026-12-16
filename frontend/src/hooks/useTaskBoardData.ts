@@ -63,10 +63,46 @@ export function useUpdateTask() {
 export function useDeleteTask() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => tasksService.remove(id),
-    onSuccess: (_, id) => {
+    mutationFn: async (taskOrId: string | Task) => {
+      const id = typeof taskOrId === 'string' ? taskOrId : taskOrId.id;
+      const snapshot =
+        typeof taskOrId === 'string'
+          ? qc.getQueryData<Task[]>(queryKeys.tasks)?.find((t) => t.id === id)
+          : taskOrId;
+      await tasksService.remove(id);
+      return { id, snapshot };
+    },
+    onSuccess: ({ id, snapshot }) => {
       qc.setQueryData<Task[]>(queryKeys.tasks, (old) => (old ? old.filter((t) => t.id !== id) : []));
-      toast.success('Task deleted');
+      toast.success('Task deleted', {
+        action: snapshot
+          ? {
+              label: 'Undo',
+              onClick: () => {
+                void tasksService
+                  .create({
+                    title: snapshot.title,
+                    description: snapshot.description ?? '',
+                    category: snapshot.category ?? 'study',
+                    priority: snapshot.priority ?? 'normal',
+                    date: snapshot.date,
+                    time: snapshot.time ?? null,
+                    subtasks: snapshot.subtasks ?? [],
+                    pinned: snapshot.pinned,
+                  })
+                  .then((restored) => {
+                    qc.setQueryData<Task[]>(queryKeys.tasks, (old) =>
+                      old ? [restored, ...old] : [restored],
+                    );
+                    toast.success('Task restored');
+                  })
+                  .catch(() => {
+                    toast.error('Could not undo task deletion');
+                  });
+              },
+            }
+          : undefined,
+      });
     },
     onError: (err) => {
       toast.error(err instanceof Error ? err.message : 'Failed to delete task');

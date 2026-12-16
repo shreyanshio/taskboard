@@ -11,6 +11,7 @@ interface ThemeState {
 }
 
 const THEME_KEY = 'tb_theme';
+let mediaListenerAttached = false;
 
 function resolveTheme(pref: ThemePreference): 'light' | 'dark' {
   if (pref === 'system') {
@@ -21,6 +22,10 @@ function resolveTheme(pref: ThemePreference): 'light' | 'dark' {
 
 function applyThemeToDom(resolved: 'light' | 'dark'): void {
   document.documentElement.setAttribute('data-theme', resolved);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute('content', resolved === 'dark' ? '#0F1713' : '#F5F2E9');
+  }
 }
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
@@ -33,6 +38,18 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     const resolved = resolveTheme(valid);
     applyThemeToDom(resolved);
     set({ preference: valid, resolved });
+
+    if (!mediaListenerAttached && typeof window !== 'undefined' && window.matchMedia) {
+      mediaListenerAttached = true;
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      mq.addEventListener('change', () => {
+        if (get().preference === 'system') {
+          const next = resolveTheme('system');
+          applyThemeToDom(next);
+          set({ resolved: next });
+        }
+      });
+    }
   },
 
   setTheme: (pref) => {

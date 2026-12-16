@@ -1,8 +1,11 @@
 import * as React from 'react';
 import { motion } from 'motion/react';
-import { Check, Clock, Pencil, Pin, Trash2 } from 'lucide-react';
+import { Clock, Pencil, Pin, Trash2 } from 'lucide-react';
+import { AnimatedCheck } from '@/components/ui/AnimatedCheck';
 import { Badge } from '@/components/ui/Badge';
+import { ProgressIndicator } from '@/components/ui/ProgressIndicator';
 import { CategoryBadgeContent } from '@/components/shared/CategoryIcon';
+import { TASK_ROW_VARIANTS } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { formatTime12h, todayDateKey } from '@/lib/date';
 import type { Task } from '@/types';
@@ -29,6 +32,7 @@ export const TaskCard = React.memo(function TaskCard({
   const subtasks = task.subtasks || [];
   const doneCount = subtasks.filter((s) => s.done).length;
   const progressPct = subtasks.length > 0 ? Math.round((doneCount / subtasks.length) * 100) : 0;
+  const isInProgress = !task.done && doneCount > 0 && doneCount < subtasks.length;
 
   const priDotColor =
     task.priority === 'high'
@@ -39,52 +43,45 @@ export const TaskCard = React.memo(function TaskCard({
 
   return (
     <motion.article
-      layout
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.16 }}
+      layout="position"
+      variants={TASK_ROW_VARIANTS}
+      initial="initial"
+      animate="animate"
+      exit="exit"
       className={cn(
-        'group flex flex-col gap-2.5 px-4 py-3.5 transition-colors hover:bg-[var(--elevated-hover)]/75',
-        task.pinned && 'bg-[var(--ember-soft)]/35',
-        task.done && 'opacity-65',
+        'group flex flex-col gap-2.5 px-4 py-3.5 transition-colors duration-150 hover:bg-[var(--elevated-hover)]/80 sm:px-5',
+        task.pinned && 'border-l-[3px] border-l-[var(--ember)] bg-[var(--ember-soft)]/30',
+        task.done && 'opacity-72',
       )}
     >
-      <div className="flex items-start gap-3">
-        {/* Animated Checkbox */}
-        <button
-          type="button"
-          onClick={() => onToggleDone(task)}
-          aria-label={task.done ? 'Mark task pending' : 'Mark task complete'}
-          className={cn(
-            'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border transition-all duration-150 active:scale-90 cursor-pointer',
-            task.done
-              ? 'border-[var(--moss)] bg-[var(--moss)] text-[#FBF9F3]'
-              : 'border-[var(--border)] bg-[var(--elevated)] hover:border-[var(--ember)]',
-          )}
-        >
-          {task.done && <Check className="h-3.5 w-3.5 stroke-[2.6]" />}
-        </button>
+      <div className="flex items-start gap-3.5">
+        <div className="pt-0.5">
+          <AnimatedCheck
+            checked={task.done}
+            onClick={() => onToggleDone(task)}
+            aria-label={task.done ? `Mark "${task.title}" pending` : `Mark "${task.title}" complete`}
+          />
+        </div>
 
-        {/* Main Content */}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex items-start justify-between gap-2">
             <h4
               className={cn(
-                'text-[14.5px] font-medium leading-snug text-[var(--ink)] transition-colors break-words',
+                'text-[14.5px] font-medium leading-snug text-[var(--ink)] transition-[color,opacity] duration-200 break-words',
                 task.done && 'text-[var(--ink-muted)] line-through',
               )}
             >
               {task.title}
             </h4>
 
-            <div className="flex shrink-0 items-center gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+            <div className="flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
               <button
                 type="button"
                 onClick={() => onTogglePin(task)}
                 aria-label={task.pinned ? 'Unpin task' : 'Pin task'}
+                title={task.pinned ? 'Unpin task' : 'Pin task'}
                 className={cn(
-                  'rounded-[6px] p-1.5 text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-secondary)] hover:text-[var(--ember)]',
+                  'flex h-7.5 w-7.5 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-secondary)] hover:text-[var(--ember)] active:scale-95',
                   task.pinned && 'text-[var(--ember)]',
                 )}
               >
@@ -94,7 +91,8 @@ export const TaskCard = React.memo(function TaskCard({
                 type="button"
                 onClick={() => onEdit(task)}
                 aria-label="Edit task"
-                className="rounded-[6px] p-1.5 text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-secondary)] hover:text-[var(--ink)]"
+                title="Edit task"
+                className="flex h-7.5 w-7.5 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-secondary)] hover:text-[var(--ink)] active:scale-95"
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
@@ -102,7 +100,8 @@ export const TaskCard = React.memo(function TaskCard({
                 type="button"
                 onClick={() => onDelete(task)}
                 aria-label="Delete task"
-                className="rounded-[6px] p-1.5 text-[var(--ink-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]"
+                title="Delete task"
+                className="flex h-7.5 w-7.5 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] active:scale-95"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -115,11 +114,11 @@ export const TaskCard = React.memo(function TaskCard({
             </p>
           )}
 
-          {/* Metadata Row */}
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] text-[var(--ink-secondary)]">
+          {/* Metadata & Non-Color-Only Status Row */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface-secondary)]/55 px-2 py-0.5 font-mono-tech text-[11px] text-[var(--ink-secondary)]">
               <span className={cn('h-1.5 w-1.5 rounded-full', priDotColor)} />
-              {task.priority}
+              <span className="capitalize">{task.priority}</span>
             </span>
             <Badge>
               <CategoryBadgeContent category={task.category} />
@@ -131,42 +130,45 @@ export const TaskCard = React.memo(function TaskCard({
                 {formatTime12h(task.time)}
               </span>
             )}
+            {task.done && <Badge variant="moss">Completed</Badge>}
+            {isInProgress && <Badge variant="ochre">In progress · {doneCount}/{subtasks.length}</Badge>}
             {task.pinned && <Badge variant="ember">Pinned</Badge>}
             {isOverdue && <Badge variant="danger">Overdue</Badge>}
           </div>
 
           {/* Subtasks */}
           {subtasks.length > 0 && (
-            <div className="mt-2.5 space-y-1.5 border-l-2 border-[var(--border)] pl-3">
+            <div className="mt-3 space-y-1.5 border-l-2 border-[var(--border)] pl-3">
               {subtasks.map((st, idx) => (
-                <button
+                <div
                   key={`${task.id}-sub-${idx}`}
-                  type="button"
-                  onClick={() => onToggleSubtask(task, idx)}
-                  className="flex w-full items-center gap-2 text-left text-xs text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                  className="flex items-center gap-2 py-0.5 text-left text-xs text-[var(--ink-secondary)]"
                 >
-                  <span
+                  <AnimatedCheck
+                    size="sm"
+                    checked={st.done}
+                    onClick={() => onToggleSubtask(task, idx)}
+                    aria-label={`${st.text} subtask`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => onToggleSubtask(task, idx)}
                     className={cn(
-                      'flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border text-[9px] font-bold',
-                      st.done
-                        ? 'border-[var(--moss)] bg-[var(--moss)] text-[#FBF9F3]'
-                        : 'border-[var(--border)]',
+                      'flex-1 text-left transition-colors hover:text-[var(--ink)]',
+                      st.done && 'text-[var(--ink-muted)] line-through',
                     )}
                   >
-                    {st.done ? '✓' : ''}
-                  </span>
-                  <span className={cn(st.done && 'text-[var(--ink-muted)] line-through')}>
                     {st.text}
-                  </span>
-                </button>
-              ))}
-              <div className="flex items-center gap-2 pt-0.5">
-                <div className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--surface-secondary)]">
-                  <div
-                    className="h-full rounded-full bg-[var(--moss)] transition-all duration-300"
-                    style={{ width: `${progressPct}%` }}
-                  />
+                  </button>
                 </div>
+              ))}
+              <div className="flex items-center gap-2.5 pt-1">
+                <ProgressIndicator
+                  value={progressPct}
+                  tone="moss"
+                  height="thin"
+                  label="Subtask progress"
+                />
                 <span className="font-mono-tech text-[10px] text-[var(--ink-muted)]">
                   {doneCount}/{subtasks.length}
                 </span>

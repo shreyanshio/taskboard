@@ -7,18 +7,21 @@ import {
   Dumbbell,
   Flame,
   GraduationCap,
-  KeyRound,
   Pin,
+  ShieldCheck,
   Sprout,
   Trash2,
   Trophy,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageTransition } from '@/components/shared/PageTransition';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { FormField, Input } from '@/components/ui/Input';
+import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Dialog } from '@/components/ui/Dialog';
 import {
   computeLevel,
@@ -27,32 +30,26 @@ import {
   useStudyHistoryQuery,
   useTasksQuery,
 } from '@/hooks/useTaskBoardData';
-import { authService } from '@/services/auth.service';
 import { profileService } from '@/services/profile.service';
 import { tasksService } from '@/services/tasks.service';
 import { useAuthStore } from '@/stores/auth.store';
 import { useStudyStore } from '@/stores/study.store';
 import { useThemeStore, type ThemePreference } from '@/stores/theme.store';
-import { getInitials } from '@/lib/utils';
+import { cn, getInitials } from '@/lib/utils';
 import { todayDateKey } from '@/lib/date';
 
 export function ProfilePage() {
   const qc = useQueryClient();
   const { profile, setProfile } = useAuthStore();
   const { preference, setTheme } = useThemeStore();
-  const { getTodayTotalSeconds } = useStudyStore();
-  const { data: tasks = [] } = useTasksQuery();
-  const { data: history = [] } = useStudyHistoryQuery();
+  const getTodayTotalSeconds = useStudyStore((s) => s.getTodayTotalSeconds);
+  const { data: tasks = [], isError: tasksError, refetch: refetchTasks } = useTasksQuery();
+  const { data: history = [], isError: historyError, refetch: refetchHistory } = useStudyHistoryQuery();
 
   const [name, setName] = React.useState(profile?.name ?? '');
   const [statusMessage, setStatusMessage] = React.useState(profile?.status_message ?? '');
   const [avatarUrl, setAvatarUrl] = React.useState(profile?.avatar_url ?? '');
   const [savingProfile, setSavingProfile] = React.useState(false);
-
-  const [currentPassword, setCurrentPassword] = React.useState('');
-  const [newPassword, setNewPassword] = React.useState('');
-  const [confirmPassword, setConfirmPassword] = React.useState('');
-  const [savingPw, setSavingPw] = React.useState(false);
 
   const [confirmClearTasks, setConfirmClearTasks] = React.useState(false);
 
@@ -109,35 +106,6 @@ export function ProfilePage() {
     }
   };
 
-  const handlePasswordChange = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (newPassword.length < 6) {
-      toast.error('New password must be at least 6 characters');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      toast.error('Passwords do not match');
-      return;
-    }
-    if (!profile?.email) {
-      toast.error('Account email unavailable');
-      return;
-    }
-    setSavingPw(true);
-    try {
-      await authService.login({ email: profile.email, password: currentPassword });
-      await authService.updatePassword(newPassword);
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-      toast.success('Password updated');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not update password');
-    } finally {
-      setSavingPw(false);
-    }
-  };
-
   const handleClearTasks = async () => {
     try {
       await tasksService.clearAll();
@@ -151,25 +119,36 @@ export function ProfilePage() {
 
   const memberSince = profile?.created_at
     ? format(new Date(profile.created_at), 'MMMM yyyy')
-    : '—';
+    : null;
 
   return (
     <PageTransition>
       <div className="space-y-6">
-        <div className="border-b border-[var(--border)] pb-5">
-          <p className="font-mono-tech text-[11px] tracking-[0.16em] text-[var(--ink-muted)] uppercase">
-            Academic Journal &amp; Account
-          </p>
-          <h1 className="mt-1 font-editorial text-3xl font-normal text-[var(--ink)]">
-            Profile <em className="italic">&amp; Settings.</em>
-          </h1>
-        </div>
+        <PageHeader
+          eyebrow="Academic Journal & Account"
+          title={
+            <>
+              Profile <em className="italic">&amp; Settings.</em>
+            </>
+          }
+        />
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[370px_1fr]">
+        {(tasksError || historyError) && (
+          <ErrorState
+            title="Could not sync activity stats"
+            description="Your task or study metrics failed to load. You can still manage your preferences below."
+            onRetry={() => {
+              void refetchTasks();
+              void refetchHistory();
+            }}
+          />
+        )}
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[380px_1fr]">
           <div className="space-y-6">
             <Card className="p-6">
               <div className="flex items-center gap-4">
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[12px] bg-[var(--forest)] font-editorial text-xl text-[#FBF9F3]">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[13px] bg-[var(--forest-deep)] font-editorial text-xl text-[#FCFAF5]">
                   {profile?.avatar_url ? (
                     <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
                   ) : (
@@ -177,63 +156,68 @@ export function ProfilePage() {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <h2 className="truncate font-editorial text-xl font-medium">{profile?.name}</h2>
-                  <p className="font-mono-tech text-[11px] text-[var(--ink-muted)]">
-                    Member since {memberSince}
-                  </p>
-                  <div className="mt-2 flex items-center gap-2">
-                    <Badge variant="ochre">Lv.{levelInfo.level}</Badge>
-                    <span className="font-mono-tech text-[11px] text-[var(--ink-muted)]">
-                      {levelInfo.into}/{levelInfo.need} to next
-                    </span>
-                  </div>
-                </div>
-              </div>
+                  <h2 className="truncate font-editorial text-xl font-normal">{profile?.name || 'Workspace'}</h2>
+                  {memberSince && (
+                    <p className="font-mono-tech text-[11px] text-[var(--ink-muted)]">
+                      Member since {memberSince}
+                    </p>
+                  )}
 
-              <div className="mt-5 grid grid-cols-4 divide-x divide-[var(--border-subtle)] rounded-[9px] border border-[var(--border)] bg-[var(--surface-secondary)]/45 py-2.5 text-center">
-                {[
-                  { label: 'Tasks', value: tasks.length },
-                  { label: 'Done', value: doneCount },
-                  { label: 'Streak', value: `${streak}d` },
-                  { label: 'Study', value: `${Math.floor(lifetimeStudySeconds / 3600)}h` },
-                ].map((stat) => (
-                  <div key={stat.label}>
-                    <div className="font-mono-tech text-sm font-semibold">{stat.value}</div>
-                    <div className="font-mono-tech text-[10px] text-[var(--ink-muted)] uppercase">
-                      {stat.label}
+                  {levelInfo.totalDone > 0 && (
+                    <div className="mt-2 flex items-center gap-2">
+                      <Badge variant="ochre">Lv.{levelInfo.level}</Badge>
+                      <span className="font-mono-tech text-[11px] text-[var(--ink-muted)]">
+                        {levelInfo.into}/{levelInfo.need} to next
+                      </span>
                     </div>
-                  </div>
-                ))}
+                  )}
+                </div>
               </div>
 
-              <form onSubmit={handleSaveProfile} className="mt-6 space-y-3">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
-                    Display name
-                  </label>
-                  <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={36} />
+              {(tasks.length > 0 || lifetimeStudySeconds > 0) && (
+                <div className="mt-5 grid grid-cols-4 divide-x divide-[var(--border-subtle)] rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-secondary)]/55 py-2.5 text-center">
+                  {[
+                    { label: 'Tasks', value: tasks.length },
+                    { label: 'Done', value: doneCount },
+                    { label: 'Streak', value: `${streak}d` },
+                    { label: 'Study', value: `${Math.floor(lifetimeStudySeconds / 3600)}h` },
+                  ].map((stat) => (
+                    <div key={stat.label}>
+                      <div className="font-mono-tech text-sm font-semibold">{stat.value}</div>
+                      <div className="font-mono-tech text-[10px] text-[var(--ink-muted)] uppercase">
+                        {stat.label}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
-                    Focus note / Status
-                  </label>
+              )}
+
+              <form onSubmit={handleSaveProfile} className="mt-6 space-y-3.5">
+                <FormField label="Display name" htmlFor="prof-name">
                   <Input
+                    id="prof-name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    maxLength={36}
+                  />
+                </FormField>
+                <FormField label="Focus note / Status" htmlFor="prof-status">
+                  <Input
+                    id="prof-status"
                     value={statusMessage}
                     onChange={(e) => setStatusMessage(e.target.value)}
                     placeholder="e.g. Preparing for finals"
                     maxLength={80}
                   />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
-                    Avatar URL
-                  </label>
+                </FormField>
+                <FormField label="Avatar URL" htmlFor="prof-avatar">
                   <Input
+                    id="prof-avatar"
                     value={avatarUrl}
                     onChange={(e) => setAvatarUrl(e.target.value)}
                     placeholder="https://…"
                   />
-                </div>
+                </FormField>
                 <Button type="submit" className="w-full" loading={savingProfile}>
                   Save profile
                 </Button>
@@ -241,34 +225,30 @@ export function ProfilePage() {
             </Card>
 
             <Card className="p-5">
-              <h3 className="font-editorial text-lg font-medium">Appearance</h3>
+              <h2 className="font-editorial text-lg font-normal">Appearance</h2>
               <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
                 Warm paper light mode, deep forest dark mode, or system default
               </p>
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {(['light', 'dark', 'system'] as ThemePreference[]).map((pref) => (
-                  <button
-                    key={pref}
-                    type="button"
-                    onClick={() => setTheme(pref)}
-                    className={`rounded-[8px] border py-2 font-mono-tech text-xs font-medium capitalize transition-colors ${
-                      preference === pref
-                        ? 'border-[var(--forest)] bg-[var(--forest)] text-[#FBF9F3]'
-                        : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)]'
-                    }`}
-                  >
-                    {pref}
-                  </button>
-                ))}
-              </div>
+              <SegmentedTabs
+                options={[
+                  { id: 'light', label: 'Light' },
+                  { id: 'dark', label: 'Dark' },
+                  { id: 'system', label: 'System' },
+                ]}
+                value={preference}
+                onChange={(pref) => setTheme(pref as ThemePreference)}
+                layoutId="profile-theme-pill"
+                ariaLabel="Theme preference"
+                className="mt-3 grid w-full grid-cols-3 [&>button]:text-center"
+              />
             </Card>
           </div>
 
           <div className="space-y-6">
             <Card className="p-6">
-              <h3 className="font-editorial text-lg font-medium">Milestones</h3>
+              <h2 className="font-editorial text-lg font-normal">Milestones</h2>
               <p className="mb-4 text-xs text-[var(--ink-secondary)]">
-                Derived from your completed tasks, streaks, and recorded study hours
+                Unlocked automatically from completed tasks, streaks, and recorded study hours
               </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {milestones.map((ach) => {
@@ -276,18 +256,20 @@ export function ProfilePage() {
                   return (
                     <div
                       key={ach.name}
-                      className={`flex items-center gap-3.5 rounded-[10px] border p-3.5 ${
+                      className={cn(
+                        'flex items-center gap-3.5 rounded-[11px] border p-3.5 transition-colors',
                         ach.earned
                           ? 'border-[var(--ochre)]/50 bg-[var(--ochre-soft)]'
-                          : 'border-[var(--border)] bg-[var(--surface-secondary)]/35 opacity-55'
-                      }`}
+                          : 'border-[var(--border)] bg-[var(--surface-secondary)]/35 opacity-60',
+                      )}
                     >
                       <div
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border ${
+                        className={cn(
+                          'flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border',
                           ach.earned
                             ? 'border-[var(--ochre)]/45 bg-[var(--surface)] text-[var(--ochre)]'
-                            : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)]'
-                        }`}
+                            : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)]',
+                        )}
                       >
                         <Icon className="h-4 w-4" />
                       </div>
@@ -302,40 +284,22 @@ export function ProfilePage() {
             </Card>
 
             <Card className="p-6">
-              <div className="mb-4 flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-[var(--moss)]" />
-                <h3 className="font-editorial text-lg font-medium">Security</h3>
-              </div>
-              <form onSubmit={handlePasswordChange} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <Input
-                  type="password"
-                  placeholder="Current password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                />
-                <Input
-                  type="password"
-                  placeholder="New password (min 6)"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                />
-                <Input
-                  type="password"
-                  placeholder="Confirm password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                />
-                <div className="sm:col-span-3">
-                  <Button type="submit" variant="secondary" loading={savingPw}>
-                    Update password
-                  </Button>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-[var(--moss)]" />
+                  <h2 className="font-editorial text-lg font-normal">Account &amp; Security</h2>
                 </div>
-              </form>
+                <Badge variant="moss">Google OAuth</Badge>
+              </div>
+              <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+                Signed in as <strong className="text-[var(--ink)]">{profile?.email || 'your Google account'}</strong>.
+                Authentication is managed through Google OAuth and Supabase PKCE sessions.
+              </p>
 
               <div className="mt-6 border-t border-[var(--border-subtle)] pt-5">
-                <h4 className="font-mono-tech text-xs font-medium tracking-[0.12em] text-[var(--danger)] uppercase">
+                <h3 className="font-mono-tech text-xs font-medium tracking-[0.12em] text-[var(--danger)] uppercase">
                   Danger Zone
-                </h4>
+                </h3>
                 <p className="mt-1 text-xs text-[var(--ink-secondary)]">
                   Permanently delete all tasks in your account.
                 </p>

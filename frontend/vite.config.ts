@@ -12,12 +12,6 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
-      },
-    },
   },
   build: {
     outDir: 'dist',
@@ -29,6 +23,9 @@ export default defineConfig({
           charts: ['recharts'],
           motion: ['motion'],
           query: ['@tanstack/react-query'],
+          icons: ['lucide-react'],
+          forms: ['react-hook-form', '@hookform/resolvers', 'zod'],
+          supabase: ['@supabase/supabase-js'],
         },
       },
     },

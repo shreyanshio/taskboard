@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { Plus } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { Input, Select, Textarea } from '@/components/ui/Input';
+import { FormField, Input, Select, Textarea } from '@/components/ui/Input';
 import { todayDateKey } from '@/lib/date';
 import type { CreateTaskPayload } from '@/services/tasks.service';
 
@@ -13,7 +13,7 @@ const composerSchema = z.object({
   category: z.string(),
   priority: z.string(),
   description: z.string().max(5000).optional(),
-  date: z.string().min(1),
+  date: z.string().min(1, 'Select a date'),
   time: z.string().optional(),
 });
 
@@ -70,7 +70,7 @@ export function TaskComposer({ onCreate, defaultDate }: TaskComposerProps) {
 
   return (
     <Card className="p-4 sm:p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono-tech text-[11px] font-medium tracking-[0.14em] text-[var(--ink-secondary)] uppercase">
           New Entry
         </span>
@@ -81,41 +81,58 @@ export function TaskComposer({ onCreate, defaultDate }: TaskComposerProps) {
 
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-3">
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-[1fr_140px_130px]">
-          <div>
+          <FormField
+            label="Task title"
+            htmlFor="task-composer-title"
+            error={form.formState.errors.title?.message}
+          >
             <Input
               id="task-composer-title"
               placeholder="What needs your attention?"
-              aria-label="Task title"
+              hasError={Boolean(form.formState.errors.title)}
               {...form.register('title')}
             />
-            {form.formState.errors.title && (
-              <p className="mt-1 text-xs text-[var(--ember)]">{form.formState.errors.title.message}</p>
-            )}
-          </div>
-          <Select aria-label="Category" {...form.register('category')}>
-            <option value="study">Study</option>
-            <option value="work">Work</option>
-            <option value="personal">Personal</option>
-            <option value="health">Health</option>
-            <option value="other">Other</option>
-          </Select>
-          <Select aria-label="Priority" {...form.register('priority')}>
-            <option value="normal">Normal</option>
-            <option value="high">High</option>
-            <option value="low">Low</option>
-          </Select>
+          </FormField>
+          <FormField label="Category" htmlFor="task-composer-cat">
+            <Select id="task-composer-cat" {...form.register('category')}>
+              <option value="study">Study</option>
+              <option value="work">Work</option>
+              <option value="personal">Personal</option>
+              <option value="health">Health</option>
+              <option value="other">Other</option>
+            </Select>
+          </FormField>
+          <FormField label="Priority" htmlFor="task-composer-pri">
+            <Select id="task-composer-pri" {...form.register('priority')}>
+              <option value="normal">Normal</option>
+              <option value="high">High</option>
+              <option value="low">Low</option>
+            </Select>
+          </FormField>
         </div>
 
-        <div className="grid grid-cols-1 items-start gap-2.5 md:grid-cols-[1fr_148px_122px_auto]">
+        <FormField label="Notes or subtasks" htmlFor="task-composer-desc">
           <Textarea
-            className="min-h-[42px] py-2"
+            id="task-composer-desc"
+            className="min-h-[52px] py-2.5 sm:min-h-[46px]"
             rows={1}
-            placeholder="Notes or - subtasks…"
+            placeholder="Notes or '- ' subtask lines…"
             {...form.register('description')}
           />
-          <Input type="date" aria-label="Due date" {...form.register('date')} />
-          <Input type="time" aria-label="Due time" {...form.register('time')} />
-          <Button type="submit" className="h-10.5 w-full md:w-auto" loading={form.formState.isSubmitting}>
+        </FormField>
+
+        <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-[1fr_1fr_auto]">
+          <FormField label="Due date" htmlFor="task-composer-date">
+            <Input id="task-composer-date" type="date" {...form.register('date')} />
+          </FormField>
+          <FormField label="Time (optional)" htmlFor="task-composer-time">
+            <Input id="task-composer-time" type="time" {...form.register('time')} />
+          </FormField>
+          <Button
+            type="submit"
+            className="h-10.5 w-full sm:w-auto"
+            loading={form.formState.isSubmitting}
+          >
             <Plus className="h-4 w-4" /> Add task
           </Button>
         </div>

@@ -5,14 +5,18 @@ import {
   ChevronLeft,
   ChevronRight,
   ListTodo,
-  Pause,
-  Play,
+  Save,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { PageTransition } from '@/components/shared/PageTransition';
+import { PageHeader } from '@/components/shared/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { ErrorState } from '@/components/shared/ErrorState';
+import { StudyTimerWidget, LiveStudyTotalText } from '@/components/study/StudyTimerWidget';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
+import { ProgressIndicator } from '@/components/ui/ProgressIndicator';
+import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Dialog } from '@/components/ui/Dialog';
 import { Textarea } from '@/components/ui/Input';
@@ -30,7 +34,6 @@ import {
   useUpdateTask,
 } from '@/hooks/useTaskBoardData';
 import { getGreeting, todayDateKey, toDateKey } from '@/lib/date';
-import { formatDuration, formatTimerClock } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 import { useStudyStore } from '@/stores/study.store';
 import { useUiStore } from '@/stores/ui.store';
@@ -50,6 +53,45 @@ const FILTERS: Array<{ id: TaskFilter; label: string }> = [
   { id: 'health', label: 'Health' },
 ];
 
+function LiveFocusPill({ todayTasks, streak }: { todayTasks: Task[]; streak: number }) {
+  const nowEpoch = useStudyStore((s) => (s.activeTimer ? s.nowEpoch : 0));
+  const subjects = useStudyStore((s) => s.subjects);
+  const getTodayTotalSeconds = useStudyStore((s) => s.getTodayTotalSeconds);
+  void nowEpoch;
+  void subjects;
+  const studySecondsToday = getTodayTotalSeconds();
+  const focusScore = computeFocusScore(todayTasks, studySecondsToday);
+  const hasRealActivity = todayTasks.length > 0 || studySecondsToday > 0 || streak > 0;
+
+  if (!hasRealActivity) return null;
+
+  return (
+    <div className="flex items-center gap-4 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 shadow-[var(--shadow-xs)]">
+      <div className="text-right">
+        <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+          Daily Focus
+        </div>
+        <div className="font-mono-tech text-base font-semibold tabular-nums text-[var(--moss)]">
+          {focusScore}%
+        </div>
+      </div>
+      {streak > 0 && (
+        <>
+          <div className="h-7 w-px bg-[var(--border)]" />
+          <div className="text-right">
+            <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+              Streak
+            </div>
+            <div className="font-mono-tech text-base font-semibold tabular-nums text-[var(--ember)]">
+              {streak}d
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function DashboardPage() {
   const profile = useAuthStore((s) => s.profile);
   const searchQuery = useUiStore((s) => s.searchQuery);
@@ -59,12 +101,17 @@ export function DashboardPage() {
   const [editingTask, setEditingTask] = React.useState<Task | null>(null);
   const [deletingTask, setDeletingTask] = React.useState<Task | null>(null);
 
-  const { data: tasks = [], isLoading: tasksLoading } = useTasksQuery();
+  const {
+    data: tasks = [],
+    isLoading: tasksLoading,
+    isError: tasksError,
+    refetch: refetchTasks,
+  } = useTasksQuery();
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
 
-  const { data: quickNote } = useQuickNoteQuery();
+  const { data: quickNote, isError: noteError } = useQuickNoteQuery();
   const saveQuickNote = useSaveQuickNote();
   const [noteText, setNoteText] = React.useState('');
 
@@ -74,13 +121,12 @@ export function DashboardPage() {
     }
   }, [quickNote?.content]);
 
-  const {
-    subjects,
-    activeTimer,
-    getTodayTotalSeconds,
-    getLiveSubjectSeconds,
-    toggleSubject,
-  } = useStudyStore();
+  const noteDirty = noteText !== (quickNote?.content ?? '');
+
+  // Subscribe only to static active-study signal so 1s timer ticks do NOT re-render DashboardPage
+  const hasAnyStudy = useStudyStore((s) =>
+    s.subjects.some((subj) => subj.secs > 0) || Boolean(s.activeTimer),
+  );
 
   const today = todayDateKey();
   const todayTasks = React.useMemo(
@@ -91,9 +137,7 @@ export function DashboardPage() {
   const pendingToday = todayTasks.length - completedToday;
   const completionPct =
     todayTasks.length > 0 ? Math.round((completedToday / todayTasks.length) * 100) : 0;
-  const studySecondsToday = getTodayTotalSeconds();
   const streak = React.useMemo(() => computeStreak(tasks), [tasks]);
-  const focusScore = computeFocusScore(todayTasks, studySecondsToday);
 
   const visibleTasks = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -119,90 +163,68 @@ export function DashboardPage() {
     });
   }, [tasks, searchQuery, viewDateKey, today, filter]);
 
-  const firstName = (profile?.name || 'Student').split(' ')[0];
+  const firstName = (profile?.name || 'there').split(' ')[0];
 
   return (
     <PageTransition>
       <div className="space-y-7">
-        {/* Editorial Greeting Header */}
-        <header className="flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-end">
-          <div>
-            <p className="font-mono-tech text-[11px] font-medium tracking-[0.16em] text-[var(--ink-muted)] uppercase">
-              {format(new Date(), 'EEEE · MMMM d, yyyy')}
-            </p>
-            <h1 className="mt-1.5 font-editorial text-3xl font-normal tracking-tight text-[var(--ink)] sm:text-[34px]">
+        <PageHeader
+          eyebrow={format(new Date(), 'EEEE · MMMM d, yyyy')}
+          title={
+            <>
               {getGreeting()}, <em className="italic">{firstName}.</em>
-            </h1>
-            <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-              A little clarity goes a long way.
-            </p>
-          </div>
+            </>
+          }
+          subtitle="A little clarity goes a long way."
+          actions={<LiveFocusPill todayTasks={todayTasks} streak={streak} />}
+        />
 
-          <div className="flex items-center gap-4">
-            <div className="text-right">
-              <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                Daily Focus
+        {/* Minimal Ledger Summary Strip — Shown once user has tasks or study time */}
+        {(todayTasks.length > 0 || hasAnyStudy) && (
+          <Card className="overflow-hidden p-0">
+            <div className="grid grid-cols-2 divide-y divide-[var(--border-subtle)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+              <div className="px-5 py-4">
+                <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                  Total Today
+                </div>
+                <div className="mt-1 font-editorial text-2xl font-normal tabular-nums text-[var(--ink)]">
+                  {todayTasks.length}
+                </div>
               </div>
-              <div className="font-mono-tech text-lg font-semibold text-[var(--moss)]">
-                {focusScore}%
+              <div className="px-5 py-4">
+                <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                  Completed
+                </div>
+                <div className="mt-1 font-editorial text-2xl font-normal tabular-nums text-[var(--moss)]">
+                  {completedToday}
+                </div>
               </div>
-            </div>
-            <div className="h-8 w-px bg-[var(--border)]" />
-            <div className="text-right">
-              <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                Streak
+              <div className="px-5 py-4">
+                <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                  Remaining
+                </div>
+                <div className="mt-1 font-editorial text-2xl font-normal tabular-nums text-[var(--ink)]">
+                  {pendingToday}
+                </div>
               </div>
-              <div className="font-mono-tech text-lg font-semibold text-[var(--ember)]">
-                {streak}d
-              </div>
-            </div>
-          </div>
-        </header>
-
-        {/* Minimal Ledger Summary Strip */}
-        <div className="overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
-          <div className="grid grid-cols-2 divide-y divide-[var(--border-subtle)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-            <div className="px-5 py-4">
-              <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                Total Today
-              </div>
-              <div className="mt-1 font-editorial text-2xl font-medium tabular-nums text-[var(--ink)]">
-                {todayTasks.length}
-              </div>
-            </div>
-            <div className="px-5 py-4">
-              <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                Completed
-              </div>
-              <div className="mt-1 font-editorial text-2xl font-medium tabular-nums text-[var(--moss)]">
-                {completedToday}
+              <div className="px-5 py-4">
+                <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                  Study Logged
+                </div>
+                <div className="mt-1 font-mono-tech text-xl font-medium tabular-nums text-[var(--ember)]">
+                  <LiveStudyTotalText />
+                </div>
               </div>
             </div>
-            <div className="px-5 py-4">
-              <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                Remaining
-              </div>
-              <div className="mt-1 font-editorial text-2xl font-medium tabular-nums text-[var(--ink)]">
-                {pendingToday}
-              </div>
-            </div>
-            <div className="px-5 py-4">
-              <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                Study Logged
-              </div>
-              <div className="mt-1 font-mono-tech text-xl font-medium tabular-nums text-[var(--ember)]">
-                {formatDuration(studySecondsToday)}
-              </div>
-            </div>
-          </div>
-          {/* Thin completion progress hairline */}
-          <div className="h-[3px] w-full bg-[var(--surface-secondary)]">
-            <div
-              className="h-full bg-[var(--moss)] transition-all duration-300"
-              style={{ width: `${completionPct}%` }}
+            <ProgressIndicator
+              value={completionPct}
+              tone="moss"
+              height="thin"
+              label="Today task completion"
+              className="rounded-none"
             />
-          </div>
-        </div>
+          </Card>
+        )}
 
         {/* Main 2-Column Editorial Workspace */}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.55fr_1fr]">
@@ -213,35 +235,34 @@ export function DashboardPage() {
               onCreate={(payload) => createTask.mutateAsync(payload)}
             />
 
-            {/* Date Selector & Filter Bar */}
-            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-2">
-                <Button
+            {/* Date Selector */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <IconButton
                   type="button"
-                  variant="secondary"
-                  size="icon"
+                  size="sm"
                   aria-label="Previous day"
                   onClick={() => setViewDateKey(toDateKey(addDays(parseISO(viewDateKey), -1)))}
                 >
                   <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <div className="px-1.5">
+                </IconButton>
+                <div className="px-1">
                   <div className="text-sm font-semibold text-[var(--ink)]">
                     {format(parseISO(viewDateKey), 'EEE, MMM d, yyyy')}
                   </div>
                   <div className="font-mono-tech text-[10px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
-                    {viewDateKey === today ? 'Today' : viewDateKey < today ? 'Past' : 'Upcoming'} · {visibleTasks.length} shown
+                    {viewDateKey === today ? 'Today' : viewDateKey < today ? 'Past' : 'Upcoming'} · {visibleTasks.length}{' '}
+                    {visibleTasks.length === 1 ? 'task' : 'tasks'}
                   </div>
                 </div>
-                <Button
+                <IconButton
                   type="button"
-                  variant="secondary"
-                  size="icon"
+                  size="sm"
                   aria-label="Next day"
                   onClick={() => setViewDateKey(toDateKey(addDays(parseISO(viewDateKey), 1)))}
                 >
                   <ChevronRight className="h-4 w-4" />
-                </Button>
+                </IconButton>
                 {viewDateKey !== today && (
                   <Button type="button" variant="ghost" size="sm" onClick={() => setViewDateKey(today)}>
                     Today
@@ -250,48 +271,58 @@ export function DashboardPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-1.5" role="toolbar" aria-label="Filter tasks">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setFilter(f.id)}
-                  className={`rounded-[7px] border px-2.5 py-1 text-xs font-medium transition-colors ${
-                    filter === f.id
-                      ? 'border-[var(--forest)] bg-[var(--forest)] text-[#FBF9F3]'
-                      : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            {/* Animated Filter Bar */}
+            <SegmentedTabs
+              options={FILTERS}
+              value={filter}
+              onChange={setFilter}
+              layoutId="dashboard-filter-pill"
+              size="sm"
+              ariaLabel="Filter tasks"
+              className="w-full"
+            />
 
-            {/* Refined List-Row Task Ledger */}
+            {/* Task Ledger States: Loading -> Error -> Empty -> List */}
             {tasksLoading ? (
               <div className="space-y-2.5">
                 {[1, 2, 3].map((i) => (
                   <Skeleton key={i} className="h-20" />
                 ))}
               </div>
+            ) : tasksError ? (
+              <ErrorState
+                title="Unable to load your tasks"
+                description="Your tasks could not be retrieved right now. Please try again."
+                onRetry={() => void refetchTasks()}
+              />
             ) : visibleTasks.length === 0 ? (
               <EmptyState
                 icon={<ListTodo className="h-5 w-5" />}
                 title="Nothing on your plate. Let's plan something great."
-                description="Add a task above or switch your selected date or filter."
+                description={
+                  filter !== 'all' || searchQuery.trim()
+                    ? 'No tasks match your current filter or search.'
+                    : 'Use the composer above to add your first task for this date.'
+                }
                 action={
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => document.getElementById('task-composer-title')?.focus()}
-                  >
-                    Add task
-                  </Button>
+                  filter !== 'all' ? (
+                    <Button type="button" variant="secondary" size="sm" onClick={() => setFilter('all')}>
+                      Show all tasks
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => document.getElementById('task-composer-title')?.focus()}
+                    >
+                      Add task
+                    </Button>
+                  )
                 }
               />
             ) : (
-              <div className="overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border-subtle)] shadow-[var(--shadow-card)]">
-                <AnimatePresence mode="popLayout">
+              <Card className="overflow-hidden p-0 divide-y divide-[var(--border-subtle)]">
+                <AnimatePresence initial={false}>
                   {visibleTasks.map((task) => (
                     <TaskCard
                       key={task.id}
@@ -319,95 +350,26 @@ export function DashboardPage() {
                     />
                   ))}
                 </AnimatePresence>
-              </div>
+              </Card>
             )}
           </div>
 
-          {/* Secondary Column: Study Studio Widget + Quick Note */}
+          {/* Secondary Column: Isolated Study Studio Widget + Quick Note */}
           <aside className="space-y-5">
-            {/* Deep Forest Study Widget */}
-            <div className="rounded-[14px] border border-[#263A30] bg-[#15251F] p-5 text-[#F2EBDD] shadow-[var(--shadow-card)]">
-              <div className="mb-3 flex items-center justify-between">
-                <div>
-                  <div className="font-mono-tech text-[10px] tracking-[0.16em] text-[#A8B69F] uppercase">
-                    Study Timer
-                  </div>
-                  <div className="mt-0.5 font-mono-tech text-xl font-medium text-[#FBF9F3]">
-                    {formatDuration(studySecondsToday)}
-                  </div>
-                </div>
-                <Link
-                  to="/study"
-                  className="font-mono-tech text-[11px] text-[#D98B69] underline-offset-4 hover:underline"
-                >
-                  Open studio →
-                </Link>
-              </div>
+            <StudyTimerWidget />
 
-              {subjects.length === 0 ? (
-                <div className="rounded-[9px] border border-[#A8B69F]/20 bg-[#1D3027] p-4 text-xs text-[#B3BCAE]">
-                  No study subjects configured yet.{' '}
-                  <Link to="/study" className="font-medium text-[#D98B69] hover:underline">
-                    Add your first subject
-                  </Link>{' '}
-                  to track focus hours.
-                </div>
-              ) : (
-                <div className="divide-y divide-[#263A30] rounded-[9px] border border-[#263A30] bg-[#1D3027]">
-                  {subjects.slice(0, 4).map((subj) => {
-                    const running = Boolean(
-                      activeTimer && String(activeTimer.subject_id) === String(subj.id),
-                    );
-                    const liveSecs = getLiveSubjectSeconds(subj);
-                    return (
-                      <div
-                        key={subj.id}
-                        className="flex items-center justify-between gap-3 px-3.5 py-2.5"
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span
-                            className="h-2 w-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: subj.color }}
-                          />
-                          <span className="truncate text-xs font-medium text-[#FBF9F3]">
-                            {subj.name}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className={`font-mono-tech text-xs ${
-                              running ? 'text-[#D98B69]' : 'text-[#A8B69F]'
-                            }`}
-                          >
-                            {formatTimerClock(liveSecs)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => void toggleSubject(subj.id)}
-                            aria-label={running ? `Pause ${subj.name}` : `Start ${subj.name}`}
-                            className={`flex h-7 w-7 items-center justify-center rounded-[6px] border transition-colors ${
-                              running
-                                ? 'border-[#D98B69] bg-[#D98B69]/20 text-[#D98B69]'
-                                : 'border-[#304038] bg-[#263A30] text-[#F2EBDD] hover:border-[#A8B69F]'
-                            }`}
-                          >
-                            {running ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Quick Note Scratchpad */}
-            <Card className="p-5">
+            <Card>
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="font-editorial text-lg font-medium text-[var(--ink)]">Quick Note</h3>
+                  <h3 className="font-editorial text-lg font-normal text-[var(--ink)]">Quick Note</h3>
                   <p className="font-mono-tech text-[10px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
-                    {saveQuickNote.isPending ? 'Saving…' : 'Cloud scratchpad'}
+                    {noteError
+                      ? 'Could not load note'
+                      : saveQuickNote.isPending
+                        ? 'Saving…'
+                        : noteDirty
+                          ? 'Unsaved edits'
+                          : 'Cloud scratchpad'}
                   </p>
                 </div>
                 <Button
@@ -419,14 +381,15 @@ export function DashboardPage() {
                     saveQuickNote.mutate({ content: noteText, existingId: quickNote?.id })
                   }
                 >
-                  Save
+                  <Save className="h-3.5 w-3.5" /> Save
                 </Button>
               </div>
               <Textarea
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
+                aria-label="Quick note scratchpad"
                 placeholder="Notes, formulas, or reading reminders…"
-                className="min-h-[140px]"
+                className="min-h-[148px]"
               />
             </Card>
           </aside>
@@ -455,7 +418,7 @@ export function DashboardPage() {
         open={Boolean(deletingTask)}
         onClose={() => setDeletingTask(null)}
         title="Delete task"
-        description="This entry will be removed permanently."
+        description="This entry will be removed from your board."
       >
         <p className="text-sm text-[var(--ink-secondary)]">
           Remove <strong className="text-[var(--ink)]">{deletingTask?.title}</strong>?
@@ -470,7 +433,7 @@ export function DashboardPage() {
             loading={deleteTask.isPending}
             onClick={async () => {
               if (!deletingTask) return;
-              await deleteTask.mutateAsync(deletingTask.id);
+              await deleteTask.mutateAsync(deletingTask);
               setDeletingTask(null);
             }}
           >

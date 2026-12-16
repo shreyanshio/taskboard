@@ -1,22 +1,32 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AuthPage } from '@/features/auth/AuthPage';
+import { authService } from '@/services/auth.service';
 
-describe('AuthPage', () => {
-  it('renders Moss & Ember login form, OAuth buttons, and switches to register & recover', async () => {
+vi.mock('@/services/auth.service', () => ({
+  authService: {
+    signInWithGoogle: vi.fn().mockResolvedValue(undefined),
+    signOut: vi.fn().mockResolvedValue(undefined),
+  },
+}));
+
+describe('AuthPage (Google-only)', () => {
+  it('renders Moss & Ember Google-only sign-in without Telegram or password forms', async () => {
     render(<AuthPage />);
 
     expect(screen.getAllByText(/Make space for the/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole('button', { name: /Continue with Google/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Continue with Telegram/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Open my workspace/i })).toBeInTheDocument();
+    const googleBtn = screen.getByRole('button', { name: /Continue with Google/i });
+    expect(googleBtn).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Create your space/i }));
-    expect(await screen.findByRole('button', { name: /Create my space/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Continue with Telegram/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Email address/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Password/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Forgot password\?/i)).not.toBeInTheDocument();
 
-    fireEvent.click(await screen.findByRole('button', { name: /^Sign in$/i }));
-    fireEvent.click(await screen.findByText(/Forgot password\?/i));
-    expect(await screen.findByRole('button', { name: /Send recovery link/i })).toBeInTheDocument();
+    fireEvent.click(googleBtn);
+    await waitFor(() => {
+      expect(authService.signInWithGoogle).toHaveBeenCalledTimes(1);
+    });
   });
 });

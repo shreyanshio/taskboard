@@ -1,62 +1,67 @@
-<div align="center">
-  <img src="assets/taskboard-logo.svg" alt="TASKBOARD productivity and study planner" width="390" />
+# TASKBOARD — Daily Productivity & Study Workspace
 
-  <p><strong>Your all-in-one workspace for tasks, study sessions, habits, and focused work.</strong></p>
-
-  <p><a href="https://taskboard7.up.railway.app/"><strong>Open TASKBOARD ↗</strong></a></p>
-
-  <p><em>Plan clearly. Focus deeply. Grow steadily.</em></p>
-</div>
+TASKBOARD is a full-stack TypeScript productivity, study tracking, habit management, and analytics platform built with **React 19**, **Vite**, **Tailwind CSS**, **Cloudflare Pages Functions**, and **Supabase (Google OAuth + PostgreSQL)**.
 
 ---
 
-# TASKBOARD — Productivity Planner, Study Tracker & Focus Workspace
+## Architecture
 
-TASKBOARD is a web-based productivity planner designed to bring everyday planning and study organisation into one calm workspace. Manage tasks, organise your calendar, track study sessions, build habits, and review your progress without switching between multiple tools.
+| Layer | Technology | Location |
+|---|---|---|
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS, Motion, Recharts, TanStack Query, Zustand | `frontend/src/` |
+| Backend API | Cloudflare Pages Functions (TypeScript `onRequest` API under `/api/*`) | `frontend/functions/` |
+| Routing & Config | Cloudflare Pages `_routes.json` + `wrangler.jsonc` | `frontend/public/_routes.json`, `frontend/wrangler.jsonc` |
+| Database & Auth | Supabase PostgreSQL + Supabase Auth (Google OAuth PKCE) | `supabase/` |
 
-Whether you are planning a busy study week, organising personal goals, or building a more consistent daily routine, TASKBOARD keeps your work and progress in one place.
+---
 
 ## Features
 
-| Feature | Description |
-|---|---|
-| **Task Manager** | Create tasks, set priorities, organise subtasks, and track completion. |
-| **Calendar Planner** | View your schedule and organise tasks by day. |
-| **Study Tracker** | Record study sessions and keep subject-based activity organised. |
-| **Pomodoro Focus Timer** | Structure focused work and break intervals. |
-| **Habit Tracker** | Build routines with daily check-ins and consistency tracking. |
-| **Productivity Analytics** | Review progress using activity recorded in your account. |
-| **Study Insights** | Explore useful observations from your study and task activity. |
-| **Community Leaderboard** | View shared study-progress rankings. |
-| **Quick Notes** | Keep short notes and reminders close to your workspace. |
-| **Personal Profile** | Manage account preferences and milestones. |
-
-## A calmer way to stay organised
-
-TASKBOARD uses a warm Moss & Ember visual identity, combining forest green, paper ivory, muted sage, and copper accents. Its interface is designed to feel focused and readable rather than crowded with unnecessary dashboards.
-
-## Privacy-conscious by design
-
-- Account-specific workspace data is handled through authenticated application flows.
-- Private task and study records are not intended to appear on the public leaderboard.
-- Public profile responses are limited to fields required by the client.
-- Deployment credentials and private runtime configuration are not included in this product overview.
-- Never share passwords, access tokens, bot tokens, or private account credentials.
-
-## Access TASKBOARD
-
-Use the hosted TASKBOARD application:
-
-**[taskboard7.up.railway.app](https://taskboard7.up.railway.app/)**
-
-This repository provides project information and source history. It does not provide a local installation or self-hosting guide.
-
-## Search topics
-
-TASKBOARD brings together a student productivity planner, online task manager, study planner, Pomodoro focus timer, habit tracker, calendar planner, study tracker, and productivity analytics in one web workspace.
+- **Task Board**: Create, edit, complete, pin, filter, search, undo deletion, and organize subtasks with priorities, categories, and due dates/times.
+- **Calendar**: Monthly calendar with completion indicators, directional month transitions, and selected-day task management.
+- **Study Studio & Pomodoro**: Subject-level study timer with cross-device sync (`/api/study/sync`), midnight rollover (`Asia/Kolkata`), and wall-clock accurate Pomodoro Focus/Break intervals.
+- **Habits & Routines**: Monthly habit completion matrix, streaks, consistency summary, and daily trend chart (`/api/routines/analytics`).
+- **Analytics & Insights**: Real-data completion trends, study duration area charts, category breakdowns, 30-day activity heatmap, and measured study observations.
+- **Community Leaderboard**: Daily and all-time study standings (`/api/leaderboard`).
+- **Profile & Cloud Notes**: Display customization, milestone badges, theme selection (`Light` / `Dark` / `System`), and cloud-synced Quick Notes.
 
 ---
 
-<div align="center">
-  <sub>Plan with intention. Make progress every day. <strong>TASKBOARD.</strong></sub>
-</div>
+## Local Development
+
+### 1. Configure Environment Variables
+
+Inside `frontend/`:
+
+```bash
+cp .env.example .env
+cp .dev.vars.example .dev.vars
+```
+
+- `frontend/.env`: set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+- `frontend/.dev.vars`: set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`.
+
+### 2. Install & Run
+
+```bash
+cd frontend
+npm ci
+npm run build
+npm run dev:pages
+```
+
+Open `http://localhost:8788` to run the built React app alongside live Cloudflare Pages Functions (`/api/*`).
+
+### 3. Typecheck & Tests
+
+```bash
+cd frontend
+npm run typecheck
+npm run test
+```
+
+---
+
+## Deployment
+
+See [CLOUDFLARE_DEPLOYMENT.md](./CLOUDFLARE_DEPLOYMENT.md) for Cloudflare Pages setup, environment bindings, and Google OAuth callback configuration, and [SUPABASE_AUTH_MIGRATION.md](./SUPABASE_AUTH_MIGRATION.md) for legacy account notes.

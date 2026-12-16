@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Dialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/Button';
-import { Input, Select, Textarea } from '@/components/ui/Input';
+import { FormField, Input, Select, Textarea } from '@/components/ui/Input';
 import type { Task } from '@/types';
 
 const editSchema = z.object({
@@ -12,7 +12,7 @@ const editSchema = z.object({
   description: z.string().max(5000).optional(),
   category: z.string(),
   priority: z.string(),
-  date: z.string().min(1),
+  date: z.string().min(1, 'Date is required'),
   time: z.string().optional(),
 });
 
@@ -57,51 +57,59 @@ export function TaskEditorDialog({ task, onClose, onSave }: TaskEditorDialogProp
   };
 
   return (
-    <Dialog open={Boolean(task)} onClose={onClose} title="Edit Task">
-      <form onSubmit={form.handleSubmit(submit)} className="space-y-3.5">
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">Title</label>
-          <Input {...form.register('title')} />
-          {form.formState.errors.title && (
-            <p className="mt-1 text-xs text-[var(--danger)]">{form.formState.errors.title.message}</p>
-          )}
-        </div>
+    <Dialog open={Boolean(task)} onClose={onClose} title="Edit task" description="Update details, schedule, or priority.">
+      <form onSubmit={form.handleSubmit(submit)} className="space-y-4">
+        <FormField
+          label="Title"
+          htmlFor="edit-task-title"
+          error={form.formState.errors.title?.message}
+        >
+          <Input
+            id="edit-task-title"
+            hasError={Boolean(form.formState.errors.title)}
+            {...form.register('title')}
+          />
+        </FormField>
 
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">Notes</label>
-          <Textarea {...form.register('description')} />
-        </div>
+        <FormField label="Notes" htmlFor="edit-task-notes">
+          <Textarea id="edit-task-notes" {...form.register('description')} />
+        </FormField>
 
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">Category</label>
-            <Select {...form.register('category')}>
+          <FormField label="Category" htmlFor="edit-task-cat">
+            <Select id="edit-task-cat" {...form.register('category')}>
               <option value="study">Study</option>
               <option value="work">Work</option>
               <option value="personal">Personal</option>
               <option value="health">Health</option>
               <option value="other">Other</option>
             </Select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">Priority</label>
-            <Select {...form.register('priority')}>
+          </FormField>
+          <FormField label="Priority" htmlFor="edit-task-pri">
+            <Select id="edit-task-pri" {...form.register('priority')}>
               <option value="normal">Normal</option>
               <option value="high">High</option>
               <option value="low">Low</option>
             </Select>
-          </div>
+          </FormField>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">Date</label>
-            <Input type="date" {...form.register('date')} />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">Time</label>
-            <Input type="time" {...form.register('time')} />
-          </div>
+          <FormField
+            label="Date"
+            htmlFor="edit-task-date"
+            error={form.formState.errors.date?.message}
+          >
+            <Input
+              id="edit-task-date"
+              type="date"
+              hasError={Boolean(form.formState.errors.date)}
+              {...form.register('date')}
+            />
+          </FormField>
+          <FormField label="Time (optional)" htmlFor="edit-task-time">
+            <Input id="edit-task-time" type="time" {...form.register('time')} />
+          </FormField>
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
@@ -109,7 +117,7 @@ export function TaskEditorDialog({ task, onClose, onSave }: TaskEditorDialogProp
             Cancel
           </Button>
           <Button type="submit" loading={form.formState.isSubmitting}>
-            Save Changes
+            Save changes
           </Button>
         </div>
       </form>

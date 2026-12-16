@@ -1,11 +1,35 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  variant?: 'default' | 'elevated' | 'forest' | 'inset';
+  interactive?: boolean;
+}
+
+export function Card({
+  className,
+  variant = 'default',
+  interactive = false,
+  ...props
+}: CardProps) {
+  const styles: Record<NonNullable<CardProps['variant']>, string> = {
+    default:
+      'rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]',
+    elevated:
+      'rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--elevated)] shadow-[var(--shadow-popover)]',
+    forest:
+      'rounded-[var(--radius-lg)] border border-[#2B4B3B] bg-[#192F25] text-[#F5F2E9] shadow-[var(--shadow-card)]',
+    inset:
+      'rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-secondary)]/55',
+  };
+
   return (
     <div
       className={cn(
-        'rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] transition-colors duration-150',
+        'p-5 transition-[border-color,box-shadow,background-color] duration-150',
+        styles[variant],
+        interactive &&
+          'cursor-pointer hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-popover)]',
         className,
       )}
       {...props}
@@ -20,12 +44,12 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn('font-ui text-[15px] font-semibold text-[var(--ink)]', className)}
+      className={cn('font-editorial text-[18px] font-normal tracking-[-0.015em] text-[var(--ink)]', className)}
       {...props}
     />
   );
 }
 
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn('text-xs text-[var(--ink-secondary)]', className)} {...props} />;
+  return <p className={cn('text-xs leading-relaxed text-[var(--ink-secondary)]', className)} {...props} />;
 }

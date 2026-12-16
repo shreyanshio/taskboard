@@ -1,33 +1,12 @@
-# Node / frontend build output
 node_modules/
 frontend/node_modules/
 frontend/dist/
-dist/
-coverage/
-
-# Python artifacts and test caches
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-
-# Local databases, token stores, runtime data and logs
-data/
-*.sqlite
-*.sqlite3
-*.db
-*.log
-.locks/
-
-# Local environment files (keep the safe template)
+.wrangler/
+frontend/.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
 .env
 .env.*
 !.env.example
-
-# Editor / operating-system files
-.DS_Store
-Thumbs.db
-.idea/
-.vscode/
+*.tsbuildinfo

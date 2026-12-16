@@ -12,13 +12,13 @@ export function Badge({ className, variant = 'default', ...props }: BadgeProps) 
     ember: 'bg-[var(--ember-soft)] text-[var(--ember)] border-[var(--ember)]/30',
     ochre: 'bg-[var(--ochre-soft)] text-[var(--ochre)] border-[var(--ochre)]/35',
     danger: 'bg-[var(--danger-soft)] text-[var(--danger)] border-[var(--danger)]/30',
-    forest: 'bg-[var(--forest)] text-[#F2EBDD] border-[var(--forest-elevated)]',
+    forest: 'bg-[var(--primary)] text-[var(--primary-fg)] border-[var(--primary-border)]',
   };
 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-[5px] border px-2 py-0.5 font-mono-tech text-[11px] font-medium',
+        'inline-flex items-center gap-1 rounded-[7px] border px-2 py-0.5 font-mono-tech text-[11px] font-medium leading-tight',
         styles[variant],
         className,
       )}

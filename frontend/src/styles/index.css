@@ -2,106 +2,140 @@
 
 /* ═══════════════════════════════════════════════════════════════
    TASKBOARD — MOSS & EMBER EDITORIAL DESIGN SYSTEM
+   Refined Design Tokens: Palette, Typography, Elevation & Motion
    ═══════════════════════════════════════════════════════════════ */
 :root,
 [data-theme="light"] {
-  --bg: #F3EFE5;
-  --surface: #FBF9F3;
-  --surface-secondary: #EAE4D7;
+  --bg: #F5F2E9;
+  --surface: #FCFAF5;
+  --surface-secondary: #ECE7DA;
   --elevated: #FFFFFF;
   --elevated-hover: #F7F3EA;
-  --border: #DED9CD;
-  --border-subtle: rgba(222, 217, 205, 0.72);
+  --border: #E1E3D9;
+  --border-strong: #CFD3C5;
+  --border-subtle: rgba(225, 227, 217, 0.78);
 
-  --sidebar-bg: #15251F;
-  --sidebar-surface: #1D3027;
-  --sidebar-elevated: #263A30;
-  --sidebar-border: rgba(168, 182, 159, 0.16);
-  --sidebar-text: #F2EBDD;
-  --sidebar-text-muted: #A8B69F;
+  --sidebar-bg: #192F25;
+  --sidebar-surface: #213C30;
+  --sidebar-elevated: #29493A;
+  --sidebar-border: rgba(165, 178, 159, 0.18);
+  --sidebar-text: #F5F2E9;
+  --sidebar-text-muted: #A5B29F;
 
-  --ink: #253129;
-  --ink-secondary: #697369;
-  --ink-muted: #828B82;
+  --ink: #243028;
+  --ink-secondary: #5B665D;
+  --ink-muted: #6D786E;
 
-  --forest: #15251F;
-  --forest-surface: #1D3027;
-  --forest-elevated: #263A30;
-  --moss: #718774;
-  --sage: #A8B69F;
-  --sage-soft: rgba(113, 135, 116, 0.14);
-  --ember: #C8795B;
-  --ember-soft: rgba(200, 121, 91, 0.12);
-  --copper: #D99A79;
-  --ochre: #C5A56B;
-  --ochre-soft: rgba(197, 165, 107, 0.14);
+  --forest: #244735;
+  --forest-deep: #192F25;
+  --forest-surface: #213C30;
+  --forest-elevated: #2B4C3C;
+  --moss: #5B7562;
+  --sage: #A5B29F;
+  --sage-soft: rgba(165, 178, 159, 0.20);
+  --ember: #B87554;
+  --ember-soft: rgba(184, 117, 84, 0.13);
+  --copper: #CE8D6C;
+  --ochre: #B68C41;
+  --ochre-soft: rgba(209, 168, 93, 0.16);
 
-  --primary: #15251F;
-  --primary-fg: #FBF9F3;
-  --primary-hover: #1D3027;
+  --primary: #244735;
+  --primary-fg: #FCFAF5;
+  --primary-hover: #192F25;
+  --primary-border: #192F25;
 
-  --danger: #B65346;
-  --danger-soft: rgba(182, 83, 70, 0.10);
+  --active-pill-bg: #244735;
+  --active-pill-fg: #FCFAF5;
+  --active-pill-border: #192F25;
 
-  --shadow-card: 0 1px 3px rgba(21, 37, 31, 0.05);
-  --shadow-elevated: 0 14px 34px rgba(21, 37, 31, 0.10);
-  --glass: rgba(243, 239, 229, 0.88);
-  --grid-line: rgba(37, 49, 41, 0.08);
-  --heat-0: #E8E3D6;
-  --heat-1: rgba(113, 135, 116, 0.24);
-  --heat-2: rgba(113, 135, 116, 0.46);
-  --heat-3: rgba(29, 48, 39, 0.72);
-  --heat-4: #15251F;
+  --danger: #B44D42;
+  --danger-soft: rgba(180, 77, 66, 0.10);
+
+  --shadow-xs: 0 1px 2px rgba(25, 47, 37, 0.04);
+  --shadow-card: 0 1px 3px rgba(25, 47, 37, 0.05), 0 4px 12px rgba(25, 47, 37, 0.025);
+  --shadow-popover: 0 10px 28px rgba(25, 47, 37, 0.12), 0 2px 6px rgba(25, 47, 37, 0.05);
+  --shadow-elevated: 0 18px 44px rgba(19, 36, 28, 0.14), 0 4px 12px rgba(19, 36, 28, 0.06);
+  --glass: rgba(245, 242, 233, 0.90);
+  --grid-line: rgba(36, 48, 40, 0.08);
+  --focus-ring: rgba(184, 117, 84, 0.45);
+
+  --heat-0: #EAE6DA;
+  --heat-1: rgba(91, 117, 98, 0.24);
+  --heat-2: rgba(91, 117, 98, 0.48);
+  --heat-3: rgba(36, 71, 53, 0.74);
+  --heat-4: #192F25;
+
+  --radius-sm: 8px;
+  --radius-control: 10px;
+  --radius-card: 15px;
+  --radius-lg: 18px;
+  --radius-dialog: 20px;
+
+  --z-sticky: 30;
+  --z-drawer: 45;
+  --z-modal: 50;
+  --z-toast: 60;
 }
 
 [data-theme="dark"] {
-  --bg: #101914;
-  --surface: #18251E;
-  --surface-secondary: #14201A;
-  --elevated: #213128;
-  --elevated-hover: #283B30;
-  --border: #304038;
-  --border-subtle: rgba(48, 64, 56, 0.74);
+  --bg: #0F1713;
+  --surface: #15211B;
+  --surface-secondary: #121C17;
+  --elevated: #1B2A22;
+  --elevated-hover: #22342B;
+  --border: #28382F;
+  --border-strong: #364B3F;
+  --border-subtle: rgba(40, 56, 47, 0.8);
 
-  --sidebar-bg: #121E18;
-  --sidebar-surface: #18251E;
-  --sidebar-elevated: #213128;
-  --sidebar-border: #2B3B33;
-  --sidebar-text: #F2EBDD;
-  --sidebar-text-muted: #829080;
+  --sidebar-bg: #0D1410;
+  --sidebar-surface: #15211B;
+  --sidebar-elevated: #1D2D25;
+  --sidebar-border: #24332B;
+  --sidebar-text: #F2EDE2;
+  --sidebar-text-muted: #93A195;
 
-  --ink: #F2EBDD;
-  --ink-secondary: #B3BCAE;
-  --ink-muted: #829080;
+  --ink: #F2EDE2;
+  --ink-secondary: #B7C2B6;
+  --ink-muted: #8E9C90;
 
-  --forest: #15251F;
-  --forest-surface: #1D3027;
-  --forest-elevated: #263A30;
-  --moss: #718774;
-  --sage: #A8B69F;
-  --sage-soft: rgba(168, 182, 159, 0.15);
-  --ember: #D98B69;
-  --ember-soft: rgba(217, 139, 105, 0.14);
-  --copper: #D99A79;
-  --ochre: #C5A56B;
-  --ochre-soft: rgba(197, 165, 107, 0.14);
+  --forest: #244735;
+  --forest-deep: #15251F;
+  --forest-surface: #1B2D24;
+  --forest-elevated: #284938;
+  --moss: #7F9B85;
+  --sage: #A5B29F;
+  --sage-soft: rgba(165, 178, 159, 0.14);
+  --ember: #D58B68;
+  --ember-soft: rgba(213, 139, 104, 0.15);
+  --copper: #E0A282;
+  --ochre: #D1A85D;
+  --ochre-soft: rgba(209, 168, 93, 0.16);
 
-  --primary: #F2EBDD;
-  --primary-fg: #101914;
-  --primary-hover: #E5DCCB;
+  --primary: #274D3A;
+  --primary-fg: #FCFAF5;
+  --primary-hover: #305D47;
+  --primary-border: #3B6E54;
 
-  --danger: #D97668;
-  --danger-soft: rgba(217, 118, 104, 0.12);
+  --active-pill-bg: #274D3A;
+  --active-pill-fg: #FCFAF5;
+  --active-pill-border: #437B5F;
 
-  --shadow-card: 0 2px 10px rgba(6, 10, 8, 0.28);
-  --shadow-elevated: 0 16px 38px rgba(6, 10, 8, 0.45);
-  --glass: rgba(16, 25, 20, 0.88);
-  --grid-line: rgba(242, 235, 221, 0.06);
-  --heat-0: #18251E;
-  --heat-1: rgba(168, 182, 159, 0.22);
-  --heat-2: rgba(168, 182, 159, 0.45);
-  --heat-3: rgba(217, 139, 105, 0.65);
-  --heat-4: #D98B69;
+  --danger: #DF7B6D;
+  --danger-soft: rgba(223, 123, 109, 0.14);
+
+  --shadow-xs: 0 1px 2px rgba(4, 8, 6, 0.25);
+  --shadow-card: 0 2px 8px rgba(4, 8, 6, 0.28);
+  --shadow-popover: 0 12px 32px rgba(4, 8, 6, 0.45);
+  --shadow-elevated: 0 22px 52px rgba(3, 6, 4, 0.56);
+  --glass: rgba(15, 23, 19, 0.88);
+  --grid-line: rgba(242, 237, 226, 0.06);
+  --focus-ring: rgba(213, 139, 104, 0.5);
+
+  --heat-0: #18261F;
+  --heat-1: rgba(165, 178, 159, 0.22);
+  --heat-2: rgba(165, 178, 159, 0.46);
+  --heat-3: rgba(213, 139, 104, 0.65);
+  --heat-4: #D58B68;
 }
 
 @layer base {
@@ -109,6 +143,9 @@
     font-family: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
@@ -124,6 +161,12 @@
     outline-offset: 2px;
   }
 
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href] {
+    cursor: pointer;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
@@ -134,40 +177,15 @@
   }
 }
 
-/* Signature TASKBOARD wordmark — intentionally distinct from the app UI. */
-.font-brand,
-.brand-wordmark {
+/* Typography Role Classes */
+.font-brand {
   font-family: 'Syne', 'DM Sans', system-ui, sans-serif;
-  font-optical-sizing: auto;
-  font-weight: 800;
-  letter-spacing: -0.075em;
-  line-height: 0.96;
-}
-
-.brand-wordmark {
-  display: inline-flex;
-  align-items: baseline;
-  white-space: nowrap;
-  font-size: 15px;
-}
-
-.brand-wordmark__task {
-  font-weight: 700;
-}
-
-.brand-wordmark__board {
-  font-weight: 800;
-}
-
-.brand-wordmark__period {
-  margin-left: 1px;
-  font-size: 1.16em;
-  font-weight: 800;
 }
 
 .font-editorial {
   font-family: 'Fraunces Variable', Georgia, serif;
   letter-spacing: -0.02em;
+  font-variation-settings: "SOFT" 50, "WONK" 0;
 }
 
 .font-ui {
@@ -177,4 +195,31 @@
 .font-mono-tech {
   font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial hairline divider & subtle scrollbar */
+.editorial-rule {
+  border-color: var(--border);
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-muted);
 }
