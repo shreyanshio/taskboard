@@ -50,7 +50,7 @@ export interface StudyHistoryRow {
 
 export interface UserProfile {
   id: string | number;
-  auth_id: string;
+  auth_id?: string;
   name: string;
   email: string;
   avatar_url?: string | null;

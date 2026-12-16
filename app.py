@@ -50,10 +50,15 @@ DEFAULT_ALLOWED_ORIGINS = (
     "http://localhost:5173,"
     "http://127.0.0.1:5173"
 )
-ALLOWED_ORIGINS = [
+_configured_origins = [
     origin.strip().rstrip("/")
     for origin in os.getenv("ALLOWED_ORIGINS", DEFAULT_ALLOWED_ORIGINS).split(",")
     if origin.strip() and origin.strip() != "*"
+]
+# Ignore wildcard-only configuration and fall back to the known app/dev origins.
+ALLOWED_ORIGINS = _configured_origins or [
+    origin.strip()
+    for origin in DEFAULT_ALLOWED_ORIGINS.split(",")
 ]
 
 
@@ -273,6 +278,19 @@ async def current_profile(auth_user: dict[str, Any] = Depends(current_auth_user)
     return created[0]
 
 
+PROFILE_RESPONSE_COLUMNS = (
+    "id", "name", "email", "avatar_url", "status_message", "workspace_title",
+    "layout_sort", "xp_total", "current_level", "total_study_seconds",
+    "today_study_seconds", "study_date", "study_subjects", "study_timer",
+    "telegram_username", "created_at",
+)
+
+
+def public_profile(profile: dict[str, Any]) -> dict[str, Any]:
+    """Return only fields the signed-in client needs; never expose internal account/link IDs."""
+    return {key: profile[key] for key in PROFILE_RESPONSE_COLUMNS if key in profile}
+
+
 def clean_payload(payload: Any) -> Any:
     if isinstance(payload, list):
         return [clean_payload(item) for item in payload]
@@ -408,7 +426,7 @@ async def persist_validated_study(profile: dict[str, Any], body: StudySyncBody) 
         headers={"prefer": "return=representation"},
         json=patch,
     )
-    return rows[0] if rows else {**profile, **patch}
+    return public_profile(rows[0] if rows else {**profile, **patch})
 
 
 _polling_lock_path: str | None = None
@@ -814,7 +832,7 @@ async def signup(body: SignupBody) -> dict[str, Any]:
 
 @app.get("/api/me")
 async def me(profile: dict[str, Any] = Depends(current_profile)) -> dict[str, Any]:
-    return profile
+    return public_profile(profile)
 
 
 @app.patch("/api/me")
@@ -840,7 +858,7 @@ async def sync_study(
     body: StudySyncBody,
     profile: dict[str, Any] = Depends(current_profile),
 ) -> dict[str, Any]:
-    return await persist_validated_study(profile, body)
+    return public_profile(await persist_validated_study(profile, body))
 
 
 @app.get("/api/bootstrap")
@@ -866,7 +884,7 @@ async def bootstrap(profile: dict[str, Any] = Depends(current_profile)) -> dict[
         params={"user_id": f"eq.{profile['id']}", "select": "date,subjects"},
     )
     return {
-        "profile": profile,
+        "profile": public_profile(profile),
         "tasks": tasks,
         "quick_note": quick_notes[0] if quick_notes else None,
         "study_history": history,
@@ -1099,6 +1117,10 @@ async def rest_proxy(
         raise HTTPException(status_code=405, detail="Leaderboard is read-only")
 
     if method == "GET":
+        if table == "users":
+            # Do not allow clients to request internal auth or messaging identifiers.
+            params = [(key, value) for key, value in params if key != "select"]
+            params.append(("select", ",".join(PROFILE_RESPONSE_COLUMNS)))
         return await sb.request("GET", table, params=params)
 
     if method in {"POST", "PATCH"}:
@@ -1126,7 +1148,7 @@ async def rest_proxy(
 
     if method == "POST":
         if table == "users":
-            return [profile]
+            return [public_profile(profile)]
         if table in {"tasks", "quick_notes", "routines", "routine_logs"}:
             if isinstance(payload, list):
                 payload = [{**item, "user_id": profile["id"]} for item in payload]
@@ -1142,13 +1164,16 @@ async def rest_proxy(
         return await sb.request("POST", table, params=params, headers={"prefer": prefer}, json=payload)
 
     if method == "PATCH":
-        return await sb.request(
+        rows = await sb.request(
             "PATCH",
             table,
             params=params,
             headers={"prefer": "return=representation"},
             json=payload,
         )
+        if table == "users":
+            return [public_profile(row) for row in rows or []]
+        return rows
 
     if method == "DELETE":
         if table == "users":
