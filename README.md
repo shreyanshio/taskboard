@@ -46,6 +46,7 @@ The goal is a focused workspace—not another noisy dashboard.
 
 - Private workspace actions require an authenticated account.
 - Personal records are scoped to the signed-in account by the application server.
+- Profile responses include only client-needed fields and omit internal authentication-link and messaging chat identifiers.
 - The community leaderboard is an intentionally shared feature.
 - Credentials belong in private deployment settings or local environment files. Never commit real keys, bot tokens, passwords, or session credentials.
 - API responses avoid exposing provider-specific readiness details, and private API responses are marked as non-cacheable.
