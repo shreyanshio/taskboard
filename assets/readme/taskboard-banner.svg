@@ -1,54 +1,88 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" fill="none" role="img" aria-labelledby="tb-banner-title tb-banner-desc">
-  <title id="tb-banner-title">TASKBOARD — Moss and Ember Editorial Workspace</title>
-  <desc id="tb-banner-desc">A deep forest green editorial banner featuring the TASKBOARD layered folio mark with a burnt ember bookmark, refined wordmark, and product tagline.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 420" width="1440" height="420" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">TASKBOARD — Plan clearly. Focus deeply. Make progress visible.</title>
+  <desc id="desc">A refined TASKBOARD banner with a folio mark, bold wordmark, a concise product statement, and abstract visual cards representing tasks, study, and routines.</desc>
 
-  <!-- Deep Forest Background -->
-  <rect width="1200" height="320" rx="18" fill="#15251F"/>
-  <rect x="12" y="12" width="1176" height="296" rx="12" stroke="#29493A" stroke-width="1"/>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1440" y2="420" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#101D19"/>
+      <stop offset=".58" stop-color="#172A22"/>
+      <stop offset="1" stop-color="#20382D"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#29473A"/>
+      <stop offset="1" stop-color="#20372D"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#D68B68"/>
+      <stop offset="1" stop-color="#E2B86F"/>
+    </linearGradient>
+    <filter id="shadow" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+  </defs>
 
-  <!-- Subtle Editorial Grid & Folio Geometry (Right) -->
-  <g opacity="0.22">
-    <line x1="880" y1="36" x2="880" y2="284" stroke="#718774" stroke-width="1"/>
-    <line x1="1010" y1="36" x2="1010" y2="284" stroke="#718774" stroke-width="1"/>
-    <line x1="820" y1="110" x2="1148" y2="110" stroke="#718774" stroke-width="1"/>
-    <line x1="820" y1="210" x2="1148" y2="210" stroke="#718774" stroke-width="1"/>
+  <rect width="1440" height="420" rx="26" fill="url(#background)"/>
+  <rect x="14" y="14" width="1412" height="392" rx="18" stroke="#789080" stroke-opacity=".24"/>
+
+  <g opacity=".13" stroke="#B7C7B8">
+    <path d="M64 0V420M144 0V420M224 0V420M304 0V420M384 0V420M464 0V420M544 0V420M624 0V420M704 0V420M784 0V420M864 0V420M944 0V420M1024 0V420M1104 0V420M1184 0V420M1264 0V420M1344 0V420"/>
+    <path d="M0 84H1440M0 164H1440M0 244H1440M0 324H1440"/>
   </g>
 
-  <!-- Minimal Abstract Folio Composition (Right) -->
-  <rect x="912" y="72" width="196" height="176" rx="12" fill="#1D3027" stroke="#2E4C3E" stroke-width="1.2"/>
-  <rect x="932" y="92" width="156" height="14" rx="4" fill="#263A30"/>
-  <rect x="932" y="92" width="64" height="14" rx="4" fill="#A5B29F" opacity="0.75"/>
-  <line x1="932" y1="128" x2="1064" y2="128" stroke="#A5B29F" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
-  <line x1="932" y1="146" x2="1042" y2="146" stroke="#718774" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-  <line x1="932" y1="164" x2="1054" y2="164" stroke="#718774" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
-  <!-- Small Ochre & Ember Status Pills -->
-  <rect x="932" y="194" width="44" height="8" rx="4" fill="#C8795B"/>
-  <rect x="984" y="194" width="32" height="8" rx="4" fill="#D1A85D" opacity="0.85"/>
-  <rect x="1024" y="194" width="24" height="8" rx="4" fill="#718774" opacity="0.6"/>
+  <circle cx="1242" cy="104" r="174" fill="#8DA997" opacity=".08" filter="url(#shadow)"/>
+  <circle cx="1230" cy="212" r="156" stroke="#A7BBA9" stroke-opacity=".16"/>
+  <circle cx="1230" cy="212" r="116" stroke="#A7BBA9" stroke-opacity=".12"/>
+  <path d="M1087 320C1170 254 1265 249 1372 288" stroke="#D68B68" stroke-opacity=".45" stroke-width="2"/>
 
-  <!-- TASKBOARD Layered Folio Brand Mark (Left) -->
-  <g transform="translate(68, 78)">
-    <rect x="24" y="6" width="54" height="66" rx="8" fill="#29493A"/>
-    <rect x="8" y="16" width="54" height="66" rx="8" fill="#FBF9F3"/>
-    <path d="M43 16H55V36L49 31.5L43 36V16Z" fill="#C8795B"/>
-    <line x1="19" y1="40" x2="36" y2="40" stroke="#243028" stroke-width="4" stroke-linecap="round"/>
-    <line x1="19" y1="52" x2="50" y2="52" stroke="#6D786E" stroke-width="4" stroke-linecap="round"/>
-    <line x1="19" y1="64" x2="38" y2="64" stroke="#A5B29F" stroke-width="4" stroke-linecap="round"/>
+  <!-- Folio mark -->
+  <g transform="translate(88 111)">
+    <rect x="30" y="4" width="100" height="128" rx="14" fill="#476755" opacity=".85"/>
+    <rect x="4" y="20" width="104" height="132" rx="14" fill="#F7F4EA"/>
+    <path d="M78 20H98V57L88 49L78 57V20Z" fill="url(#accent)"/>
+    <path d="M26 67H63M26 86H82M26 105H68" stroke="#52665A" stroke-width="5" stroke-linecap="round"/>
+    <path d="M4 35C26 22 54 23 77 36V151C54 138 26 138 4 151V35Z" stroke="#D8D4C8" stroke-opacity=".65" stroke-width="1.5"/>
   </g>
 
-  <!-- Eyebrow Metadata -->
-  <text x="178" y="102" fill="#A5B29F" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="600" letter-spacing="3.5">MOSS &amp; EMBER WORKSPACE</text>
+  <!-- Brand copy -->
+  <text x="264" y="133" fill="#B3C2B4" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" letter-spacing="4.5">A PERSONAL PRODUCTIVITY &amp; STUDY WORKSPACE</text>
+  <text x="260" y="224" fill="#FCFAF5" font-family="Arial, Helvetica, sans-serif" font-size="82" font-weight="800" letter-spacing="2.5">TASKBOARD</text>
+  <rect x="265" y="252" width="82" height="5" rx="2.5" fill="url(#accent)"/>
+  <text x="264" y="302" fill="#F1EDE3" font-family="Georgia, 'Times New Roman', serif" font-size="29" font-style="italic">Plan clearly. Focus deeply. Make progress visible.</text>
+  <text x="266" y="350" fill="#A9BAAC" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="600" letter-spacing="2.8">TASKS  /  STUDY  /  FOCUS  /  ROUTINES  /  INSIGHTS</text>
 
-  <!-- TASKBOARD Wordmark -->
-  <text x="176" y="156" fill="#FCFAF5" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="50" font-weight="800" letter-spacing="6">TASKBOARD</text>
+  <!-- Abstract product vignette -->
+  <g transform="translate(1000 65)">
+    <rect x="34" y="22" width="322" height="250" rx="18" fill="#0B1511" opacity=".28"/>
+    <rect x="16" y="8" width="322" height="250" rx="18" fill="url(#panel)" stroke="#819A87" stroke-opacity=".34"/>
+    <text x="42" y="48" fill="#B8C8BA" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" letter-spacing="2">TODAY AT A GLANCE</text>
+    <rect x="42" y="67" width="270" height="1" fill="#91A996" opacity=".3"/>
 
-  <!-- Copper Ember Rule -->
-  <rect x="178" y="176" width="52" height="3" rx="1.5" fill="#C8795B"/>
-  <rect x="238" y="176" width="16" height="3" rx="1.5" fill="#D1A85D" opacity="0.8"/>
+    <circle cx="54" cy="99" r="7" stroke="#D99070" stroke-width="2"/>
+    <path d="M50.5 99L53 101.5L58 96.5" stroke="#D99070" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="74" y="92" width="125" height="7" rx="3.5" fill="#E8EEE4" opacity=".82"/>
+    <rect x="74" y="105" width="82" height="4" rx="2" fill="#9EB19F" opacity=".55"/>
 
-  <!-- Product Tagline -->
-  <text x="178" y="214" fill="#E6E1D6" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-style="italic">Make space for the work that matters.</text>
+    <circle cx="54" cy="139" r="7" stroke="#A9C5A9" stroke-width="2"/>
+    <rect x="74" y="132" width="160" height="7" rx="3.5" fill="#E8EEE4" opacity=".72"/>
+    <rect x="74" y="145" width="110" height="4" rx="2" fill="#9EB19F" opacity=".45"/>
 
-  <!-- Supporting Line -->
-  <text x="178" y="246" fill="#A5B29F" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" letter-spacing="0.3">Plan daily work, focus with intention, track study &amp; routines, and read real progress.</text>
+    <circle cx="54" cy="179" r="7" stroke="#A9C5A9" stroke-width="2"/>
+    <rect x="74" y="172" width="138" height="7" rx="3.5" fill="#E8EEE4" opacity=".72"/>
+    <rect x="74" y="185" width="92" height="4" rx="2" fill="#9EB19F" opacity=".45"/>
+
+    <rect x="42" y="216" width="270" height="24" rx="7" fill="#14271F" stroke="#78907D" stroke-opacity=".2"/>
+    <rect x="51" y="224" width="62" height="8" rx="4" fill="#D68B68"/>
+    <rect x="120" y="224" width="48" height="8" rx="4" fill="#D9B36C"/>
+    <rect x="175" y="224" width="36" height="8" rx="4" fill="#8DAA91" opacity=".8"/>
+    <rect x="218" y="224" width="84" height="8" rx="4" fill="#8DAA91" opacity=".35"/>
+  </g>
+
+  <!-- Focus marker -->
+  <g transform="translate(1284 304)">
+    <rect width="92" height="54" rx="12" fill="#F3EFE5"/>
+    <circle cx="27" cy="27" r="14" stroke="#9DAD9C" stroke-width="3"/>
+    <path d="M27 18V27L33 31" stroke="#C8795B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="49" y="20" width="30" height="5" rx="2.5" fill="#34483A"/>
+    <rect x="49" y="29" width="22" height="4" rx="2" fill="#9AA897"/>
+  </g>
 </svg>
