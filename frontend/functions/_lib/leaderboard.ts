@@ -2,6 +2,7 @@ import { HttpError } from './errors';
 import { getAppTimezone, todayKey } from './profiles';
 import { sbRequest } from './supabase';
 import type { Env } from './types';
+import { validateIsoDate } from './validation';
 
 export async function getLeaderboard(env: Env, dateParam: string | null) {
   if (dateParam === 'all') {
@@ -21,7 +22,9 @@ export async function getLeaderboard(env: Env, dateParam: string | null) {
     }
   }
 
-  const targetDate = dateParam || todayKey(getAppTimezone(env));
+  const targetDate = dateParam
+    ? validateIsoDate(dateParam, 'date')
+    : todayKey(getAppTimezone(env));
 
   let histRows: Array<{ user_id: string | number; total_secs?: number | null }>;
   try {

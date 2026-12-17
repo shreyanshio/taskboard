@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { BrandMark } from '@/components/shared/BrandMark';
+import { sanitizeImageUrl } from '@/lib/url';
 import { CommandPalette } from '@/components/navigation/CommandPalette';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
@@ -228,8 +229,8 @@ export function AppShell() {
             )}
           >
             <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-[var(--sidebar-elevated)] font-mono-tech text-xs font-semibold text-[#F5F2E9]">
-              {profile?.avatar_url ? (
-                <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
+              {sanitizeImageUrl(profile?.avatar_url) ? (
+                <img src={sanitizeImageUrl(profile?.avatar_url)!} alt="" className="h-full w-full object-cover" />
               ) : (
                 getInitials(profile?.name)
               )}

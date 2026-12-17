@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageTransition } from '@/components/shared/PageTransition';
+import { sanitizeImageUrl } from '@/lib/url';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { Badge } from '@/components/ui/Badge';
@@ -90,12 +91,17 @@ export function ProfilePage() {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedAvatar = avatarUrl.trim();
+    if (trimmedAvatar && !sanitizeImageUrl(trimmedAvatar)) {
+      toast.error('Avatar URL must start with https:// or http://');
+      return;
+    }
     setSavingProfile(true);
     try {
       const updated = await profileService.updateMe({
         name: name.trim() || profile?.name,
         status_message: statusMessage.trim(),
-        avatar_url: avatarUrl.trim() || undefined,
+        avatar_url: trimmedAvatar || undefined,
       });
       setProfile(updated);
       toast.success('Profile updated');
@@ -149,8 +155,8 @@ export function ProfilePage() {
             <Card className="p-6">
               <div className="flex items-center gap-4">
                 <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[13px] bg-[var(--forest-deep)] font-editorial text-xl text-[#FCFAF5]">
-                  {profile?.avatar_url ? (
-                    <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
+                  {sanitizeImageUrl(profile?.avatar_url) ? (
+                    <img src={sanitizeImageUrl(profile?.avatar_url)!} alt="" className="h-full w-full object-cover" />
                   ) : (
                     getInitials(profile?.name)
                   )}

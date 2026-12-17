@@ -1,6 +1,9 @@
 import { HttpError } from './errors';
 import { sbRequest } from './supabase';
 import type { Env, StudySubject, StudyTimer, UserProfile, VerifiedAuthUser } from './types';
+import { sanitizeSafeUrl, USER_PROFILE_COLUMNS } from './validation';
+
+const USER_SELECT = USER_PROFILE_COLUMNS.join(',');
 
 export function getAppTimezone(env: Env): string {
   return (env.APP_TIMEZONE || 'Asia/Kolkata').trim() || 'Asia/Kolkata';
@@ -16,14 +19,24 @@ export function todayKey(timeZone = 'Asia/Kolkata'): string {
 }
 
 /**
- * Strips legacy Telegram fields from normal profile responses while preserving
- * them untouched in PostgreSQL.
+ * Returns only allowlisted profile fields (strips legacy Telegram or internal
+ * columns while preserving them untouched in PostgreSQL).
  */
 export function sanitizeProfileResponse(row: Record<string, unknown>): UserProfile {
-  const { telegram_username: _tu, telegram_chat_id: _tc, ...rest } = row;
-  void _tu;
-  void _tc;
-  return rest as unknown as UserProfile;
+  const safe: Record<string, unknown> = {};
+  for (const key of USER_PROFILE_COLUMNS) {
+    if (key in row) {
+      safe[key] = row[key];
+    }
+  }
+  if (typeof safe.avatar_url === 'string') {
+    try {
+      safe.avatar_url = sanitizeSafeUrl(safe.avatar_url, 'avatar_url');
+    } catch {
+      safe.avatar_url = null;
+    }
+  }
+  return safe as unknown as UserProfile;
 }
 
 export async function getOrCreateProfile(
@@ -33,7 +46,7 @@ export async function getOrCreateProfile(
   const existing = await sbRequest<Array<Record<string, unknown>>>(env, 'GET', 'users', {
     params: [
       ['auth_id', `eq.${authUser.id}`],
-      ['select', '*'],
+      ['select', USER_SELECT],
       ['limit', '1'],
     ],
   });
@@ -44,7 +57,12 @@ export async function getOrCreateProfile(
   const meta = authUser.user_metadata ?? {};
   const email = (authUser.email || '').trim();
   const name = (meta.full_name || meta.name || email.split('@')[0] || 'User').trim().slice(0, 80);
-  const avatarUrl = (meta.avatar_url || meta.picture || '').trim() || undefined;
+  let avatarUrl: string | undefined;
+  try {
+    avatarUrl = sanitizeSafeUrl(meta.avatar_url || meta.picture || '', 'avatar_url') ?? undefined;
+  } catch {
+    avatarUrl = undefined;
+  }
 
   const payload: Record<string, unknown> = {
     name: name || 'User',
@@ -73,7 +91,7 @@ export async function getOrCreateProfile(
   const retried = await sbRequest<Array<Record<string, unknown>>>(env, 'GET', 'users', {
     params: [
       ['auth_id', `eq.${authUser.id}`],
-      ['select', '*'],
+      ['select', USER_SELECT],
       ['limit', '1'],
     ],
   });

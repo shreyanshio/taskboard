@@ -11,6 +11,7 @@ import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useLeaderboardQuery } from '@/hooks/useTaskBoardData';
 import { todayDateKey, yesterdayDateKey } from '@/lib/date';
+import { sanitizeImageUrl } from '@/lib/url';
 import { cn, formatDuration, getInitials } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -120,8 +121,8 @@ export function LeaderboardPage() {
                   </span>
 
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[9px] border border-[var(--border)] bg-[var(--forest-deep)] font-mono-tech text-xs font-semibold text-[#F5F2E9]">
-                    {entry.avatar_url ? (
-                      <img src={entry.avatar_url} alt="" className="h-full w-full object-cover" />
+                    {sanitizeImageUrl(entry.avatar_url) ? (
+                      <img src={sanitizeImageUrl(entry.avatar_url)!} alt="" className="h-full w-full object-cover" />
                     ) : (
                       getInitials(entry.name)
                     )}

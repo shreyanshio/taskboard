@@ -2,7 +2,7 @@ import { requireAuthenticatedContext } from '../_lib/auth';
 import { HttpError, toErrorResponse } from '../_lib/errors';
 import { getLeaderboard } from '../_lib/leaderboard';
 import { sanitizeProfileResponse, syncStudySession } from '../_lib/profiles';
-import { jsonResponse } from '../_lib/responses';
+import { jsonResponse, noContentResponse } from '../_lib/responses';
 import { computeRoutineAnalytics } from '../_lib/routines';
 import { checkDatabaseReadiness, sbRequest } from '../_lib/supabase';
 import type { Env } from '../_lib/types';
@@ -15,15 +15,59 @@ import {
   restrictedParams,
   validatePayloadFields,
   validateProfilePatch,
+  validateResourceId,
   validateTaskCreate,
   validateTaskPatch,
 } from '../_lib/validation';
 
+const MAX_JSON_BODY_BYTES = 64 * 1024;
+
 async function parseJsonBody(request: Request): Promise<unknown> {
+  const contentLengthHeader = request.headers.get('content-length');
+  if (contentLengthHeader) {
+    const len = Number(contentLengthHeader);
+    if (Number.isFinite(len) && len > MAX_JSON_BODY_BYTES) {
+      throw new HttpError(413, 'Request payload exceeds maximum allowed size');
+    }
+  }
+  const text = await request.text();
+  if (text.length > MAX_JSON_BODY_BYTES) {
+    throw new HttpError(413, 'Request payload exceeds maximum allowed size');
+  }
   try {
-    return await request.json();
+    return JSON.parse(text);
   } catch {
     throw new HttpError(400, 'Invalid JSON request body');
+  }
+}
+
+async function assertRoutineOwnership(
+  env: Env,
+  profileId: string | number,
+  payload: unknown,
+): Promise<void> {
+  const items = Array.isArray(payload) ? payload : [payload];
+  const routineIds = new Set<string>();
+  for (const item of items) {
+    const rawId = (item as Record<string, unknown>).routine_id;
+    if (rawId === undefined || rawId === null || rawId === '') {
+      throw new HttpError(422, 'routine_id is required');
+    }
+    routineIds.add(validateResourceId(String(rawId), 'routine_id'));
+  }
+
+  const ownedRows = await sbRequest<Array<{ id: string | number }>>(env, 'GET', 'routines', {
+    params: [
+      ['user_id', `eq.${profileId}`],
+      ['id', `in.(${[...routineIds].join(',')})`],
+      ['select', 'id'],
+    ],
+  });
+  const ownedSet = new Set(ownedRows.map((r) => String(r.id)));
+  for (const id of routineIds) {
+    if (!ownedSet.has(id)) {
+      throw new HttpError(403, 'You do not have permission to access this routine');
+    }
   }
 }
 
@@ -34,7 +78,7 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
     const pathname = url.pathname.replace(/\/+$/, '') || '/';
 
     if (method === 'OPTIONS') {
-      return new Response(null, { status: 204 });
+      return noContentResponse();
     }
 
     // 1. Public liveness & readiness
@@ -137,10 +181,11 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
 
     // Single task item (/api/tasks/:taskId)
     if (pathname.startsWith('/api/tasks/')) {
-      const taskId = decodeURIComponent(pathname.slice('/api/tasks/'.length));
-      if (!taskId || taskId.includes('/')) {
+      const rawTaskId = decodeURIComponent(pathname.slice('/api/tasks/'.length));
+      if (!rawTaskId || rawTaskId.includes('/')) {
         throw new HttpError(404, 'Task route not found');
       }
+      const taskId = validateResourceId(rawTaskId, 'task ID');
       if (method === 'PATCH') {
         const raw = await parseJsonBody(request);
         const patch = validateTaskPatch(raw);
@@ -214,6 +259,9 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
 
       if (method === 'GET') {
         const rows = await sbRequest<unknown>(env, 'GET', table, { params });
+        if (table === 'users' && Array.isArray(rows)) {
+          return jsonResponse(rows.map((r) => sanitizeProfileResponse(r as Record<string, unknown>)));
+        }
         return jsonResponse(rows);
       }
 
@@ -244,6 +292,9 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
             ? cleaned.map((item) => ({ ...(item as Record<string, unknown>), user_id: String(profile.id) }))
             : { ...(cleaned as Record<string, unknown>), user_id: String(profile.id) };
         }
+        if (table === 'routine_logs') {
+          await assertRoutineOwnership(env, profile.id, cleaned);
+        }
 
         const allowUpsert =
           (table === 'study_history' || table === 'routine_logs') &&
@@ -262,6 +313,18 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
 
       if (method === 'PATCH') {
         const raw = await parseJsonBody(request);
+        if (table === 'users') {
+          const patch = validateProfilePatch(raw);
+          if (Object.keys(patch).length === 0) {
+            return jsonResponse([profile]);
+          }
+          const updated = await sbRequest<Array<Record<string, unknown>>>(env, 'PATCH', 'users', {
+            params,
+            headers: { prefer: 'return=representation' },
+            body: patch,
+          });
+          return jsonResponse(updated.map((r) => sanitizeProfileResponse(r)));
+        }
         const allowedPatch = REST_PATCH_FIELDS[table];
         if (!allowedPatch) {
           throw new HttpError(405, `PATCH is not supported for ${table}`);
