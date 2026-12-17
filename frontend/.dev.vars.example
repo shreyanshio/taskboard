@@ -1,6 +1,0 @@
-# Local Cloudflare Pages Functions secrets & bindings (copy to .dev.vars)
-# Never commit .dev.vars to Git.
-SUPABASE_URL=https://your-project-ref.supabase.co
-SUPABASE_ANON_KEY=your-supabase-anon-key
-SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
-APP_TIMEZONE=Asia/Kolkata
