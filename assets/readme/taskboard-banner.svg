@@ -42,7 +42,7 @@
     <text x="140" y="478">Make progress visible.</text>
   </g>
 
-  <g filter="url(#cardShadow)">
+  <g transform="translate(-227.7 -54) scale(1.18)" filter="url(#cardShadow)">
     <rect x="878" y="94" width="800" height="440" rx="30" fill="#10231B" opacity=".54"/>
     <rect x="865" y="80" width="800" height="440" rx="28" fill="url(#paper)" stroke="#E1E3D9" stroke-width="1.5"/>
     <g clip-path="url(#panelClip)">
