@@ -13,6 +13,7 @@ interface SegmentedTabsProps<T extends string> {
   onChange: (next: T) => void;
   layoutId: string;
   size?: 'sm' | 'md';
+  scrollable?: boolean;
   ariaLabel?: string;
   className?: string;
 }
@@ -23,6 +24,7 @@ export function SegmentedTabs<T extends string>({
   onChange,
   layoutId,
   size = 'md',
+  scrollable = false,
   ariaLabel,
   className,
 }: SegmentedTabsProps<T>) {
@@ -31,7 +33,8 @@ export function SegmentedTabs<T extends string>({
       role="group"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex flex-wrap items-center gap-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] p-1 shadow-[var(--shadow-xs)]',
+        'inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] p-1 shadow-[var(--shadow-xs)]',
+        scrollable ? 'flex-nowrap overflow-x-auto no-scrollbar' : 'flex-wrap',
         className,
       )}
     >
@@ -44,8 +47,8 @@ export function SegmentedTabs<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(opt.id)}
             className={cn(
-              'relative rounded-[7px] font-medium transition-colors duration-150 select-none',
-              size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-xs',
+              'relative shrink-0 whitespace-nowrap rounded-[7px] font-medium transition-colors duration-150 select-none',
+              size === 'sm' ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-1.5 text-xs',
               active
                 ? 'text-[var(--active-pill-fg)]'
                 : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]',

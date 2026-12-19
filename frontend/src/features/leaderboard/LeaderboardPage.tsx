@@ -42,6 +42,7 @@ export function LeaderboardPage() {
               Study <em className="italic">Leaderboard.</em>
             </>
           }
+          subtitle="Shared accountability grounded strictly in recorded study durations."
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <SegmentedTabs
@@ -72,7 +73,7 @@ export function LeaderboardPage() {
         {isLoading ? (
           <div className="space-y-2.5">
             {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-14" />
+              <Skeleton key={i} className="h-16" />
             ))}
           </div>
         ) : isError ? (
@@ -92,24 +93,25 @@ export function LeaderboardPage() {
             }
           />
         ) : (
-          <Card className="overflow-hidden p-0 divide-y divide-[var(--border-subtle)]">
+          <Card className="divide-y divide-[var(--border-subtle)] overflow-hidden p-0">
             {ranked.map((entry, idx) => {
               const isMe = entry.id === profile?.id;
               const secs = isAll
                 ? (entry.total_study_seconds ?? 0)
                 : (entry.today_study_seconds ?? 0);
               const rankStr = String(idx + 1).padStart(2, '0');
+              const safeAvatar = sanitizeImageUrl(entry.avatar_url);
               return (
                 <div
                   key={entry.id}
                   className={cn(
-                    'flex items-center gap-4 px-5 py-3.5 transition-colors',
-                    isMe ? 'bg-[var(--sage-soft)]/55' : 'hover:bg-[var(--elevated-hover)]/60',
+                    'flex items-center gap-4 px-5 py-4 transition-colors',
+                    isMe ? 'bg-[var(--sage-soft)]/55' : 'hover:bg-[var(--elevated-hover)]/65',
                   )}
                 >
                   <span
                     className={cn(
-                      'w-8 font-mono-tech text-sm font-semibold',
+                      'w-8 shrink-0 font-mono-tech text-sm font-semibold',
                       idx === 0
                         ? 'text-[var(--ember)]'
                         : idx < 3
@@ -120,20 +122,23 @@ export function LeaderboardPage() {
                     #{rankStr}
                   </span>
 
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[9px] border border-[var(--border)] bg-[var(--forest-deep)] font-mono-tech text-xs font-semibold text-[#F5F2E9]">
-                    {sanitizeImageUrl(entry.avatar_url) ? (
-                      <img src={sanitizeImageUrl(entry.avatar_url)!} alt="" className="h-full w-full object-cover" />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--forest-deep)] font-mono-tech text-xs font-semibold text-[#F6F2EA]">
+                    {safeAvatar ? (
+                      <img src={safeAvatar} alt="" className="h-full w-full object-cover" />
                     ) : (
                       getInitials(entry.name)
                     )}
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="truncate text-sm font-medium text-[var(--ink)]">
                         {entry.name}
                       </span>
                       {isMe && <Badge variant="ember">You</Badge>}
+                      {entry.current_level && entry.current_level > 1 && (
+                        <Badge variant="ochre">Lv.{entry.current_level}</Badge>
+                      )}
                     </div>
                   </div>
 
@@ -142,7 +147,7 @@ export function LeaderboardPage() {
                       {formatDuration(secs)}
                     </div>
                     <div className="font-mono-tech text-[10px] text-[var(--ink-muted)] uppercase">
-                      {isAll ? 'Total' : 'Today'}
+                      {isAll ? 'All time' : 'Session'}
                     </div>
                   </div>
                 </div>

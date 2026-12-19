@@ -2,8 +2,11 @@ import * as React from 'react';
 import { addDays, format, parseISO } from 'date-fns';
 import { AnimatePresence } from 'motion/react';
 import {
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Layers,
   ListTodo,
   Save,
 } from 'lucide-react';
@@ -11,7 +14,9 @@ import { PageTransition } from '@/components/shared/PageTransition';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { StatCard } from '@/components/shared/StatCard';
 import { StudyTimerWidget, LiveStudyTotalText } from '@/components/study/StudyTimerWidget';
+import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
@@ -133,7 +138,10 @@ export function DashboardPage() {
     () => tasks.filter((t) => (t.date || today) === today),
     [tasks, today],
   );
-  const completedToday = todayTasks.filter((t) => t.done).length;
+  const completedToday = React.useMemo(
+    () => todayTasks.filter((t) => t.done).length,
+    [todayTasks],
+  );
   const pendingToday = todayTasks.length - completedToday;
   const completionPct =
     todayTasks.length > 0 ? Math.round((completedToday / todayTasks.length) * 100) : 0;
@@ -163,11 +171,38 @@ export function DashboardPage() {
     });
   }, [tasks, searchQuery, viewDateKey, today, filter]);
 
+  const handleToggleDone = React.useCallback(
+    (t: Task) =>
+      updateTask.mutate({
+        id: t.id,
+        payload: {
+          done: !t.done,
+          done_at: !t.done ? new Date().toISOString() : null,
+        },
+      }),
+    [updateTask],
+  );
+
+  const handleTogglePin = React.useCallback(
+    (t: Task) => updateTask.mutate({ id: t.id, payload: { pinned: !t.pinned } }),
+    [updateTask],
+  );
+
+  const handleToggleSubtask = React.useCallback(
+    (t: Task, idx: number) => {
+      const nextSubs = (t.subtasks || []).map((s, i) =>
+        i === idx ? { ...s, done: !s.done } : s,
+      );
+      updateTask.mutate({ id: t.id, payload: { subtasks: nextSubs } });
+    },
+    [updateTask],
+  );
+
   const firstName = (profile?.name || 'there').split(' ')[0];
 
   return (
     <PageTransition>
-      <div className="space-y-7">
+      <div className="space-y-6">
         <PageHeader
           eyebrow={format(new Date(), 'EEEE · MMMM d, yyyy')}
           title={
@@ -175,61 +210,68 @@ export function DashboardPage() {
               {getGreeting()}, <em className="italic">{firstName}.</em>
             </>
           }
-          subtitle="A little clarity goes a long way."
+          subtitle="Plan with clarity, protect deep focus, and track honest daily progress."
           actions={<LiveFocusPill todayTasks={todayTasks} streak={streak} />}
         />
 
-        {/* Minimal Ledger Summary Strip — Shown once user has tasks or study time */}
+        {/* Overview Summary Cards — Shown once real tasks or study time exist */}
         {(todayTasks.length > 0 || hasAnyStudy) && (
-          <Card className="overflow-hidden p-0">
-            <div className="grid grid-cols-2 divide-y divide-[var(--border-subtle)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-              <div className="px-5 py-4">
-                <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                  Total Today
-                </div>
-                <div className="mt-1 font-editorial text-2xl font-normal tabular-nums text-[var(--ink)]">
-                  {todayTasks.length}
-                </div>
-              </div>
-              <div className="px-5 py-4">
-                <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                  Completed
-                </div>
-                <div className="mt-1 font-editorial text-2xl font-normal tabular-nums text-[var(--moss)]">
-                  {completedToday}
-                </div>
-              </div>
-              <div className="px-5 py-4">
-                <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                  Remaining
-                </div>
-                <div className="mt-1 font-editorial text-2xl font-normal tabular-nums text-[var(--ink)]">
-                  {pendingToday}
-                </div>
-              </div>
-              <div className="px-5 py-4">
-                <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                  Study Logged
-                </div>
-                <div className="mt-1 font-mono-tech text-xl font-medium tabular-nums text-[var(--ember)]">
-                  <LiveStudyTotalText />
-                </div>
-              </div>
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              <StatCard
+                label="Today's Tasks"
+                value={todayTasks.length}
+                sublabel={
+                  pendingToday === 0 && todayTasks.length > 0
+                    ? 'Everything scheduled is done'
+                    : `${pendingToday} remaining today`
+                }
+                icon={<Layers className="h-4 w-4" />}
+              />
+              <StatCard
+                label="Completed"
+                value={completedToday}
+                tone="moss"
+                sublabel={
+                  todayTasks.length > 0
+                    ? `${completionPct}% completion rate`
+                    : 'No tasks scheduled today'
+                }
+                icon={<CheckCircle2 className="h-4 w-4" />}
+              />
+              <StatCard
+                label="Remaining"
+                value={pendingToday}
+                sublabel={
+                  todayTasks.filter((t) => !t.done && t.priority === 'high').length > 0
+                    ? `${todayTasks.filter((t) => !t.done && t.priority === 'high').length} high priority`
+                    : 'Clear priority queue'
+                }
+                icon={<ListTodo className="h-4 w-4" />}
+              />
+              <StatCard
+                label="Study Logged"
+                value={<LiveStudyTotalText className="font-mono-tech text-[22px] sm:text-[24px]" />}
+                tone="ember"
+                sublabel="Live synced session total"
+                icon={<Clock className="h-4 w-4" />}
+              />
             </div>
-            <ProgressIndicator
-              value={completionPct}
-              tone="moss"
-              height="thin"
-              label="Today task completion"
-              className="rounded-none"
-            />
-          </Card>
+            {todayTasks.length > 0 && (
+              <ProgressIndicator
+                value={completionPct}
+                tone="moss"
+                height="thin"
+                label="Today task completion"
+              />
+            )}
+          </div>
         )}
 
         {/* Main 2-Column Editorial Workspace */}
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.55fr_1fr]">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.58fr_1fr]">
           {/* Primary Column: Composer + Ledger Task List */}
-          <div className="space-y-5">
+          <div className="space-y-5 min-w-0">
             <TaskComposer
               defaultDate={viewDateKey}
               onCreate={(payload) => createTask.mutateAsync(payload)}
@@ -265,24 +307,25 @@ export function DashboardPage() {
                 </IconButton>
                 {viewDateKey !== today && (
                   <Button type="button" variant="ghost" size="sm" onClick={() => setViewDateKey(today)}>
-                    Today
+                    Jump to today
                   </Button>
                 )}
               </div>
             </div>
 
-            {/* Animated Filter Bar */}
+            {/* Animated Scrollable Filter Bar (Clean single-row on mobile) */}
             <SegmentedTabs
               options={FILTERS}
               value={filter}
               onChange={setFilter}
               layoutId="dashboard-filter-pill"
               size="sm"
+              scrollable
               ariaLabel="Filter tasks"
               className="w-full"
             />
 
-            {/* Task Ledger States: Loading -> Error -> Empty -> List */}
+            {/* Task Ledger States */}
             {tasksLoading ? (
               <div className="space-y-2.5">
                 {[1, 2, 3].map((i) => (
@@ -321,32 +364,17 @@ export function DashboardPage() {
                 }
               />
             ) : (
-              <Card className="overflow-hidden p-0 divide-y divide-[var(--border-subtle)]">
+              <Card className="divide-y divide-[var(--border-subtle)] overflow-hidden p-0">
                 <AnimatePresence initial={false}>
                   {visibleTasks.map((task) => (
                     <TaskCard
                       key={task.id}
                       task={task}
-                      onToggleDone={(t) =>
-                        updateTask.mutate({
-                          id: t.id,
-                          payload: {
-                            done: !t.done,
-                            done_at: !t.done ? new Date().toISOString() : null,
-                          },
-                        })
-                      }
-                      onTogglePin={(t) =>
-                        updateTask.mutate({ id: t.id, payload: { pinned: !t.pinned } })
-                      }
-                      onToggleSubtask={(t, idx) => {
-                        const nextSubs = (t.subtasks || []).map((s, i) =>
-                          i === idx ? { ...s, done: !s.done } : s,
-                        );
-                        updateTask.mutate({ id: t.id, payload: { subtasks: nextSubs } });
-                      }}
-                      onEdit={(t) => setEditingTask(t)}
-                      onDelete={(t) => setDeletingTask(t)}
+                      onToggleDone={handleToggleDone}
+                      onTogglePin={handleTogglePin}
+                      onToggleSubtask={handleToggleSubtask}
+                      onEdit={setEditingTask}
+                      onDelete={setDeletingTask}
                     />
                   ))}
                 </AnimatePresence>
@@ -355,27 +383,43 @@ export function DashboardPage() {
           </div>
 
           {/* Secondary Column: Isolated Study Studio Widget + Quick Note */}
-          <aside className="space-y-5">
+          <aside className="space-y-5 min-w-0">
             <StudyTimerWidget />
 
             <Card>
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="font-editorial text-lg font-normal text-[var(--ink)]">Quick Note</h3>
-                  <p className="font-mono-tech text-[10px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
-                    {noteError
-                      ? 'Could not load note'
-                      : saveQuickNote.isPending
-                        ? 'Saving…'
-                        : noteDirty
-                          ? 'Unsaved edits'
-                          : 'Cloud scratchpad'}
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-editorial text-lg font-normal text-[var(--ink)]">Quick Note</h3>
+                    <Badge
+                      variant={
+                        noteError
+                          ? 'danger'
+                          : saveQuickNote.isPending
+                            ? 'ochre'
+                            : noteDirty
+                              ? 'ember'
+                              : 'moss'
+                      }
+                    >
+                      {noteError
+                        ? 'Error'
+                        : saveQuickNote.isPending
+                          ? 'Saving'
+                          : noteDirty
+                            ? 'Unsaved'
+                            : 'Saved'}
+                    </Badge>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                    Cloud-synced plain-text scratchpad
                   </p>
                 </div>
                 <Button
                   type="button"
                   size="sm"
                   variant="secondary"
+                  disabled={!noteDirty && !noteError}
                   loading={saveQuickNote.isPending}
                   onClick={() =>
                     saveQuickNote.mutate({ content: noteText, existingId: quickNote?.id })
@@ -389,7 +433,7 @@ export function DashboardPage() {
                 onChange={(e) => setNoteText(e.target.value)}
                 aria-label="Quick note scratchpad"
                 placeholder="Notes, formulas, or reading reminders…"
-                className="min-h-[148px]"
+                className="min-h-[156px]"
               />
             </Card>
           </aside>
@@ -418,7 +462,7 @@ export function DashboardPage() {
         open={Boolean(deletingTask)}
         onClose={() => setDeletingTask(null)}
         title="Delete task"
-        description="This entry will be removed from your board."
+        description="This entry will be removed from your board. You can undo from the confirmation toast."
       >
         <p className="text-sm text-[var(--ink-secondary)]">
           Remove <strong className="text-[var(--ink)]">{deletingTask?.title}</strong>?

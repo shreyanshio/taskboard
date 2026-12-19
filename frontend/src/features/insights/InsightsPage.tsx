@@ -1,25 +1,34 @@
 import * as React from 'react';
-import { format, subDays } from 'date-fns';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Clock, Lightbulb } from 'lucide-react';
+import { CalendarDays, Clock, Lightbulb, TrendingUp } from 'lucide-react';
 import { PageTransition } from '@/components/shared/PageTransition';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { StatCard } from '@/components/shared/StatCard';
 import { EDITORIAL_TOOLTIP_STYLE } from '@/components/shared/ChartTooltip';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { ProgressIndicator } from '@/components/ui/ProgressIndicator';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useStudyHistoryQuery, useTasksQuery } from '@/hooks/useTaskBoardData';
-import { todayDateKey, toDateKey } from '@/lib/date';
+import {
+  aggregateSubjects,
+  buildDailyStudyMap,
+  buildStudySeries,
+  computePercentDelta,
+  findBestStudyDay,
+  sumStudyWindow,
+} from '@/lib/analytics';
+import { formatReadableDate, todayDateKey } from '@/lib/date';
 import { formatDuration } from '@/lib/utils';
 import { useStudyStore } from '@/stores/study.store';
 
 interface InsightObservation {
   id: string;
   kind: 'measured' | 'observed';
-  text: string;
+  title: string;
+  detail: string;
 }
 
 export function InsightsPage() {
@@ -35,41 +44,38 @@ export function InsightsPage() {
     isError: historyError,
     refetch: refetchHistory,
   } = useStudyHistoryQuery();
+
+  // Static selectors keep 1s timer ticks out of InsightsPage
   const subjects = useStudyStore((s) => s.subjects);
-  const getTodayTotalSeconds = useStudyStore((s) => s.getTodayTotalSeconds);
-  const getLiveSubjectSeconds = useStudyStore((s) => s.getLiveSubjectSeconds);
+  const activeTimer = useStudyStore((s) => s.activeTimer);
+  const baseSecsOnStart = useStudyStore((s) => s.baseSecsOnStart);
 
   const today = todayDateKey();
-  const todaySecs = getTodayTotalSeconds();
 
-  const historyMap = React.useMemo(() => {
-    const map = new Map<string, number>();
-    for (const row of history) {
-      const secs =
-        row.total_secs ??
-        Object.values(row.subjects || {}).reduce((a, s) => a + (s.secs || 0), 0);
-      map.set(row.date, secs);
-    }
-    map.set(today, todaySecs);
-    return map;
-  }, [history, today, todaySecs]);
+  const liveSubjects = React.useMemo(() => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    return subjects.map((s) => ({
+      ...s,
+      liveSecs:
+        activeTimer && String(activeTimer.subject_id) === String(s.id)
+          ? baseSecsOnStart + Math.max(0, nowSec - activeTimer.started_at)
+          : s.secs,
+    }));
+  }, [subjects, activeTimer, baseSecsOnStart]);
 
-  const weekSecs = React.useMemo(() => {
-    let sum = 0;
-    for (let i = 0; i < 7; i++) {
-      sum += historyMap.get(toDateKey(subDays(new Date(), i))) ?? 0;
-    }
-    return sum;
-  }, [historyMap]);
+  const todaySecs = React.useMemo(
+    () => liveSubjects.reduce((acc, s) => acc + s.liveSecs, 0),
+    [liveSubjects],
+  );
 
-  const prevWeekSecs = React.useMemo(() => {
-    let sum = 0;
-    for (let i = 7; i < 14; i++) {
-      sum += historyMap.get(toDateKey(subDays(new Date(), i))) ?? 0;
-    }
-    return sum;
-  }, [historyMap]);
+  const historyMap = React.useMemo(
+    () => buildDailyStudyMap(history, todaySecs, today),
+    [history, todaySecs, today],
+  );
 
+  const weekSecs = React.useMemo(() => sumStudyWindow(historyMap, 0, 7), [historyMap]);
+  const prevWeekSecs = React.useMemo(() => sumStudyWindow(historyMap, 7, 7), [historyMap]);
+  const weekDeltaPct = computePercentDelta(weekSecs, prevWeekSecs);
   const monthPrefix = today.slice(0, 7);
   const monthSecs = React.useMemo(() => {
     let sum = 0;
@@ -79,64 +85,58 @@ export function InsightsPage() {
     return sum;
   }, [historyMap, monthPrefix]);
 
-  const weekChart = React.useMemo(() => {
-    return Array.from({ length: 7 }).map((_, idx) => {
-      const d = subDays(new Date(), 6 - idx);
-      const dk = toDateKey(d);
-      return {
-        label: format(d, 'EEE'),
-        minutes: Math.round((historyMap.get(dk) ?? 0) / 60),
-      };
-    });
-  }, [historyMap]);
+  const weekChart = React.useMemo(() => buildStudySeries(historyMap, 7), [historyMap]);
+  const bestDay = React.useMemo(() => findBestStudyDay(historyMap), [historyMap]);
+  const allSubjects = React.useMemo(
+    () => aggregateSubjects(history, liveSubjects, 'all', today),
+    [history, liveSubjects, today],
+  );
+  const todaySubjects = React.useMemo(
+    () =>
+      liveSubjects
+        .filter((s) => s.liveSecs > 0)
+        .sort((a, b) => b.liveSecs - a.liveSecs),
+    [liveSubjects],
+  );
 
   const observations = React.useMemo<InsightObservation[]>(() => {
     const list: InsightObservation[] = [];
 
-    const subjTotals = new Map<string, number>();
-    for (const row of history) {
-      for (const s of Object.values(row.subjects || {})) {
-        subjTotals.set(s.name, (subjTotals.get(s.name) ?? 0) + (s.secs || 0));
-      }
-    }
-    for (const s of subjects) {
-      const live = getLiveSubjectSeconds(s);
-      if (live > 0 && !history.some((h) => h.date === today)) {
-        subjTotals.set(s.name, (subjTotals.get(s.name) ?? 0) + live);
-      }
-    }
-    const topSubj = [...subjTotals.entries()].sort((a, b) => b[1] - a[1])[0];
-    if (topSubj) {
+    const topSubj = allSubjects[0];
+    if (topSubj && topSubj.allTimeSecs > 0) {
       list.push({
         id: 'top-subj',
         kind: 'measured',
-        text: `Most-studied subject in recorded history: ${topSubj[0]} (${formatDuration(topSubj[1])}).`,
+        title: 'Most studied subject',
+        detail: `${topSubj.name} leads recorded history with ${formatDuration(topSubj.allTimeSecs)} (${topSubj.sharePct}% of total study time).`,
       });
     }
 
-    if (prevWeekSecs > 0 || weekSecs > 0) {
-      if (prevWeekSecs === 0 && weekSecs > 0) {
-        list.push({
-          id: 'week-delta',
-          kind: 'observed',
-          text: `You logged ${formatDuration(weekSecs)} in the last 7 days after 0m in the prior 7-day window.`,
-        });
-      } else if (prevWeekSecs > 0) {
-        const pct = Math.round(((weekSecs - prevWeekSecs) / prevWeekSecs) * 100);
-        list.push({
-          id: 'week-delta',
-          kind: 'observed',
-          text: `7-day study volume is ${pct >= 0 ? `+${pct}%` : `${pct}%`} compared to the previous 7 days.`,
-        });
-      }
+    if (bestDay) {
+      list.push({
+        id: 'best-day',
+        kind: 'measured',
+        title: 'Best recorded study day',
+        detail: `${formatDuration(bestDay.seconds)} logged on ${formatReadableDate(bestDay.date)}.`,
+      });
     }
 
-    const activeDays = weekChart.filter((d) => d.minutes > 0).length;
+    if (weekDeltaPct !== null) {
+      list.push({
+        id: 'week-delta',
+        kind: 'observed',
+        title: 'Weekly study momentum',
+        detail: `7-day study volume is ${weekDeltaPct >= 0 ? `+${weekDeltaPct}%` : `${weekDeltaPct}%`} compared to the prior 7-day window.`,
+      });
+    }
+
+    const activeDays = weekChart.filter((d) => d.seconds > 0).length;
     if (weekSecs > 0) {
       list.push({
         id: 'active-days',
         kind: 'measured',
-        text: `Active study days in the last 7 days: ${activeDays}/7.`,
+        title: 'Weekly consistency',
+        detail: `Active study recorded on ${activeDays} of the last 7 days.`,
       });
     }
 
@@ -145,17 +145,13 @@ export function InsightsPage() {
       list.push({
         id: 'task-rate',
         kind: 'measured',
-        text: `Overall task completion rate: ${Math.round((done / tasks.length) * 100)}% (${done} of ${tasks.length} tasks).`,
+        title: 'Task completion rate',
+        detail: `${Math.round((done / tasks.length) * 100)}% completed (${done} of ${tasks.length} recorded tasks).`,
       });
     }
 
     return list;
-  }, [history, subjects, getLiveSubjectSeconds, today, prevWeekSecs, weekSecs, weekChart, tasks]);
-
-  const activeSubjectsToday = subjects
-    .map((s) => ({ ...s, live: getLiveSubjectSeconds(s) }))
-    .filter((s) => s.live > 0)
-    .sort((a, b) => b.live - a.live);
+  }, [allSubjects, bestDay, weekDeltaPct, weekChart, weekSecs, tasks]);
 
   const isLoading = tasksLoading || historyLoading;
   const isError = tasksError || historyError;
@@ -170,7 +166,7 @@ export function InsightsPage() {
               Study <em className="italic">Insights.</em>
             </>
           }
-          subtitle="Observations derived strictly from your measured study logs and tasks."
+          subtitle="Clear interpretations grounded strictly in your saved study logs and task records."
         />
 
         {isLoading ? (
@@ -189,39 +185,35 @@ export function InsightsPage() {
           />
         ) : (
           <>
-            <Card className="overflow-hidden p-0">
-              <div className="grid grid-cols-1 divide-y divide-[var(--border-subtle)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                <div className="p-5">
-                  <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                    Today&apos;s Study
-                  </div>
-                  <div className="mt-1.5 font-mono-tech text-2xl font-medium text-[var(--moss)]">
-                    {formatDuration(todaySecs)}
-                  </div>
-                </div>
-                <div className="p-5">
-                  <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                    Last 7 Days
-                  </div>
-                  <div className="mt-1.5 font-mono-tech text-2xl font-medium text-[var(--ink)]">
-                    {formatDuration(weekSecs)}
-                  </div>
-                </div>
-                <div className="p-5">
-                  <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-                    This Month
-                  </div>
-                  <div className="mt-1.5 font-mono-tech text-2xl font-medium text-[var(--ember)]">
-                    {formatDuration(monthSecs)}
-                  </div>
-                </div>
-              </div>
-            </Card>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+              <StatCard
+                label="Today's Study"
+                value={formatDuration(todaySecs)}
+                tone="moss"
+                icon={<Clock className="h-4 w-4" />}
+              />
+              <StatCard
+                label="Last 7 Days"
+                value={formatDuration(weekSecs)}
+                sublabel={
+                  weekDeltaPct !== null
+                    ? `${weekDeltaPct >= 0 ? '+' : ''}${weekDeltaPct}% vs. prior 7d`
+                    : 'Not enough prior-week data'
+                }
+                icon={<TrendingUp className="h-4 w-4" />}
+              />
+              <StatCard
+                label="This Month"
+                value={formatDuration(monthSecs)}
+                tone="ember"
+                icon={<CalendarDays className="h-4 w-4" />}
+              />
+            </div>
 
             <Card className="p-5">
-              <h2 className="font-editorial text-lg font-normal">Activity Observations</h2>
+              <h2 className="font-editorial text-lg font-normal">Measured Observations</h2>
               <p className="mb-4 text-xs text-[var(--ink-secondary)]">
-                Measured records separated from calculated trends
+                No speculative scores — direct summaries calculated from your workspace history
               </p>
               {observations.length === 0 ? (
                 <EmptyState
@@ -234,9 +226,14 @@ export function InsightsPage() {
                   {observations.map((obs) => (
                     <div
                       key={obs.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
+                      className="flex flex-wrap items-start justify-between gap-3 py-3.5"
                     >
-                      <span className="text-[var(--ink)]">{obs.text}</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-medium text-[var(--ink)]">{obs.title}</div>
+                        <p className="mt-0.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                          {obs.detail}
+                        </p>
+                      </div>
                       <Badge variant={obs.kind === 'measured' ? 'moss' : 'ember'}>
                         {obs.kind === 'measured' ? 'Measured' : 'Observed'}
                       </Badge>
@@ -249,7 +246,7 @@ export function InsightsPage() {
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <Card className="p-5">
                 <h2 className="font-editorial text-lg font-normal">Daily Study (Last 7 Days)</h2>
-                <p className="mb-4 font-mono-tech text-[11px] text-[var(--ink-muted)] uppercase">
+                <p className="mb-4 font-mono-tech text-[10.5px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
                   Minutes logged per day
                 </p>
                 {weekSecs === 0 ? (
@@ -267,7 +264,7 @@ export function InsightsPage() {
                         <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
                         <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
                         <Tooltip contentStyle={EDITORIAL_TOOLTIP_STYLE} />
-                        <Bar dataKey="minutes" name="Minutes" fill="var(--moss)" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="minutes" name="Minutes" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -275,24 +272,30 @@ export function InsightsPage() {
               </Card>
 
               <Card className="p-5">
-                <h2 className="font-editorial text-lg font-normal">Today&apos;s Subject Distribution</h2>
+                <h2 className="font-editorial text-lg font-normal">Today&apos;s Subject Split</h2>
                 <p className="mb-4 text-xs text-[var(--ink-secondary)]">
-                  Time allocated across active subjects
+                  Time allocated across subjects studied today
                 </p>
-                {activeSubjectsToday.length === 0 ? (
+                {todaySubjects.length === 0 ? (
                   <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
                     No subject study time logged today.
                   </p>
                 ) : (
                   <div className="space-y-3">
-                    {activeSubjectsToday.map((s) => {
-                      const pct = todaySecs > 0 ? Math.round((s.live / todaySecs) * 100) : 0;
+                    {todaySubjects.map((s) => {
+                      const pct = todaySecs > 0 ? Math.round((s.liveSecs / todaySecs) * 100) : 0;
                       return (
                         <div key={s.id}>
                           <div className="mb-1 flex justify-between text-xs font-medium">
-                            <span>{s.name}</span>
+                            <span className="flex items-center gap-2">
+                              <span
+                                className="h-2 w-2 rounded-full"
+                                style={{ backgroundColor: s.color }}
+                              />
+                              {s.name}
+                            </span>
                             <span className="font-mono-tech text-[var(--ink-secondary)]">
-                              {formatDuration(s.live)} ({pct}%)
+                              {formatDuration(s.liveSecs)} ({pct}%)
                             </span>
                           </div>
                           <ProgressIndicator value={pct} customColor={s.color} height="sm" />

@@ -1,13 +1,23 @@
 import * as React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { ChevronLeft, ChevronRight, Flame, ListChecks, Pencil, Plus } from 'lucide-react';
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  ListChecks,
+  Pencil,
+  Plus,
+  TrendingUp,
+} from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { toast } from 'sonner';
 import { PageTransition } from '@/components/shared/PageTransition';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { StatCard } from '@/components/shared/StatCard';
 import { EDITORIAL_TOOLTIP_STYLE } from '@/components/shared/ChartTooltip';
 import { AnimatedCheck } from '@/components/ui/AnimatedCheck';
 import { Card } from '@/components/ui/Card';
@@ -24,7 +34,7 @@ import {
 } from '@/hooks/useTaskBoardData';
 import { routinesService } from '@/services/routines.service';
 import { cn } from '@/lib/utils';
-import type { Routine } from '@/types';
+import type { Routine, RoutineLog } from '@/types';
 
 export function RoutinesPage() {
   const qc = useQueryClient();
@@ -76,16 +86,29 @@ export function RoutinesPage() {
     setYear(y);
   };
 
+  // Optimistic toggle so matrix check-ins feel instant with automatic rollback on error
   const toggleDay = async (routineId: string | number, dateStr: string, currentDone: boolean) => {
+    const key = queryKeys.routineLogs(month, year);
+    const previous = qc.getQueryData<RoutineLog[]>(key);
+    qc.setQueryData<RoutineLog[]>(key, (old = []) => {
+      const idx = old.findIndex(
+        (l) => String(l.routine_id) === String(routineId) && l.date === dateStr,
+      );
+      if (idx >= 0) {
+        return old.map((l, i) => (i === idx ? { ...l, done: !currentDone } : l));
+      }
+      return [...old, { routine_id: routineId, date: dateStr, done: !currentDone }];
+    });
+
     try {
       await routinesService.toggleLog({
         routine_id: routineId,
         date: dateStr,
         done: !currentDone,
       });
-      await qc.invalidateQueries({ queryKey: queryKeys.routineLogs(month, year) });
       await qc.invalidateQueries({ queryKey: queryKeys.routineAnalytics(month, year) });
     } catch (err) {
+      if (previous) qc.setQueryData(key, previous);
       toast.error(err instanceof Error ? err.message : 'Could not update habit log');
     }
   };
@@ -146,6 +169,10 @@ export function RoutinesPage() {
   };
 
   const monthLabel = format(new Date(year, month - 1, 1), 'MMMM yyyy');
+  const todayCheckedCount = routines.filter((r) =>
+    (doneMap.get(String(r.id)) ?? new Set<string>()).has(todayStr),
+  ).length;
+  const bestStreak = analytics?.routines.reduce((m, r) => Math.max(m, r.streak), 0) ?? 0;
 
   return (
     <PageTransition>
@@ -157,6 +184,7 @@ export function RoutinesPage() {
               Routines <em className="italic">&amp; Habits.</em>
             </>
           }
+          subtitle="Build steady daily practices and review your consistency across the month."
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <IconButton type="button" onClick={() => changeMonth(-1)} aria-label="Previous month">
@@ -204,6 +232,31 @@ export function RoutinesPage() {
           />
         ) : (
           <>
+            {/* Summary Strip */}
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+              <StatCard
+                label="Checked Today"
+                value={`${todayCheckedCount}/${routines.length}`}
+                tone="moss"
+                icon={<CheckCircle2 className="h-4 w-4" />}
+              />
+              <StatCard
+                label="Strongest Habit"
+                value={analytics?.strongest ? `${analytics.strongest.completion_pct}%` : '—'}
+                sublabel={analytics?.strongest?.name ?? 'Record daily check-ins'}
+                tone="ember"
+                icon={<TrendingUp className="h-4 w-4" />}
+              />
+              <StatCard
+                label="Top Streak"
+                value={bestStreak > 0 ? `${bestStreak}d` : '—'}
+                sublabel={monthLabel}
+                tone="ochre"
+                icon={<Flame className="h-4 w-4" />}
+                className="col-span-2 lg:col-span-1"
+              />
+            </div>
+
             {/* Mobile Quick Today Checklist */}
             <Card className="p-4 md:hidden">
               <div className="mb-3 flex items-center justify-between">
@@ -235,7 +288,7 @@ export function RoutinesPage() {
               <table className="w-full min-w-[760px] border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-[var(--border)] bg-[var(--surface-secondary)]/55">
-                    <th className="sticky left-0 z-10 min-w-[210px] border-r border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-left font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                    <th className="sticky left-0 z-10 min-w-[216px] border-r border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-left font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
                       Habit
                     </th>
                     {Array.from({ length: daysInMonth }).map((_, idx) => {
@@ -266,7 +319,7 @@ export function RoutinesPage() {
                         <td className="sticky left-0 z-10 border-r border-[var(--border)] bg-[var(--surface)] px-3 py-2.5">
                           <div className="flex items-center gap-2">
                             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface-secondary)] font-mono-tech text-[10px] font-semibold text-[var(--ink)]">
-                              {r.name.slice(0, 1).toUpperCase()}
+                              {(r.icon || r.name.slice(0, 1)).toUpperCase()}
                             </span>
                             <span className="flex-1 truncate font-medium text-[var(--ink)]">{r.name}</span>
                             {stat && stat.streak > 0 && (
@@ -315,6 +368,9 @@ export function RoutinesPage() {
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 <Card className="p-5">
                   <h2 className="font-editorial text-lg font-normal">Monthly Consistency</h2>
+                  <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
+                    Measured completion rate across {monthLabel}
+                  </p>
                   <div className="mt-4 grid grid-cols-2 gap-3">
                     <Card variant="inset" className="p-3.5">
                       <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
@@ -341,7 +397,7 @@ export function RoutinesPage() {
 
                 <Card className="p-5">
                   <h2 className="font-editorial text-lg font-normal">Daily Completion Rate</h2>
-                  <div className="mt-3 h-44 w-full">
+                  <div className="mt-3 h-48 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={analytics.daily_series}>
                         <CartesianGrid stroke="var(--grid-line)" vertical={false} />
@@ -360,6 +416,7 @@ export function RoutinesPage() {
                           dataKey="pct"
                           name="Completion %"
                           stroke="var(--moss)"
+                          strokeWidth={2}
                           fill="var(--sage)"
                           fillOpacity={0.28}
                         />

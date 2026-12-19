@@ -1,9 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
-  <rect width="40" height="40" rx="9" fill="#15251F"/>
-  <path d="M5.5 11.2C9.7 8.9 14.8 9 19.3 11.4V30.2C14.7 27.9 9.7 27.8 5.5 30V11.2Z" fill="#FBF9F3"/>
-  <path d="M20.7 11.4C25.2 9 30.3 8.9 34.5 11.2V30C30.3 27.8 25.3 27.9 20.7 30.2V11.4Z" fill="#A8B69F"/>
-  <path d="M20 11.2V31.2" stroke="#718774" stroke-width="1.35" stroke-linecap="round"/>
-  <path d="M9.2 16.2H15.5M9.2 20.3H15.5M24.5 16.2H30.8M24.5 20.3H29.2" stroke="#253129" stroke-width="1.45" stroke-linecap="round"/>
-  <path d="M27 4.4H33V14.2L30 12.1L27 14.2V4.4Z" fill="#C8795B"/>
-  <path d="M5.5 11.2C9.7 8.9 14.8 9 19.3 11.4M20.7 11.4C25.2 9 30.3 8.9 34.5 11.2" stroke="#DED9CD" stroke-opacity=".8" stroke-width=".8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
+  <rect x="1" y="1" width="34" height="34" rx="9.5" fill="#172D23" stroke="#2D4E3E" stroke-width="1.2"/>
+  <rect x="8" y="9" width="20" height="4.2" rx="1.6" fill="#FCFAF5"/>
+  <rect x="15.8" y="13" width="4.4" height="14" rx="1.6" fill="#FCFAF5"/>
+  <rect x="8" y="17.2" width="5.2" height="2.4" rx="1.2" fill="#A3B29E"/>
+  <rect x="8" y="22.1" width="5.2" height="2.4" rx="1.2" fill="#A3B29E" fill-opacity="0.6"/>
+  <path d="M22.8 17.2C22.8 16.5373 23.3373 16 24 16H27C27.5523 16 28 16.4477 28 17V24.95C28 25.391 27.4926 25.6383 27.1459 25.3666L25.4 24L23.6541 25.3666C23.3074 25.6383 22.8 25.391 22.8 24.95V17.2Z" fill="#CE845F"/>
 </svg>

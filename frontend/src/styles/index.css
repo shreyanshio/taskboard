@@ -1,73 +1,80 @@
 @import "tailwindcss";
 
 /* ═══════════════════════════════════════════════════════════════
-   TASKBOARD — MOSS & EMBER EDITORIAL DESIGN SYSTEM
-   Refined Design Tokens: Palette, Typography, Elevation & Motion
+   TASKBOARD 2.0 — MOSS & EMBER DESIGN SYSTEM
+   Semantic Tokens: Light & Dark Themes, Typography, Elevation, 3D
    ═══════════════════════════════════════════════════════════════ */
 :root,
 [data-theme="light"] {
-  --bg: #F5F2E9;
+  --bg: #F6F2EA;
   --surface: #FCFAF5;
-  --surface-secondary: #ECE7DA;
+  --surface-secondary: #EDE8DC;
   --elevated: #FFFFFF;
-  --elevated-hover: #F7F3EA;
-  --border: #E1E3D9;
-  --border-strong: #CFD3C5;
-  --border-subtle: rgba(225, 227, 217, 0.78);
+  --elevated-hover: #F7F3EB;
+  --border: #DFDDD1;
+  --border-strong: #C9CBB9;
+  --border-subtle: rgba(223, 221, 209, 0.72);
 
-  --sidebar-bg: #192F25;
-  --sidebar-surface: #213C30;
-  --sidebar-elevated: #29493A;
-  --sidebar-border: rgba(165, 178, 159, 0.18);
-  --sidebar-text: #F5F2E9;
-  --sidebar-text-muted: #A5B29F;
+  --sidebar-bg: #172D23;
+  --sidebar-surface: #1F3B2E;
+  --sidebar-elevated: #28493A;
+  --sidebar-border: rgba(163, 178, 158, 0.16);
+  --sidebar-text: #F6F2EA;
+  --sidebar-text-muted: #A3B29E;
 
-  --ink: #243028;
-  --ink-secondary: #5B665D;
-  --ink-muted: #6D786E;
+  --ink: #1F2A23;
+  --ink-secondary: #535F56;
+  --ink-muted: #68746A;
 
-  --forest: #244735;
-  --forest-deep: #192F25;
-  --forest-surface: #213C30;
-  --forest-elevated: #2B4C3C;
-  --moss: #5B7562;
-  --sage: #A5B29F;
-  --sage-soft: rgba(165, 178, 159, 0.20);
-  --ember: #B87554;
-  --ember-soft: rgba(184, 117, 84, 0.13);
-  --copper: #CE8D6C;
-  --ochre: #B68C41;
-  --ochre-soft: rgba(209, 168, 93, 0.16);
+  --forest: #224333;
+  --forest-deep: #172D23;
+  --forest-surface: #1F3B2E;
+  --forest-elevated: #2A4C3C;
+  --moss: #546F5C;
+  --moss-soft: rgba(84, 111, 92, 0.12);
+  --sage: #A3B29E;
+  --sage-soft: rgba(163, 178, 158, 0.22);
+  --ember: #BC734F;
+  --ember-soft: rgba(188, 115, 79, 0.12);
+  --copper: #CE845F;
+  --ochre: #B58B3F;
+  --ochre-soft: rgba(181, 139, 63, 0.14);
 
-  --primary: #244735;
+  --primary: #224333;
   --primary-fg: #FCFAF5;
-  --primary-hover: #192F25;
-  --primary-border: #192F25;
+  --primary-hover: #172D23;
+  --primary-border: #172D23;
 
-  --active-pill-bg: #244735;
+  --active-pill-bg: #224333;
   --active-pill-fg: #FCFAF5;
-  --active-pill-border: #192F25;
+  --active-pill-border: #172D23;
 
-  --danger: #B44D42;
-  --danger-soft: rgba(180, 77, 66, 0.10);
+  --danger: #B3483D;
+  --danger-soft: rgba(179, 72, 61, 0.10);
 
-  --shadow-xs: 0 1px 2px rgba(25, 47, 37, 0.04);
-  --shadow-card: 0 1px 3px rgba(25, 47, 37, 0.05), 0 4px 12px rgba(25, 47, 37, 0.025);
-  --shadow-popover: 0 10px 28px rgba(25, 47, 37, 0.12), 0 2px 6px rgba(25, 47, 37, 0.05);
-  --shadow-elevated: 0 18px 44px rgba(19, 36, 28, 0.14), 0 4px 12px rgba(19, 36, 28, 0.06);
-  --glass: rgba(245, 242, 233, 0.90);
-  --grid-line: rgba(36, 48, 40, 0.08);
-  --focus-ring: rgba(184, 117, 84, 0.45);
+  --chart-1: #546F5C;
+  --chart-2: #BC734F;
+  --chart-3: #B58B3F;
+  --chart-4: #224333;
+  --chart-5: #A3B29E;
 
-  --heat-0: #EAE6DA;
-  --heat-1: rgba(91, 117, 98, 0.24);
-  --heat-2: rgba(91, 117, 98, 0.48);
-  --heat-3: rgba(36, 71, 53, 0.74);
-  --heat-4: #192F25;
+  --shadow-xs: 0 1px 2px rgba(23, 45, 35, 0.04);
+  --shadow-card: 0 1px 2px rgba(23, 45, 35, 0.04), 0 6px 18px rgba(23, 45, 35, 0.03);
+  --shadow-popover: 0 12px 32px rgba(23, 45, 35, 0.11), 0 2px 6px rgba(23, 45, 35, 0.05);
+  --shadow-elevated: 0 24px 56px rgba(17, 33, 25, 0.16), 0 4px 14px rgba(17, 33, 25, 0.06);
+  --glass: rgba(246, 242, 234, 0.86);
+  --grid-line: rgba(31, 42, 35, 0.075);
+  --focus-ring: rgba(188, 115, 79, 0.45);
+
+  --heat-0: #EAE5D9;
+  --heat-1: rgba(84, 111, 92, 0.24);
+  --heat-2: rgba(84, 111, 92, 0.48);
+  --heat-3: rgba(34, 67, 51, 0.74);
+  --heat-4: #172D23;
 
   --radius-sm: 8px;
   --radius-control: 10px;
-  --radius-card: 15px;
+  --radius-card: 14px;
   --radius-lg: 18px;
   --radius-dialog: 20px;
 
@@ -78,64 +85,71 @@
 }
 
 [data-theme="dark"] {
-  --bg: #0F1713;
-  --surface: #15211B;
-  --surface-secondary: #121C17;
-  --elevated: #1B2A22;
-  --elevated-hover: #22342B;
-  --border: #28382F;
-  --border-strong: #364B3F;
-  --border-subtle: rgba(40, 56, 47, 0.8);
+  --bg: #0D1411;
+  --surface: #131E18;
+  --surface-secondary: #101A15;
+  --elevated: #192720;
+  --elevated-hover: #203229;
+  --border: #25372D;
+  --border-strong: #334B3E;
+  --border-subtle: rgba(37, 55, 45, 0.78);
 
-  --sidebar-bg: #0D1410;
-  --sidebar-surface: #15211B;
-  --sidebar-elevated: #1D2D25;
-  --sidebar-border: #24332B;
-  --sidebar-text: #F2EDE2;
-  --sidebar-text-muted: #93A195;
+  --sidebar-bg: #0A100D;
+  --sidebar-surface: #131E18;
+  --sidebar-elevated: #1C2B23;
+  --sidebar-border: #213028;
+  --sidebar-text: #F3EEE4;
+  --sidebar-text-muted: #92A194;
 
-  --ink: #F2EDE2;
-  --ink-secondary: #B7C2B6;
-  --ink-muted: #8E9C90;
+  --ink: #F3EEE4;
+  --ink-secondary: #B9C4B8;
+  --ink-muted: #8C9B8E;
 
   --forest: #244735;
-  --forest-deep: #15251F;
+  --forest-deep: #14241D;
   --forest-surface: #1B2D24;
-  --forest-elevated: #284938;
-  --moss: #7F9B85;
-  --sage: #A5B29F;
-  --sage-soft: rgba(165, 178, 159, 0.14);
-  --ember: #D58B68;
-  --ember-soft: rgba(213, 139, 104, 0.15);
-  --copper: #E0A282;
-  --ochre: #D1A85D;
-  --ochre-soft: rgba(209, 168, 93, 0.16);
+  --forest-elevated: #2A4C3C;
+  --moss: #84A38A;
+  --moss-soft: rgba(132, 163, 138, 0.14);
+  --sage: #A3B29E;
+  --sage-soft: rgba(163, 178, 158, 0.14);
+  --ember: #DA8E6A;
+  --ember-soft: rgba(218, 142, 106, 0.15);
+  --copper: #E3A586;
+  --ochre: #D4AB60;
+  --ochre-soft: rgba(212, 171, 96, 0.16);
 
   --primary: #274D3A;
   --primary-fg: #FCFAF5;
-  --primary-hover: #305D47;
-  --primary-border: #3B6E54;
+  --primary-hover: #305E47;
+  --primary-border: #3C7055;
 
   --active-pill-bg: #274D3A;
   --active-pill-fg: #FCFAF5;
   --active-pill-border: #437B5F;
 
-  --danger: #DF7B6D;
-  --danger-soft: rgba(223, 123, 109, 0.14);
+  --danger: #E07D6F;
+  --danger-soft: rgba(224, 125, 111, 0.14);
 
-  --shadow-xs: 0 1px 2px rgba(4, 8, 6, 0.25);
-  --shadow-card: 0 2px 8px rgba(4, 8, 6, 0.28);
-  --shadow-popover: 0 12px 32px rgba(4, 8, 6, 0.45);
-  --shadow-elevated: 0 22px 52px rgba(3, 6, 4, 0.56);
-  --glass: rgba(15, 23, 19, 0.88);
-  --grid-line: rgba(242, 237, 226, 0.06);
-  --focus-ring: rgba(213, 139, 104, 0.5);
+  --chart-1: #84A38A;
+  --chart-2: #DA8E6A;
+  --chart-3: #D4AB60;
+  --chart-4: #4F7A63;
+  --chart-5: #6F8273;
 
-  --heat-0: #18261F;
-  --heat-1: rgba(165, 178, 159, 0.22);
-  --heat-2: rgba(165, 178, 159, 0.46);
-  --heat-3: rgba(213, 139, 104, 0.65);
-  --heat-4: #D58B68;
+  --shadow-xs: 0 1px 2px rgba(2, 6, 4, 0.30);
+  --shadow-card: 0 2px 10px rgba(2, 6, 4, 0.32);
+  --shadow-popover: 0 14px 36px rgba(2, 6, 4, 0.50);
+  --shadow-elevated: 0 26px 60px rgba(1, 4, 3, 0.62);
+  --glass: rgba(13, 20, 17, 0.86);
+  --grid-line: rgba(243, 238, 228, 0.06);
+  --focus-ring: rgba(218, 142, 106, 0.50);
+
+  --heat-0: #16231C;
+  --heat-1: rgba(132, 163, 138, 0.24);
+  --heat-2: rgba(132, 163, 138, 0.48);
+  --heat-3: rgba(218, 142, 106, 0.65);
+  --heat-4: #DA8E6A;
 }
 
 @layer base {
@@ -199,6 +213,66 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Utility: Hide horizontal scrollbar cleanly on mobile pill strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle architectural grid background (lightweight CSS, zero images) */
+.bg-forest-grid {
+  background-image:
+    linear-gradient(to right, rgba(163, 178, 158, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(163, 178, 158, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.bg-paper-dots {
+  background-image: radial-gradient(rgba(31, 42, 35, 0.065) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+[data-theme="dark"] .bg-paper-dots {
+  background-image: radial-gradient(rgba(243, 238, 228, 0.045) 1px, transparent 1px);
+}
+
+/* Lightweight CSS 3D stage for Login Hero */
+.perspective-stage {
+  perspective: 1400px;
+  perspective-origin: 50% 48%;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 6.5s ease-in-out infinite;
+}
+
+.animate-float-slow-delayed {
+  animation: floatSlow 7.5s ease-in-out 1.4s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-slow-delayed {
+    animation: none;
+  }
 }
 
 /* Editorial hairline divider & subtle scrollbar */

@@ -4,28 +4,42 @@ import { cn } from '@/lib/utils';
 interface TooltipProps {
   label: string;
   children: React.ReactElement;
-  side?: 'top' | 'bottom';
+  side?: 'top' | 'bottom' | 'right' | 'left';
+  disabled?: boolean;
   className?: string;
 }
 
-export function Tooltip({ label, children, side = 'top', className }: TooltipProps) {
+export function Tooltip({
+  label,
+  children,
+  side = 'top',
+  disabled = false,
+  className,
+}: TooltipProps) {
   const [visible, setVisible] = React.useState(false);
+
+  const posClasses: Record<NonNullable<TooltipProps['side']>, string> = {
+    top: 'bottom-full left-1/2 -translate-x-1/2 mb-1.5',
+    bottom: 'top-full left-1/2 -translate-x-1/2 mt-1.5',
+    right: 'left-full top-1/2 -translate-y-1/2 ml-2.5',
+    left: 'right-full top-1/2 -translate-y-1/2 mr-2.5',
+  };
 
   return (
     <span
       className={cn('relative inline-flex', className)}
-      onMouseEnter={() => setVisible(true)}
+      onMouseEnter={() => !disabled && setVisible(true)}
       onMouseLeave={() => setVisible(false)}
-      onFocus={() => setVisible(true)}
+      onFocus={() => !disabled && setVisible(true)}
       onBlur={() => setVisible(false)}
     >
       {children}
-      {visible && (
+      {!disabled && visible && (
         <span
           role="tooltip"
           className={cn(
-            'pointer-events-none absolute left-1/2 z-40 -translate-x-1/2 whitespace-nowrap rounded-[7px] border border-[var(--border)] bg-[var(--forest-deep)] px-2.5 py-1 font-ui text-[11px] font-medium text-[#FCFAF5] shadow-[var(--shadow-popover)]',
-            side === 'top' ? 'bottom-full mb-1.5' : 'top-full mt-1.5',
+            'pointer-events-none absolute z-[60] whitespace-nowrap rounded-[8px] border border-[var(--sidebar-border)] bg-[#11221A] px-2.5 py-1.5 font-ui text-[11.5px] font-medium text-[#FCFAF5] shadow-[var(--shadow-popover)]',
+            posClasses[side],
           )}
         >
           {label}
