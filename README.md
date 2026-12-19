@@ -9,9 +9,18 @@
 </p>
 
 <p align="center">
-  <a href="https://taskboard-5w6.pages.dev/auth"><strong>Open the live TASKBOARD app →</strong></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/shreyanshio/taskboard">View source on GitHub</a>
+  <a href="https://taskboard-5w6.pages.dev/auth">
+    <img src="https://img.shields.io/badge/OPEN%20TASKBOARD-LIVE-111418?style=for-the-badge&labelColor=D6F25A" alt="Open TASKBOARD" />
+  </a>
+  <a href="https://taskboard-5w6.pages.dev/leaderboard">
+    <img src="https://img.shields.io/badge/PUBLIC%20LEADERBOARD-VIEW-252C33?style=for-the-badge&labelColor=D6F25A" alt="Public leaderboard" />
+  </a>
+  <a href="https://github.com/shreyanshio/taskboard">
+    <img src="https://img.shields.io/badge/SOURCE%20CODE-GITHUB-252C33?style=for-the-badge&labelColor=D6F25A" alt="Source code on GitHub" />
+  </a>
+  <a href="docs/operations/security-and-deployment.md">
+    <img src="https://img.shields.io/badge/SECURITY%20%26%20OPERATIONS-DOCS-252C33?style=for-the-badge&labelColor=D6F25A" alt="Security and operations documentation" />
+  </a>
 </p>
 
 <p align="center">
@@ -207,8 +216,4 @@ TASKBOARD is built around a simple idea: plan with intention, give important wor
 
 <p align="center">
   <strong>Plan clearly. Focus deeply. Make progress visible.</strong>
-  <br />
-  <a href="https://taskboard-5w6.pages.dev/auth">Open TASKBOARD</a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/shreyanshio/taskboard">View source on GitHub</a>
 </p>
