@@ -1,88 +1,201 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 420" width="1440" height="420" fill="none" role="img" aria-labelledby="title desc">
-  <title id="title">TASKBOARD — Plan clearly. Focus deeply. Make progress visible.</title>
-  <desc id="desc">A refined TASKBOARD banner with a folio mark, bold wordmark, a concise product statement, and abstract visual cards representing tasks, study, and routines.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" fill="none" role="img" aria-labelledby="tb-banner-title tb-banner-desc">
+  <title id="tb-banner-title">TASKBOARD — Plan clearly. Focus deeply. Make progress visible.</title>
+  <desc id="tb-banner-desc">Editorial architectural banner on a warm grid-paper surface featuring the TASKBOARD book mark, bold dark navy and cobalt wordmark, italic serif tagline, and a clean workspace preview showing tasks, a 25-minute focus session timer, and study progress bars.</desc>
 
   <defs>
-    <linearGradient id="background" x1="0" y1="0" x2="1440" y2="420" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#101D19"/>
-      <stop offset=".58" stop-color="#172A22"/>
-      <stop offset="1" stop-color="#20382D"/>
-    </linearGradient>
-    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#29473A"/>
-      <stop offset="1" stop-color="#20372D"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
-      <stop stop-color="#D68B68"/>
-      <stop offset="1" stop-color="#E2B86F"/>
-    </linearGradient>
-    <filter id="shadow" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
-      <feGaussianBlur stdDeviation="14"/>
-    </filter>
+    <clipPath id="bannerClip">
+      <rect width="1280" height="420" rx="18"/>
+    </clipPath>
+    <clipPath id="hatchClip">
+      <rect x="536" y="29" width="58" height="52"/>
+    </clipPath>
+    <clipPath id="winClip">
+      <rect x="632" y="42" width="602" height="336" rx="14"/>
+    </clipPath>
   </defs>
 
-  <rect width="1440" height="420" rx="26" fill="url(#background)"/>
-  <rect x="14" y="14" width="1412" height="392" rx="18" stroke="#789080" stroke-opacity=".24"/>
+  <g clip-path="url(#bannerClip)">
+    <!-- Warm Paper Background -->
+    <rect width="1280" height="420" fill="#F5F3EC"/>
 
-  <g opacity=".13" stroke="#B7C7B8">
-    <path d="M64 0V420M144 0V420M224 0V420M304 0V420M384 0V420M464 0V420M544 0V420M624 0V420M704 0V420M784 0V420M864 0V420M944 0V420M1024 0V420M1104 0V420M1184 0V420M1264 0V420M1344 0V420"/>
-    <path d="M0 84H1440M0 164H1440M0 244H1440M0 324H1440"/>
+    <!-- Subtle Graph-Paper Grid -->
+    <g stroke="#E6E2D8" stroke-width="0.9">
+      <path d="M32 0V420M64 0V420M96 0V420M128 0V420M160 0V420M192 0V420M224 0V420M256 0V420M288 0V420M320 0V420M352 0V420M384 0V420M416 0V420M448 0V420M480 0V420M512 0V420M544 0V420M576 0V420M608 0V420M640 0V420M672 0V420M704 0V420M736 0V420M768 0V420M800 0V420M832 0V420M864 0V420M896 0V420M928 0V420M960 0V420M992 0V420M1024 0V420M1056 0V420M1088 0V420M1120 0V420M1152 0V420M1184 0V420M1216 0V420M1248 0V420"/>
+      <path d="M0 32H1280M0 64H1280M0 96H1280M0 128H1280M0 160H1280M0 192H1280M0 224H1280M0 256H1280M0 288H1280M0 320H1280M0 352H1280M0 384H1280"/>
+    </g>
+
+    <!-- Inner Drafting Frame -->
+    <rect x="36" y="28" width="1208" height="364" stroke="#D4CFC2" stroke-width="1"/>
+    <line x1="610" y1="28" x2="610" y2="392" stroke="#DCD7CA" stroke-width="0.9"/>
+
+    <!-- Registration Crop Marks -->
+    <g stroke="#9297A3" stroke-width="1.1" stroke-linecap="square">
+      <path d="M622 28V38M622 28H632"/>
+      <path d="M1244 28V38M1234 28H1244"/>
+      <path d="M622 392V382M622 392H632"/>
+      <path d="M1244 392V382M1234 392H1244"/>
+    </g>
+
+    <!-- Far-Right Color Index Squares -->
+    <rect x="1254" y="42" width="9" height="9" rx="1.5" fill="#EE6146"/>
+    <rect x="1254" y="56" width="9" height="9" rx="1.5" fill="#2D52D9"/>
+
+    <!-- Top-Center Coral Diagonal Hatch Accent -->
+    <g clip-path="url(#hatchClip)" stroke="#EE6146" stroke-opacity="0.45" stroke-width="1.15">
+      <path d="M524 44L546 22M524 58L560 22M524 72L574 22M524 86L588 22M534 90L602 22M548 90L606 32M562 90L606 46M576 90L606 60M590 90L606 74"/>
+    </g>
+
+    <!-- Subtle Compass Circle (Center-Bottom) -->
+    <g stroke="#2D52D9" stroke-opacity="0.22" fill="none">
+      <circle cx="552" cy="348" r="68" stroke-width="1.05"/>
+      <circle cx="552" cy="348" r="46" stroke-width="1" stroke-dasharray="2 5"/>
+      <line x1="552" y1="266" x2="552" y2="282" stroke-width="1.1"/>
+      <line x1="552" y1="414" x2="552" y2="430" stroke-width="1.1"/>
+      <line x1="472" y1="348" x2="486" y2="348" stroke-width="1.1"/>
+      <line x1="618" y1="348" x2="626" y2="348" stroke-width="1.1"/>
+    </g>
+
+    <!-- Subtle Dot Matrix (Bottom-Left) -->
+    <g fill="#2D52D9" opacity="0.13">
+      <circle cx="48" cy="296" r="1.4"/><circle cx="64" cy="296" r="1.4"/><circle cx="80" cy="296" r="1.4"/><circle cx="96" cy="296" r="1.4"/><circle cx="112" cy="296" r="1.4"/><circle cx="128" cy="296" r="1.4"/><circle cx="144" cy="296" r="1.4"/><circle cx="160" cy="296" r="1.4"/>
+      <circle cx="48" cy="312" r="1.4"/><circle cx="64" cy="312" r="1.4"/><circle cx="80" cy="312" r="1.4"/><circle cx="96" cy="312" r="1.4"/><circle cx="112" cy="312" r="1.4"/><circle cx="128" cy="312" r="1.4"/><circle cx="144" cy="312" r="1.4"/><circle cx="160" cy="312" r="1.4"/>
+      <circle cx="48" cy="328" r="1.4"/><circle cx="64" cy="328" r="1.4"/><circle cx="80" cy="328" r="1.4"/><circle cx="96" cy="328" r="1.4"/><circle cx="112" cy="328" r="1.4"/><circle cx="128" cy="328" r="1.4"/><circle cx="144" cy="328" r="1.4"/><circle cx="160" cy="328" r="1.4"/>
+      <circle cx="48" cy="344" r="1.4"/><circle cx="64" cy="344" r="1.4"/><circle cx="80" cy="344" r="1.4"/><circle cx="96" cy="344" r="1.4"/><circle cx="112" cy="344" r="1.4"/><circle cx="128" cy="344" r="1.4"/><circle cx="144" cy="344" r="1.4"/><circle cx="160" cy="344" r="1.4"/>
+      <circle cx="48" cy="360" r="1.4"/><circle cx="64" cy="360" r="1.4"/><circle cx="80" cy="360" r="1.4"/><circle cx="96" cy="360" r="1.4"/><circle cx="112" cy="360" r="1.4"/><circle cx="128" cy="360" r="1.4"/><circle cx="144" cy="360" r="1.4"/><circle cx="160" cy="360" r="1.4"/>
+      <circle cx="48" cy="376" r="1.4"/><circle cx="64" cy="376" r="1.4"/><circle cx="80" cy="376" r="1.4"/><circle cx="96" cy="376" r="1.4"/><circle cx="112" cy="376" r="1.4"/><circle cx="128" cy="376" r="1.4"/><circle cx="144" cy="376" r="1.4"/><circle cx="160" cy="376" r="1.4"/>
+    </g>
+
+    <!-- ═══ LEFT ZONE — BRAND IDENTITY & TAGLINE ═══ -->
+
+    <!-- Eyebrow -->
+    <rect x="36" y="54" width="32" height="3" fill="#EE6146"/>
+    <text x="78" y="60" fill="#5A6270" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600" letter-spacing="2.2">A CLEARER WAY TO WORK</text>
+
+    <!-- Open Folio Book Mark with Coral Bookmark -->
+    <g transform="translate(76, 108)">
+      <!-- Left page -->
+      <path d="M2 10C12 4.5 22.5 5 31 11.5V54C22.5 48.5 12 48 2 53.5V10Z" fill="#FFFFFF" stroke="#181F2C" stroke-width="2.1" stroke-linejoin="round"/>
+      <!-- Right page -->
+      <path d="M31 11.5C39.5 5 50 4.5 60 10V53.5C50 48 39.5 48.5 31 54V11.5Z" fill="#C9D4FA" stroke="#181F2C" stroke-width="2.1" stroke-linejoin="round"/>
+      <!-- Spine -->
+      <line x1="31" y1="11.5" x2="31" y2="55.5" stroke="#181F2C" stroke-width="2.1" stroke-linecap="round"/>
+      <!-- Text lines left page -->
+      <line x1="9" y1="22" x2="24" y2="22" stroke="#181F2C" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="9" y1="32" x2="24" y2="32" stroke="#181F2C" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- Text lines right page -->
+      <line x1="38" y1="22" x2="53" y2="22" stroke="#181F2C" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="38" y1="32" x2="50" y2="32" stroke="#181F2C" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- Coral Bookmark Ribbon -->
+      <path d="M44 -1H54.5V16.5L49.25 12.8L44 16.5V-1Z" fill="#EE6146"/>
+    </g>
+
+    <!-- TASKBOARD Wordmark (single text element guarantees exact kerning) -->
+    <text x="158" y="158" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="56" font-weight="800" letter-spacing="-0.8">
+      <tspan fill="#181F2C">TASK</tspan><tspan fill="#2D52D9">BOARD</tspan><tspan fill="#EE6146" dx="2">.</tspan>
+    </text>
+
+    <!-- Short Coral Rule under TASK -->
+    <rect x="160" y="174" width="60" height="3.5" rx="1.75" fill="#EE6146"/>
+
+    <!-- 3-Line Editorial Serif Italic Tagline -->
+    <text x="76" y="232" fill="#181F2C" font-family="Georgia, 'Times New Roman', serif" font-size="33" font-style="italic" font-weight="400">Plan clearly.</text>
+    <text x="76" y="272" fill="#181F2C" font-family="Georgia, 'Times New Roman', serif" font-size="33" font-style="italic" font-weight="400">Focus deeply.</text>
+    <text x="76" y="312" fill="#2D52D9" font-family="Georgia, 'Times New Roman', serif" font-size="33" font-style="italic" font-weight="400">Make progress visible.</text>
+
+    <!-- Bottom Loop Micro-Metadata -->
+    <text x="76" y="362" fill="#5A6270" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="2.1">PLAN / FOCUS / TRACK / REFLECT</text>
+    <line x1="76" y1="376" x2="348" y2="376" stroke="#C8C3B7" stroke-width="1"/>
+    <rect x="358" y="373.5" width="5" height="5" rx="1" fill="#EE6146"/>
+
+    <!-- ═══ RIGHT ZONE — FRAMED WORKSPACE PREVIEW WINDOW ═══ -->
+
+    <!-- Subtle Ground Shadow Plate -->
+    <rect x="635" y="46" width="601" height="336" rx="14" fill="#181F2C" opacity="0.06"/>
+
+    <!-- Main Window Card -->
+    <g clip-path="url(#winClip)">
+      <rect x="632" y="42" width="602" height="336" fill="#FCFBF8"/>
+
+      <!-- Top Chrome Bar -->
+      <rect x="632" y="42" width="602" height="38" fill="#EAE6DC"/>
+      <line x1="632" y1="80" x2="1234" y2="80" stroke="#DBD6C9" stroke-width="1"/>
+      <circle cx="658" cy="61" r="4.2" fill="#EE6146"/>
+      <circle cx="673" cy="61" r="4.2" fill="#D9A04A"/>
+      <circle cx="688" cy="61" r="4.2" fill="#9AA2B1"/>
+      <text x="708" y="65" fill="#181F2C" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700" letter-spacing="1.6">TASKBOARD</text>
+      <text x="1208" y="65" text-anchor="end" fill="#5A6270" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="1.6">PERSONAL WORKSPACE</text>
+
+      <!-- Left Cobalt Vertical Accent Rail -->
+      <rect x="632" y="42" width="7" height="336" fill="#2D52D9"/>
+
+      <!-- Internal Column Divider -->
+      <line x1="934" y1="98" x2="934" y2="330" stroke="#E5E1D7" stroke-width="1"/>
+
+      <!-- Column 1: 01 / TASKS -->
+      <text x="664" y="110" fill="#5A6270" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.5" font-weight="600" letter-spacing="1.6">01 / TASKS</text>
+      <text x="664" y="135" fill="#181F2C" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-weight="400">Today&apos;s plan</text>
+      <line x1="664" y1="149" x2="914" y2="149" stroke="#E5E1D7" stroke-width="1"/>
+
+      <!-- Task Row 1 (Active / Checked) -->
+      <rect x="664" y="162" width="250" height="42" rx="6" fill="#EAEEFD"/>
+      <rect x="664" y="162" width="3.5" height="42" rx="1.5" fill="#2D52D9"/>
+      <rect x="680" y="175" width="16" height="16" rx="3.5" fill="#2D52D9"/>
+      <path d="M684.3 183L687 185.7L692 180.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="708" y="175.5" width="142" height="5.5" rx="2.75" fill="#3D4454"/>
+      <rect x="708" y="186" width="96" height="3.5" rx="1.75" fill="#A2A9B8"/>
+
+      <!-- Task Row 2 -->
+      <line x1="664" y1="216" x2="914" y2="216" stroke="#ECE8DE" stroke-width="1"/>
+      <rect x="680" y="229" width="16" height="16" rx="3.5" fill="#FFFFFF" stroke="#2D52D9" stroke-width="1.5"/>
+      <rect x="708" y="229.5" width="152" height="5.5" rx="2.75" fill="#464D5E"/>
+      <rect x="708" y="240" width="108" height="3.5" rx="1.75" fill="#A2A9B8"/>
+
+      <!-- Task Row 3 -->
+      <line x1="664" y1="258" x2="914" y2="258" stroke="#ECE8DE" stroke-width="1"/>
+      <rect x="680" y="271" width="16" height="16" rx="3.5" fill="#FFFFFF" stroke="#2D52D9" stroke-width="1.5"/>
+      <rect x="708" y="271.5" width="128" height="5.5" rx="2.75" fill="#464D5E"/>
+      <rect x="708" y="282" width="118" height="3.5" rx="1.75" fill="#A2A9B8"/>
+
+      <!-- Task Row 4 -->
+      <line x1="664" y1="300" x2="914" y2="300" stroke="#ECE8DE" stroke-width="1"/>
+      <rect x="680" y="313" width="16" height="16" rx="3.5" fill="#FFFFFF" stroke="#2D52D9" stroke-width="1.5"/>
+      <rect x="708" y="313.5" width="144" height="5.5" rx="2.75" fill="#464D5E"/>
+      <rect x="708" y="324" width="84" height="3.5" rx="1.75" fill="#A2A9B8"/>
+
+      <!-- Column 2 Top: Dark Focus Session Card -->
+      <rect x="956" y="100" width="252" height="138" rx="10" fill="#1B2230"/>
+      <text x="974" y="120" fill="#A7B0C2" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.5" font-weight="600" letter-spacing="1.4">02 / FOCUS SESSION</text>
+      <!-- Ring Track -->
+      <circle cx="1082" cy="178" r="41" stroke="#3E4656" stroke-width="6.5" fill="none"/>
+      <!-- Coral Progress Arc (~72% filled, circumference = 257.6) -->
+      <circle cx="1082" cy="178" r="41" stroke="#EE6146" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="186 257.6" transform="rotate(-90 1082 178)" fill="none"/>
+      <text x="1082" y="182" text-anchor="middle" fill="#FCFAF5" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="22" font-weight="600">25:00</text>
+      <text x="1082" y="198" text-anchor="middle" fill="#9AA4B7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="8.5" font-weight="600" letter-spacing="1.8">FOCUS</text>
+
+      <!-- Column 2 Bottom: Study Progress -->
+      <text x="956" y="262" fill="#5A6270" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.5" font-weight="600" letter-spacing="1.4">03 / STUDY PROGRESS</text>
+      <text x="956" y="284" fill="#181F2C" font-family="Georgia, 'Times New Roman', serif" font-size="18.5" font-weight="400">Keep your rhythm.</text>
+
+      <text x="956" y="308" fill="#5A6270" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9" font-weight="600" letter-spacing="0.8">SUBJECT A</text>
+      <rect x="1024" y="301.5" width="184" height="6.5" rx="3.25" fill="#E5E1D7"/>
+      <rect x="1024" y="301.5" width="132" height="6.5" rx="3.25" fill="#2D52D9"/>
+
+      <text x="956" y="328" fill="#5A6270" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9" font-weight="600" letter-spacing="0.8">SUBJECT B</text>
+      <rect x="1024" y="321.5" width="184" height="6.5" rx="3.25" fill="#E5E1D7"/>
+      <rect x="1024" y="321.5" width="90" height="6.5" rx="3.25" fill="#EE6146"/>
+
+      <!-- Window Footer Bar -->
+      <line x1="639" y1="342" x2="1234" y2="342" stroke="#E5E1D7" stroke-width="1"/>
+      <text x="664" y="364" fill="#68707E" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.5" font-weight="600" letter-spacing="1.4">A SINGLE SPACE FOR THE DAY&apos;S WORK</text>
+      <rect x="1186" y="357.5" width="5.5" height="5.5" rx="1" fill="#2D52D9" opacity="0.45"/>
+      <rect x="1195.5" y="357.5" width="5.5" height="5.5" rx="1" fill="#2D52D9" opacity="0.72"/>
+      <rect x="1205" y="357.5" width="5.5" height="5.5" rx="1" fill="#2D52D9"/>
+    </g>
+
+    <!-- Crisp Window Outline -->
+    <rect x="632" y="42" width="602" height="336" rx="14" stroke="#D5D0C3" stroke-width="1.2" fill="none"/>
   </g>
 
-  <circle cx="1242" cy="104" r="174" fill="#8DA997" opacity=".08" filter="url(#shadow)"/>
-  <circle cx="1230" cy="212" r="156" stroke="#A7BBA9" stroke-opacity=".16"/>
-  <circle cx="1230" cy="212" r="116" stroke="#A7BBA9" stroke-opacity=".12"/>
-  <path d="M1087 320C1170 254 1265 249 1372 288" stroke="#D68B68" stroke-opacity=".45" stroke-width="2"/>
-
-  <!-- Folio mark -->
-  <g transform="translate(88 111)">
-    <rect x="30" y="4" width="100" height="128" rx="14" fill="#476755" opacity=".85"/>
-    <rect x="4" y="20" width="104" height="132" rx="14" fill="#F7F4EA"/>
-    <path d="M78 20H98V57L88 49L78 57V20Z" fill="url(#accent)"/>
-    <path d="M26 67H63M26 86H82M26 105H68" stroke="#52665A" stroke-width="5" stroke-linecap="round"/>
-    <path d="M4 35C26 22 54 23 77 36V151C54 138 26 138 4 151V35Z" stroke="#D8D4C8" stroke-opacity=".65" stroke-width="1.5"/>
-  </g>
-
-  <!-- Brand copy -->
-  <text x="264" y="133" fill="#B3C2B4" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" letter-spacing="4.5">A PERSONAL PRODUCTIVITY &amp; STUDY WORKSPACE</text>
-  <text x="260" y="224" fill="#FCFAF5" font-family="Arial, Helvetica, sans-serif" font-size="82" font-weight="800" letter-spacing="2.5">TASKBOARD</text>
-  <rect x="265" y="252" width="82" height="5" rx="2.5" fill="url(#accent)"/>
-  <text x="264" y="302" fill="#F1EDE3" font-family="Georgia, 'Times New Roman', serif" font-size="29" font-style="italic">Plan clearly. Focus deeply. Make progress visible.</text>
-  <text x="266" y="350" fill="#A9BAAC" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="600" letter-spacing="2.8">TASKS  /  STUDY  /  FOCUS  /  ROUTINES  /  INSIGHTS</text>
-
-  <!-- Abstract product vignette -->
-  <g transform="translate(1000 65)">
-    <rect x="34" y="22" width="322" height="250" rx="18" fill="#0B1511" opacity=".28"/>
-    <rect x="16" y="8" width="322" height="250" rx="18" fill="url(#panel)" stroke="#819A87" stroke-opacity=".34"/>
-    <text x="42" y="48" fill="#B8C8BA" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" letter-spacing="2">TODAY AT A GLANCE</text>
-    <rect x="42" y="67" width="270" height="1" fill="#91A996" opacity=".3"/>
-
-    <circle cx="54" cy="99" r="7" stroke="#D99070" stroke-width="2"/>
-    <path d="M50.5 99L53 101.5L58 96.5" stroke="#D99070" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="74" y="92" width="125" height="7" rx="3.5" fill="#E8EEE4" opacity=".82"/>
-    <rect x="74" y="105" width="82" height="4" rx="2" fill="#9EB19F" opacity=".55"/>
-
-    <circle cx="54" cy="139" r="7" stroke="#A9C5A9" stroke-width="2"/>
-    <rect x="74" y="132" width="160" height="7" rx="3.5" fill="#E8EEE4" opacity=".72"/>
-    <rect x="74" y="145" width="110" height="4" rx="2" fill="#9EB19F" opacity=".45"/>
-
-    <circle cx="54" cy="179" r="7" stroke="#A9C5A9" stroke-width="2"/>
-    <rect x="74" y="172" width="138" height="7" rx="3.5" fill="#E8EEE4" opacity=".72"/>
-    <rect x="74" y="185" width="92" height="4" rx="2" fill="#9EB19F" opacity=".45"/>
-
-    <rect x="42" y="216" width="270" height="24" rx="7" fill="#14271F" stroke="#78907D" stroke-opacity=".2"/>
-    <rect x="51" y="224" width="62" height="8" rx="4" fill="#D68B68"/>
-    <rect x="120" y="224" width="48" height="8" rx="4" fill="#D9B36C"/>
-    <rect x="175" y="224" width="36" height="8" rx="4" fill="#8DAA91" opacity=".8"/>
-    <rect x="218" y="224" width="84" height="8" rx="4" fill="#8DAA91" opacity=".35"/>
-  </g>
-
-  <!-- Focus marker -->
-  <g transform="translate(1284 304)">
-    <rect width="92" height="54" rx="12" fill="#F3EFE5"/>
-    <circle cx="27" cy="27" r="14" stroke="#9DAD9C" stroke-width="3"/>
-    <path d="M27 18V27L33 31" stroke="#C8795B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="49" y="20" width="30" height="5" rx="2.5" fill="#34483A"/>
-    <rect x="49" y="29" width="22" height="4" rx="2" fill="#9AA897"/>
-  </g>
+  <!-- Crisp Outer Border (keeps clean edges on GitHub Light & Dark themes) -->
+  <rect x="0.75" y="0.75" width="1278.5" height="418.5" rx="17.5" stroke="#DBD6C9" stroke-width="1.5" fill="none"/>
 </svg>
