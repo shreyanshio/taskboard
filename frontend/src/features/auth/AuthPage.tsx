@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight, Check, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { BrandLogoIcon, BrandMark } from '@/components/shared/BrandMark';
-import { InstallPwaCard } from '@/components/pwa/InstallPwaCard';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { MOTION_EASE } from '@/lib/motion';
@@ -323,7 +322,6 @@ export function AuthPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-4 font-mono-tech text-[10px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
           <span className="font-brand tracking-[0px] text-[var(--ink)]">TASKBOARD</span>
           <div className="flex items-center gap-3">
-            <InstallPwaCard variant="inline-link" />
             <Link
               to="/leaderboard"
               className="text-[var(--ink-secondary)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline"

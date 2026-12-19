@@ -42,11 +42,6 @@ import { ApiError, parseRetryAfterHeader, shouldRetryApiError } from '../src/lib
 import { sanitizeImageUrl } from '../src/lib/url';
 import { useStudyStore } from '../src/stores/study.store';
 import { todayDateKey, yesterdayDateKey, toDateKey } from '../src/lib/date';
-import {
-  getInstallPlatformHint,
-  isIosSafari,
-  isStandaloneDisplayMode,
-} from '../src/lib/pwa';
 
 const TEST_SUPABASE_URL = 'https://example-project.supabase.co';
 const TEST_ANON_KEY = 'anon-test-placeholder-not-a-secret';
@@ -1089,70 +1084,26 @@ describe('Frontend 429 Handling, URL Sanitizer & Zod v4', () => {
   });
 });
 
-describe('PWA Detection, Manifest, Service Worker & Security Headers', () => {
-  it('detects standalone display mode and iOS Safari accurately without false positives', () => {
-    const mockStandaloneWin = {
-      matchMedia: (q: string) => ({ matches: q === '(display-mode: standalone)' }),
-      navigator: {},
-    } as unknown as Window;
-    assert.equal(isStandaloneDisplayMode(mockStandaloneWin), true);
+describe('PWA Manifest, Service Worker, Security Headers & Native Install Eligibility', () => {
+  it('does not intercept beforeinstallprompt or add custom in-app install UI', () => {
+    const srcRoot = path.resolve(process.cwd(), 'src');
+    const walk = (dir: string): string[] => {
+      const results: string[] = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) results.push(...walk(full));
+        else if (/\.(ts|tsx)$/.test(entry.name)) results.push(full);
+      }
+      return results;
+    };
 
-    const mockIosStandaloneWin = {
-      matchMedia: () => ({ matches: false }),
-      navigator: { standalone: true },
-    } as unknown as Window;
-    assert.equal(isStandaloneDisplayMode(mockIosStandaloneWin), true);
-
-    const mockBrowserWin = {
-      matchMedia: () => ({ matches: false }),
-      navigator: { standalone: false },
-    } as unknown as Window;
-    assert.equal(isStandaloneDisplayMode(mockBrowserWin), false);
-
-    assert.equal(
-      isIosSafari({
-        userAgent:
-          'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
-        platform: 'iPhone',
-        maxTouchPoints: 5,
-      }),
-      true,
-    );
-    // Chrome on iOS must NOT be treated as Safari Share-menu install flow
-    assert.equal(
-      isIosSafari({
-        userAgent:
-          'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.0.0 Mobile/15E148 Safari/604.1',
-        platform: 'iPhone',
-        maxTouchPoints: 5,
-      }),
-      false,
-    );
-    assert.equal(
-      isIosSafari({
-        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
-        platform: 'Win32',
-        maxTouchPoints: 0,
-      }),
-      false,
-    );
-
-    assert.equal(
-      getInstallPlatformHint({ isInstalled: true, hasNativePrompt: true, iosSafari: true }),
-      'installed',
-    );
-    assert.equal(
-      getInstallPlatformHint({ isInstalled: false, hasNativePrompt: true, iosSafari: false }),
-      'native-prompt',
-    );
-    assert.equal(
-      getInstallPlatformHint({ isInstalled: false, hasNativePrompt: false, iosSafari: true }),
-      'ios-safari',
-    );
-    assert.equal(
-      getInstallPlatformHint({ isInstalled: false, hasNativePrompt: false, iosSafari: false }),
-      'unsupported',
-    );
+    for (const file of walk(srcRoot)) {
+      const content = fs.readFileSync(file, 'utf8');
+      assert.doesNotMatch(content, /addEventListener\s*\(\s*['"]beforeinstallprompt['"]/, `Unexpected beforeinstallprompt listener in ${file}`);
+      assert.doesNotMatch(content, /<install\b/i, `Unexpected <install> element in ${file}`);
+      assert.doesNotMatch(content, /\bdeferredPrompt\b/, `Unexpected deferredPrompt state in ${file}`);
+      assert.doesNotMatch(content, /Install TASKBOARD/, `Unexpected custom install UI copy in ${file}`);
+    }
   });
 
   it('keeps strict CSP directives for service worker/manifest and prevents caching /sw.js', () => {

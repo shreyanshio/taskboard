@@ -21,7 +21,6 @@ import {
   X,
 } from 'lucide-react';
 import { BrandMark } from '@/components/shared/BrandMark';
-import { InstallPwaCard } from '@/components/pwa/InstallPwaCard';
 import { sanitizeImageUrl } from '@/lib/url';
 import { CommandPalette } from '@/components/navigation/CommandPalette';
 import { Button } from '@/components/ui/Button';
@@ -271,7 +270,6 @@ export function AppShell() {
 
         {/* Bottom Profile & Session Controls */}
         <div className="space-y-2 border-t border-[var(--sidebar-border)] p-3">
-          <InstallPwaCard variant="compact" collapsed={isCompactDesktop} />
           <Tooltip
             label={profile?.name || 'Profile'}
             side="right"

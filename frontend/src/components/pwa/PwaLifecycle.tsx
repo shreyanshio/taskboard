@@ -3,8 +3,6 @@ import { RefreshCw, WifiOff, X } from 'lucide-react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
-import type { BeforeInstallPromptEvent } from '@/lib/pwa';
-import { isStandaloneDisplayMode } from '@/lib/pwa';
 import { usePwaStore } from '@/stores/pwa.store';
 
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
@@ -13,16 +11,15 @@ const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
  * Single root-mounted lifecycle manager for:
  * - Service worker registration (production builds only via vite-plugin-pwa)
  * - Prompted, safe app updates (never force-reloads automatically)
- * - Browser install-prompt capture & installed-state tracking
  * - Offline connection banner with explicit backend reachability check
+ *
+ * Does NOT intercept `beforeinstallprompt` or render any custom install UI so
+ * browser-native installation promotion remains fully controlled by the browser.
  */
 export function PwaLifecycle() {
   const isOnline = usePwaStore((s) => s.isOnline);
   const checkingConnection = usePwaStore((s) => s.checkingConnection);
-  const setDeferredPrompt = usePwaStore((s) => s.setDeferredPrompt);
-  const setInstalled = usePwaStore((s) => s.setInstalled);
   const setOnline = usePwaStore((s) => s.setOnline);
-  const syncEnvironment = usePwaStore((s) => s.syncEnvironment);
   const retryConnectivity = usePwaStore((s) => s.retryConnectivity);
 
   const [updateDismissed, setUpdateDismissed] = React.useState(false);
@@ -66,21 +63,10 @@ export function PwaLifecycle() {
   }, []);
 
   React.useEffect(() => {
-    syncEnvironment();
-
-    const onBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setDeferredPrompt(event as BeforeInstallPromptEvent);
-    };
-
-    const onAppInstalled = () => {
-      setInstalled(true);
-      toast.success('TASKBOARD installed');
-    };
+    setOnline(typeof navigator !== 'undefined' ? navigator.onLine : true);
 
     const onOnline = () => {
       setOnline(true);
-      // Confirm actual backend reachability instead of trusting navigator.onLine blindly
       void retryConnectivity();
     };
 
@@ -88,28 +74,14 @@ export function PwaLifecycle() {
       setOnline(false);
     };
 
-    const displayMedia =
-      typeof window.matchMedia === 'function'
-        ? window.matchMedia('(display-mode: standalone)')
-        : null;
-    const onDisplayModeChange = () => {
-      setInstalled(isStandaloneDisplayMode());
-    };
-
-    window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
-    window.addEventListener('appinstalled', onAppInstalled);
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
-    displayMedia?.addEventListener?.('change', onDisplayModeChange);
 
     return () => {
-      window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', onAppInstalled);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
-      displayMedia?.removeEventListener?.('change', onDisplayModeChange);
     };
-  }, [retryConnectivity, setDeferredPrompt, setInstalled, setOnline, syncEnvironment]);
+  }, [retryConnectivity, setOnline]);
 
   React.useEffect(() => {
     if (needRefresh) {

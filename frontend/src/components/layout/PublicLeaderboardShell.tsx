@@ -1,7 +1,6 @@
 import { Link, Outlet } from 'react-router-dom';
 import { ArrowRight, Moon, Sun } from 'lucide-react';
 import { BrandMark } from '@/components/shared/BrandMark';
-import { InstallPwaCard } from '@/components/pwa/InstallPwaCard';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { useThemeStore } from '@/stores/theme.store';
@@ -18,7 +17,6 @@ export function PublicLeaderboardShell() {
             <BrandMark tone="auto" size={28} subtitle="Public Standings" />
           </Link>
           <div className="flex items-center gap-2">
-            <InstallPwaCard variant="inline-link" className="mr-1 hidden text-xs sm:inline-flex" />
             <IconButton
               type="button"
               onClick={toggleTheme}
