@@ -89,12 +89,13 @@ export default defineConfig({
         skipWaiting: false,
         clientsClaim: false,
         sourcemap: false,
-        navigateFallback: '/index.html',
-        // Never intercept API endpoints, auth routes, OAuth callback parameters,
-        // or PWA control/asset files with cached navigation fallback HTML.
+        // Serve the explicit static offline page when a document navigation cannot reach the network.
+        // The page is included in the precache because the glob patterns include HTML files.
+        navigateFallback: '/offline.html',
+        // Never serve document fallback HTML for API endpoints, OAuth callback URLs,
+        // or PWA control/asset files. The plain /auth route can use the offline page.
         navigateFallbackDenylist: [
           /^\/api(?:\/|$)/,
-          /^\/auth(?:\/|$)/,
           /[?&](?:code|access_token|refresh_token|error)=/,
           /^\/sw\.js$/,
           /^\/manifest\.webmanifest$/,

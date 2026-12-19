@@ -36,9 +36,6 @@ jobs:
         working-directory: workers/rate-limiter
         run: npm run typecheck
 
-      - name: Run automated security regression tests
-        run: npm test
-
       - name: Production dependency audit
         run: npm audit --omit=dev
 
@@ -47,6 +44,12 @@ jobs:
 
       - name: Build frontend production bundle
         run: npm run build
+
+      - name: Run automated security regression tests
+        run: npm test
+
+      - name: Validate generated PWA artifacts
+        run: npm run validate:pwa
 
       - name: Scan frontend bundle for secrets and source maps
         run: npm run scan:dist

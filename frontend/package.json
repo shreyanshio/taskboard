@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.functions.json --noEmit",
     "test": "node tests/run-security-tests.mjs",
     "scan:dist": "node scripts/scan-dist-secrets.mjs",
-    "validate:pages": "wrangler pages functions build --outdir .wrangler/functions-check"
+    "validate:pages": "wrangler pages functions build --outdir .wrangler/functions-check",
+    "validate:pwa": "node scripts/validate-pwa-dist.mjs"
   },
   "dependencies": {
     "@fontsource/chakra-petch": "^5.3.1",

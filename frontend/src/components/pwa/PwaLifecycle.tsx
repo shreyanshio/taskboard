@@ -44,10 +44,10 @@ export function PwaLifecycle() {
         }
       };
       const intervalId = window.setInterval(checkForUpdate, UPDATE_CHECK_INTERVAL_MS);
-      window.addEventListener('visibilitychange', checkForUpdate);
+      document.addEventListener('visibilitychange', checkForUpdate);
       swCleanupRef.current = () => {
         window.clearInterval(intervalId);
-        window.removeEventListener('visibilitychange', checkForUpdate);
+        document.removeEventListener('visibilitychange', checkForUpdate);
       };
     },
     onRegisterError() {
