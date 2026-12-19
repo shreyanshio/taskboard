@@ -66,14 +66,16 @@ for (const expected of requiredIcons) {
 assertPng('icons/apple-touch-icon.png', 180, 180);
 
 const indexHtml = fs.readFileSync(indexPath, 'utf8');
-assert.match(indexHtml, /<link\\b(?=[^>]*\\brel=["']manifest["'])(?=[^>]*\\bhref=["'][^"']*manifest\\.webmanifest)[^>]*>/i,
-  'Built index.html must reference the generated web manifest');
-assert.match(indexHtml, /apple-touch-icon/i, 'Built index.html must reference the Apple touch icon');
+assert.ok(
+  indexHtml.includes('rel="manifest"') && indexHtml.includes('manifest.webmanifest'),
+  'Built index.html must reference the generated web manifest',
+);
+assert.ok(indexHtml.includes('apple-touch-icon'), 'Built index.html must reference the Apple touch icon');
 
 const offlineHtml = fs.readFileSync(offlinePath, 'utf8');
-assert.match(offlineHtml, /currently offline/i, 'Offline page must explain the offline state');
-assert.match(offlineHtml, /href=["']\\/["']/i, 'Offline page must provide a retry link to the application');
-assert.doesNotMatch(offlineHtml, /<script\\b/i, 'Offline fallback must not execute inline scripts');
+assert.ok(offlineHtml.toLowerCase().includes('currently offline'), 'Offline page must explain the offline state');
+assert.ok(offlineHtml.includes('href="/"'), 'Offline page must provide a retry link to the application');
+assert.ok(!offlineHtml.toLowerCase().includes('<script'), 'Offline fallback must not execute inline scripts');
 
 const workerCode = fs.readFileSync(workerPath, 'utf8');
 assert.ok(workerCode.length > 1000, 'Generated service worker is unexpectedly small');
