@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://taskboard-5w6.pages.dev"><strong>Open the live TASKBOARD app →</strong></a>
+  <a href="https://taskboard-5w6.pages.dev/auth"><strong>Open the live TASKBOARD app →</strong></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/shreyanshio/taskboard">View source on GitHub</a>
 </p>
@@ -208,7 +208,7 @@ TASKBOARD is built around a simple idea: plan with intention, give important wor
 <p align="center">
   <strong>Plan clearly. Focus deeply. Make progress visible.</strong>
   <br />
-  <a href="https://taskboard-5w6.pages.dev">Open TASKBOARD</a>
+  <a href="https://taskboard-5w6.pages.dev/auth">Open TASKBOARD</a>
   &nbsp;·&nbsp;
   <a href="https://github.com/shreyanshio/taskboard">View source on GitHub</a>
 </p>
