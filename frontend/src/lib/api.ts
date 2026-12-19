@@ -40,13 +40,18 @@ export function shouldRetryApiError(failureCount: number, error: unknown): boole
   return false;
 }
 
-export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const headers = new Headers(options.headers);
-  if (!headers.has('content-type') && options.body !== undefined) {
+export interface ApiRequestOptions extends RequestInit {
+  skipAuth?: boolean;
+}
+
+export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  const { skipAuth = false, ...fetchOptions } = options;
+  const headers = new Headers(fetchOptions.headers);
+  if (!headers.has('content-type') && fetchOptions.body !== undefined) {
     headers.set('content-type', 'application/json');
   }
 
-  if (isSupabaseConfigured && !headers.has('authorization')) {
+  if (!skipAuth && isSupabaseConfigured && !headers.has('authorization')) {
     try {
       const { data } = await getSupabaseClient().auth.getSession();
       if (data.session?.access_token) {
@@ -60,7 +65,7 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   let response: Response;
   try {
     response = await fetch(path, {
-      ...options,
+      ...fetchOptions,
       headers,
     });
   } catch {

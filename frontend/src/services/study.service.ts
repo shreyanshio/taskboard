@@ -15,12 +15,10 @@ export const studyService = {
 
   startSession(payload: {
     subject_id: string | number;
-    subject_name?: string;
-    subject_color?: string;
   }): Promise<UserProfile> {
     return apiRequest<UserProfile>('/api/study/sessions/start', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ subject_id: payload.subject_id }),
     });
   },
 
@@ -47,7 +45,7 @@ export const studyService = {
 
   getHistory(): Promise<StudyHistoryRow[]> {
     const qs = buildRestQuery([
-      ['select', 'date,subjects,total_secs,updated_at'],
+      ['select', 'date,subjects,total_secs,source,updated_at'],
       ['order', 'date.desc'],
     ]);
     return apiRequest<StudyHistoryRow[]>(`/api/rest/study_history${qs}`);

@@ -38,8 +38,10 @@ import {
 import rateLimiterWorker, {
   type RateLimiterEnv,
 } from '../../workers/rate-limiter/src/index';
-import { parseRetryAfterHeader, shouldRetryApiError, ApiError } from '../src/lib/api';
+import { ApiError, parseRetryAfterHeader, shouldRetryApiError } from '../src/lib/api';
 import { sanitizeImageUrl } from '../src/lib/url';
+import { useStudyStore } from '../src/stores/study.store';
+import { todayDateKey } from '../src/lib/date';
 
 const TEST_SUPABASE_URL = 'https://example-project.supabase.co';
 const TEST_ANON_KEY = 'anon-test-placeholder-not-a-secret';
@@ -666,7 +668,7 @@ describe('Input Validation, REST Proxy & Body Size Guards', () => {
 });
 
 describe('Study-Time Integrity & SQL Migration Checks', () => {
-  it('ignores client-supplied secs and rejects client-supplied started_at on study endpoints', async () => {
+  it('ignores client-supplied secs and rejects unknown subjects or client timestamps on study endpoints', async () => {
     const recorded = installSupabaseFetchMock((url) => {
       if (url.pathname === '/rest/v1/rpc/tb_study_sync_subjects') {
         return new Response(JSON.stringify(USER_A), { status: 200 });
@@ -684,12 +686,27 @@ describe('Study-Time Integrity & SQL Migration Checks', () => {
     });
     const syncCall = recorded.find((r) => r.url.endsWith('/rpc/tb_study_sync_subjects'));
     assert.ok(syncCall?.body);
-    const parsedArgs = JSON.parse(syncCall.body) as { p_subjects: Array<Record<string, unknown>> };
+    const parsedArgs = JSON.parse(syncCall.body) as {
+      p_subjects: Array<Record<string, unknown>>;
+      p_timezone: string;
+    };
     assert.equal('secs' in parsedArgs.p_subjects[0], false);
+    assert.equal(parsedArgs.p_timezone, 'Asia/Kolkata');
 
-    // Client tries to backdate started_at
+    // Valid existing subject succeeds and forwards trusted server timezone
+    await startStudySession(env, USER_A, { subject_id: 's1' });
+    const startCall = recorded.find((r) => r.url.endsWith('/rpc/tb_study_start_session'));
+    assert.ok(startCall?.body);
+    assert.equal(JSON.parse(startCall.body).p_timezone, 'Asia/Kolkata');
+
+    // Rejects unknown subject ID
+    await assert.rejects(() => startStudySession(env, USER_A, { subject_id: 'does-not-exist' }));
+    // Client tries to backdate started_at or override subject_name
     await assert.rejects(() =>
       startStudySession(env, USER_A, { subject_id: 's1', started_at: 1000000000 }),
+    );
+    await assert.rejects(() =>
+      startStudySession(env, USER_A, { subject_id: 's1', subject_name: 'Fake' }),
     );
     // Rejects invalid subject metadata
     assert.throws(() =>
@@ -724,29 +741,120 @@ describe('Study-Time Integrity & SQL Migration Checks', () => {
           'content-type': 'application/json',
           'cf-connecting-ip': '198.51.100.70',
         },
-        body: JSON.stringify({ subject_id: 's1', subject_name: 'Math' }),
+        body: JSON.stringify({ subject_id: 's1' }),
       }),
       env,
     );
     assert.equal(resp.status, 503);
   });
 
-  it('verifies SQL migration enforces least-privilege views, dynamic user ID type, and locked SECURITY DEFINER RPCs', () => {
+  it('verifies additive migration 000200 handles midnight splitting, timezone validation, verified leaderboard view, and locked helpers', () => {
     const migPath = path.resolve(
       process.cwd(),
       '..',
       'supabase',
       'migrations',
-      '20261220000100_security_hardening_study_integrity.sql',
+      '20261220000200_study_accounting_public_leaderboard.sql',
     );
     const sql = fs.readFileSync(migPath, 'utf8');
-    assert.match(sql, /format_type\(a\.atttypid,\s*a\.atttypmod\)/i);
-    assert.match(sql, /revoke all on public\.leaderboard_view from public, anon, authenticated;/i);
-    assert.match(sql, /grant select on public\.leaderboard_view to service_role;/i);
-    assert.match(sql, /revoke insert, update, delete, truncate on public\.study_history from anon, authenticated;/i);
-    assert.match(sql, /idx_study_sessions_one_active_per_user/i);
-    assert.match(sql, /set search_path = public, pg_temp/i);
-    assert.match(sql, /revoke all on function public\._tb_apply_study_delta[\s\S]+from public, anon, authenticated, service_role;/i);
+    assert.match(sql, /pg_catalog\.pg_timezone_names/i);
+    assert.match(sql, /create or replace view public\.leaderboard_verified_view/i);
+    assert.match(sql, /sh\.source = 'server_verified'/i);
+    assert.match(sql, /revoke all on public\.leaderboard_verified_view from public, anon, authenticated;/i);
+    assert.match(sql, /grant select on public\.leaderboard_verified_view to service_role;/i);
+    assert.match(sql, /_tb_split_and_credit_study_interval/i);
+    assert.match(sql, /_tb_refresh_user_study_snapshot/i);
+    assert.match(sql, /last_heartbeat_at/i);
+    assert.match(sql, /Subject not found for user/i);
+    assert.match(sql, /86400 - v_existing_total/i);
+    assert.match(sql, /revoke all on function public\._tb_validate_timezone[\s\S]+from public, anon, authenticated, service_role;/i);
+    assert.match(sql, /revoke all on function public\._tb_split_and_credit_study_interval[\s\S]+from public, anon, authenticated, service_role;/i);
+    assert.match(sql, /revoke all on function public\._tb_refresh_user_study_snapshot[\s\S]+from public, anon, authenticated, service_role;/i);
+  });
+
+  it('prevents study timer double-counting after reload using server last_heartbeat_at', () => {
+    const origWindow = (globalThis as { window?: unknown }).window;
+    (globalThis as { window?: unknown }).window = {
+      setInterval: () => 1,
+      clearInterval: () => {},
+    };
+    try {
+      const today = todayDateKey();
+      const nowSec = Math.floor(Date.now() / 1000);
+      const startedAt = nowSec - 310;
+      const lastHeartbeatAt = nowSec - 10;
+
+      // Fresh store hydration simulating page reload right after a 300s heartbeat credit
+      useStudyStore.getState().clearOnLogout();
+      useStudyStore.getState().hydrateFromProfile({
+        ...USER_A,
+        study_date: today,
+        study_subjects: [{ id: 's1', name: 'Math', secs: 300, color: '#D6F25A' }],
+        study_timer: {
+          session_id: '99999999-9999-4999-8999-999999999999',
+          subject_id: 's1',
+          subject_name: 'Math',
+          subject_color: '#D6F25A',
+          started_at: startedAt,
+          last_heartbeat_at: lastHeartbeatAt,
+        },
+      });
+
+      const state = useStudyStore.getState();
+      const displayed = state.getLiveSubjectSeconds(state.subjects[0]);
+      // Must be ~310s (300 credited + 10 since heartbeat), NOT ~610s!
+      assert.ok(displayed >= 309 && displayed <= 315, `Expected ~310s after reload, got ${displayed}s`);
+
+      // Subsequent heartbeat advances both secs and last_heartbeat_at — still no double count
+      useStudyStore.getState().hydrateFromProfile(
+        {
+          ...USER_A,
+          study_date: today,
+          study_subjects: [{ id: 's1', name: 'Math', secs: 310, color: '#D6F25A' }],
+          study_timer: {
+            session_id: '99999999-9999-4999-8999-999999999999',
+            subject_id: 's1',
+            subject_name: 'Math',
+            subject_color: '#D6F25A',
+            started_at: startedAt,
+            last_heartbeat_at: nowSec,
+          },
+        },
+        true,
+      );
+      const afterHb = useStudyStore.getState();
+      const displayedAfterHb = afterHb.getLiveSubjectSeconds(afterHb.subjects[0]);
+      assert.ok(
+        displayedAfterHb >= 310 && displayedAfterHb <= 312,
+        `Expected ~310s right after heartbeat, got ${displayedAfterHb}s`,
+      );
+
+      // Stopping clears active timer cleanly
+      useStudyStore.getState().hydrateFromProfile({
+        ...USER_A,
+        study_date: today,
+        study_subjects: [{ id: 's1', name: 'Math', secs: 310, color: '#D6F25A' }],
+        study_timer: null,
+      });
+      assert.equal(useStudyStore.getState().activeTimer, null);
+      assert.equal(useStudyStore.getState().getLiveSubjectSeconds(useStudyStore.getState().subjects[0]), 310);
+
+      // Malformed timer missing both timestamps is safely ignored
+      useStudyStore.getState().hydrateFromProfile({
+        ...USER_A,
+        study_date: today,
+        study_subjects: [{ id: 's1', name: 'Math', secs: 100, color: '#D6F25A' }],
+        study_timer: {
+          subject_id: 's1',
+          subject_name: 'Math',
+          started_at: 0,
+        },
+      });
+      assert.equal(useStudyStore.getState().activeTimer, null);
+    } finally {
+      useStudyStore.getState().clearOnLogout();
+      (globalThis as { window?: unknown }).window = origWindow;
+    }
   });
 });
 
@@ -783,9 +891,9 @@ describe('Supabase Secret-Key Header Protection', () => {
 });
 
 describe('Leaderboard, Readiness & Liveness', () => {
-  it('requires auth on /api/leaderboard and returns only explicit safe fields', async () => {
-    installSupabaseFetchMock((url) => {
-      if (url.pathname === '/rest/v1/leaderboard_view') {
+  it('serves verified /api/leaderboard publicly without PII, enforces IP rate limits, and keeps private routes 401', async () => {
+    const recorded = installSupabaseFetchMock((url) => {
+      if (url.pathname === '/rest/v1/leaderboard_verified_view') {
         return new Response(
           JSON.stringify([
             {
@@ -795,8 +903,6 @@ describe('Leaderboard, Readiness & Liveness', () => {
               auth_id: USER_B.auth_id,
               avatar_url: 'javascript:alert(1)',
               total_study_seconds: 7200,
-              today_study_seconds: 1200,
-              study_date: '2026-12-20',
               xp_total: 100,
               current_level: 2,
             },
@@ -804,34 +910,100 @@ describe('Leaderboard, Readiness & Liveness', () => {
           { status: 200 },
         );
       }
+      if (url.pathname === '/rest/v1/study_history') {
+        return new Response(
+          JSON.stringify([{ user_id: USER_A.id, total_secs: 900 }]),
+          { status: 200 },
+        );
+      }
       return null;
     });
-    const env = makeEnv(createAllowAllLimiter());
+    const { fetcher } = createMockLimiterFetcher({ leaderboard: 2, preauth_burst: 50, preauth_sustained: 200 });
+    const env = makeEnv(fetcher);
 
-    const unauth = await handleApiRequest(
+    // Anonymous all-time leaderboard succeeds WITHOUT hitting /auth/v1/user
+    const anonAll = await handleApiRequest(
       new Request('https://taskboard-5w6.pages.dev/api/leaderboard?date=all', {
         headers: { 'cf-connecting-ip': '198.51.100.80' },
       }),
       env,
     );
-    assert.equal(unauth.status, 401);
-
-    const authed = await handleApiRequest(
-      new Request('https://taskboard-5w6.pages.dev/api/leaderboard?date=all', {
-        headers: {
-          authorization: 'Bearer token-user-a',
-          'cf-connecting-ip': '198.51.100.80',
-        },
-      }),
-      env,
-    );
-    assert.equal(authed.status, 200);
-    assert.equal(authed.headers.get('cache-control'), 'private, max-age=15');
-    const rows = (await authed.json()) as Array<Record<string, unknown>>;
+    assert.equal(anonAll.status, 200);
+    assert.equal(anonAll.headers.get('cache-control'), 'public, max-age=30, stale-while-revalidate=30');
+    const rows = (await anonAll.json()) as Array<Record<string, unknown>>;
     assert.equal(rows.length, 1);
     assert.equal('email' in rows[0], false);
     assert.equal('auth_id' in rows[0], false);
     assert.equal(rows[0].avatar_url, null);
+    assert.ok(!recorded.some((r) => r.url.includes('/auth/v1/user')));
+
+    // Anonymous daily leaderboard explicitly filters source=eq.server_verified
+    const anonDaily = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/leaderboard?date=2026-12-20', {
+        headers: { 'cf-connecting-ip': '198.51.100.80' },
+      }),
+      env,
+    );
+    assert.equal(anonDaily.status, 200);
+    const histCall = recorded.find((r) => r.url.includes('/rest/v1/study_history'));
+    assert.ok(histCall);
+    assert.ok(histCall.url.includes('source=eq.server_verified'));
+    assert.ok(histCall.url.includes('total_secs=gt.0'));
+
+    // 3rd anonymous hit hits IP leaderboard rate limit (429)
+    const anonLimited = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/leaderboard?date=all', {
+        headers: { 'cf-connecting-ip': '198.51.100.80' },
+      }),
+      env,
+    );
+    assert.equal(anonLimited.status, 429);
+    assert.equal(anonLimited.headers.get('retry-after'), '60');
+
+    // Invalid query parameters rejected
+    const badParam = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/leaderboard?date=all&extra=1', {
+        headers: { 'cf-connecting-ip': '198.51.100.81' },
+      }),
+      env,
+    );
+    assert.equal(badParam.status, 400);
+
+    // Private routes remain strictly 401 without Bearer token
+    for (const priv of ['/api/me', '/api/tasks', '/api/rest/users', '/api/rest/leaderboard_view']) {
+      const privResp = await handleApiRequest(
+        new Request(`https://taskboard-5w6.pages.dev${priv}`, {
+          headers: { 'cf-connecting-ip': '198.51.100.82' },
+        }),
+        env,
+      );
+      assert.equal(privResp.status, 401, `Expected 401 for anonymous ${priv}`);
+    }
+
+    // Authenticated callers cannot bypass /api/leaderboard via generic REST
+    const bypass = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/rest/leaderboard_view', {
+        headers: {
+          authorization: 'Bearer token-user-a',
+          'cf-connecting-ip': '198.51.100.83',
+        },
+      }),
+      env,
+    );
+    assert.equal(bypass.status, 403);
+  });
+
+  it('verifies enforced CSP narrows img-src to Google avatars and Worker uses pinned Wrangler', () => {
+    const headersFile = fs.readFileSync(path.resolve(process.cwd(), 'public', '_headers'), 'utf8');
+    assert.match(headersFile, /img-src 'self' https:\/\/\*\.googleusercontent\.com data:/);
+    assert.doesNotMatch(headersFile, /img-src 'self' https:(?!\/\/)/);
+    assert.doesNotMatch(headersFile, /Content-Security-Policy-Report-Only/);
+
+    const workerPkg = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), '..', 'workers', 'rate-limiter', 'package.json'), 'utf8'),
+    ) as { scripts: Record<string, string> };
+    assert.match(workerPkg.scripts.deploy, /wrangler\.js deploy --config wrangler\.jsonc/);
+    assert.doesNotMatch(workerPkg.scripts.deploy, /npx\s+wrangler/);
   });
 
   it('caches readiness probe briefly and never hits DB for /api/health', async () => {

@@ -49,7 +49,7 @@ export const ALLOWED_REST_SELECT_COLUMNS: Record<string, Set<string>> = {
     'updated_at',
   ]),
   quick_notes: new Set(['id', 'user_id', 'content', 'updated_at', 'created_at']),
-  study_history: new Set(['id', 'user_id', 'date', 'subjects', 'total_secs', 'updated_at', 'created_at']),
+  study_history: new Set(['id', 'user_id', 'date', 'subjects', 'total_secs', 'source', 'updated_at', 'created_at']),
   leaderboard_view: new Set([
     'id',
     'name',
