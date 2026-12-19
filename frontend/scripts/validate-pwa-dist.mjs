@@ -58,7 +58,7 @@ for (const expected of requiredIcons) {
   const entry = manifest.icons.find(icon =>
     icon.src === expected.src &&
     icon.sizes === `${expected.width}x${expected.height}` &&
-    (icon.purpose || 'any').split(/\\s+/).includes(expected.purpose),
+    (icon.purpose || 'any') === expected.purpose,
   );
   assert.ok(entry, `Manifest is missing required icon declaration: ${expected.src}`);
   assertPng(expected.src.slice(1), expected.width, expected.height);
