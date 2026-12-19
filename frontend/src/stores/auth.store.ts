@@ -19,6 +19,8 @@ interface AuthState {
 }
 
 let _unsubscribeAuth: (() => void) | null = null;
+let _inFlightToken: string | null = null;
+let _lastSyncedToken: string | null = null;
 
 function mapSession(sbSession: Session | null): {
   session: AuthSession | null;
@@ -99,6 +101,8 @@ export const useAuthStore = create<AuthState>((set) => ({
     const syncFromSession = async (sbSession: Session | null) => {
       const { session, authUser } = mapSession(sbSession);
       if (!session) {
+        _inFlightToken = null;
+        _lastSyncedToken = null;
         set({
           initialized: true,
           loading: false,
@@ -109,8 +113,14 @@ export const useAuthStore = create<AuthState>((set) => ({
         return;
       }
 
+      if (_inFlightToken === session.access_token || _lastSyncedToken === session.access_token) {
+        return;
+      }
+      _inFlightToken = session.access_token;
+
       try {
         const profile = await profileService.getMe();
+        _lastSyncedToken = session.access_token;
         set({
           initialized: true,
           loading: false,
@@ -120,6 +130,7 @@ export const useAuthStore = create<AuthState>((set) => ({
           profile,
         });
       } catch (err) {
+        _lastSyncedToken = null;
         set({
           initialized: true,
           loading: false,
@@ -131,6 +142,10 @@ export const useAuthStore = create<AuthState>((set) => ({
           authUser: null,
           profile: null,
         });
+      } finally {
+        if (_inFlightToken === session.access_token) {
+          _inFlightToken = null;
+        }
       }
     };
 
@@ -161,6 +176,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (event === 'SIGNED_OUT') {
+        _inFlightToken = null;
+        _lastSyncedToken = null;
         set({
           initialized: true,
           loading: false,
@@ -189,6 +206,8 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch {
       // Clear local state regardless of network failures on logout
     }
+    _inFlightToken = null;
+    _lastSyncedToken = null;
     set({
       session: null,
       authUser: null,

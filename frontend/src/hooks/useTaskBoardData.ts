@@ -195,7 +195,9 @@ export function useLeaderboardQuery(dateParam: string) {
     queryKey: queryKeys.leaderboard(dateParam),
     queryFn: () => leaderboardService.get(dateParam),
     enabled: Boolean(userId),
-    refetchInterval: 20_000,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
   });
 }
 

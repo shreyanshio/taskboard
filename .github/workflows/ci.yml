@@ -1,0 +1,59 @@
+name: CI & Security Checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Typecheck frontend and Pages Functions
+        run: npm run typecheck
+
+      - name: Typecheck Rate Limiter Worker
+        working-directory: workers/rate-limiter
+        run: npm run typecheck
+
+      - name: Run automated security regression tests
+        run: npm test
+
+      - name: Production dependency audit
+        run: npm audit --omit=dev
+
+      - name: Full dependency audit
+        run: npm audit
+
+      - name: Build frontend production bundle
+        run: npm run build
+
+      - name: Scan frontend bundle for secrets and source maps
+        run: npm run scan:dist
+
+      - name: Validate Pages Functions build
+        run: npm run validate:pages
+
+      - name: Validate Rate Limiter Worker build (dry-run)
+        working-directory: workers/rate-limiter
+        run: npm run validate

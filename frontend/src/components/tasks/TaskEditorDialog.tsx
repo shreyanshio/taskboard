@@ -8,11 +8,11 @@ import { FormField, Input, Select, Textarea } from '@/components/ui/Input';
 import type { Task } from '@/types';
 
 const editSchema = z.object({
-  title: z.string().min(1, 'Title is required').max(300),
+  title: z.string().trim().min(1, 'Title is required').max(300),
   description: z.string().max(5000).optional(),
-  category: z.string(),
-  priority: z.string(),
-  date: z.string().min(1, 'Date is required'),
+  category: z.enum(['study', 'work', 'personal', 'health', 'other']),
+  priority: z.enum(['low', 'normal', 'high']),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Select a valid date'),
   time: z.string().optional(),
 });
 
@@ -22,6 +22,21 @@ interface TaskEditorDialogProps {
   task: Task | null;
   onClose: () => void;
   onSave: (taskId: string, values: EditValues) => Promise<void>;
+}
+
+const VALID_CATEGORIES = ['study', 'work', 'personal', 'health', 'other'] as const;
+const VALID_PRIORITIES = ['low', 'normal', 'high'] as const;
+
+function toCategory(value: string | undefined): EditValues['category'] {
+  return VALID_CATEGORIES.includes(value as EditValues['category'])
+    ? (value as EditValues['category'])
+    : 'study';
+}
+
+function toPriority(value: string | undefined): EditValues['priority'] {
+  return VALID_PRIORITIES.includes(value as EditValues['priority'])
+    ? (value as EditValues['priority'])
+    : 'normal';
 }
 
 export function TaskEditorDialog({ task, onClose, onSave }: TaskEditorDialogProps) {
@@ -42,8 +57,8 @@ export function TaskEditorDialog({ task, onClose, onSave }: TaskEditorDialogProp
       form.reset({
         title: task.title,
         description: task.description || '',
-        category: task.category || 'study',
-        priority: task.priority || 'normal',
+        category: toCategory(task.category),
+        priority: toPriority(task.priority),
         date: task.date,
         time: task.time || '',
       });

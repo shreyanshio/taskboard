@@ -40,13 +40,13 @@ const SubjectTimerRow = React.memo(function SubjectTimerRow({
   );
   const liveSecs = useStudyStore((s) =>
     s.activeTimer && String(s.activeTimer.subject_id) === String(subject.id)
-      ? s.baseSecsOnStart + Math.max(0, s.nowEpoch - s.activeTimer.started_at)
+      ? s.baseSecsOnStart + Math.max(0, s.nowEpoch - s.liveAnchorEpoch)
       : subject.secs,
   );
   const maxSubjSecs = useStudyStore((s) => {
     const vals = s.subjects.map((sub) =>
       s.activeTimer && String(s.activeTimer.subject_id) === String(sub.id)
-        ? s.baseSecsOnStart + Math.max(0, s.nowEpoch - s.activeTimer.started_at)
+        ? s.baseSecsOnStart + Math.max(0, s.nowEpoch - s.liveAnchorEpoch)
         : sub.secs,
     );
     return Math.max(...vals, 1);

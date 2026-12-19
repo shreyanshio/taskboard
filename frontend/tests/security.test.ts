@@ -1,0 +1,895 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, it, afterEach } from 'node:test';
+import { z } from 'zod';
+import { handleApiRequest, parseJsonBody } from '../functions/api/[[path]]';
+import { getOrCreateProfile } from '../functions/_lib/profiles';
+import {
+  enforceRateLimit,
+  getTrustedClientIp,
+  hashRateLimitKey,
+} from '../functions/_lib/rateLimit';
+import { computeRoutineAnalytics } from '../functions/_lib/routines';
+import {
+  checkDatabaseReadiness,
+  resetReadinessCacheForTest,
+  sbRequest,
+  sbRpc,
+} from '../functions/_lib/supabase';
+import {
+  sanitizeStudySubjectMetadata,
+  startStudySession,
+  syncStudyMetadata,
+} from '../functions/_lib/study';
+import type { Env, UserProfile } from '../functions/_lib/types';
+import {
+  restrictedParams,
+  sanitizeSafeUrl,
+  validateIsoDate,
+  validateProfilePatch,
+  validateQuickNotePayload,
+  validateRoutineCreate,
+  validateRoutineLogCreate,
+  validateSubtasks,
+  validateTaskCreate,
+  validateTaskPatch,
+} from '../functions/_lib/validation';
+import rateLimiterWorker, {
+  type RateLimiterEnv,
+} from '../../workers/rate-limiter/src/index';
+import { parseRetryAfterHeader, shouldRetryApiError, ApiError } from '../src/lib/api';
+import { sanitizeImageUrl } from '../src/lib/url';
+
+const TEST_SUPABASE_URL = 'https://example-project.supabase.co';
+const TEST_ANON_KEY = 'anon-test-placeholder-not-a-secret';
+const TEST_SERVICE_KEY = 'sb_secret_test_placeholder_00000000';
+
+const USER_A: UserProfile = {
+  id: '11111111-1111-4111-8111-111111111111',
+  auth_id: 'aaaa1111-1111-4111-8111-111111111111',
+  name: 'Alice Student',
+  email: 'alice@example.com',
+  avatar_url: 'https://lh3.googleusercontent.com/a/alice',
+  total_study_seconds: 3600,
+  today_study_seconds: 600,
+  study_date: '2026-12-20',
+  study_subjects: [{ id: 's1', name: 'Math', secs: 600, color: '#D6F25A' }],
+  study_timer: null,
+};
+
+const USER_B: UserProfile = {
+  id: '22222222-2222-4222-8222-222222222222',
+  auth_id: 'bbbb2222-2222-4222-8222-222222222222',
+  name: 'Bob Student',
+  email: 'bob@example.com',
+  avatar_url: 'https://lh3.googleusercontent.com/a/bob',
+  total_study_seconds: 7200,
+  today_study_seconds: 1200,
+  study_date: '2026-12-20',
+  study_subjects: [{ id: 's2', name: 'Physics', secs: 1200, color: '#9CA7B1' }],
+  study_timer: null,
+};
+
+interface LimiterCall {
+  policy: string;
+  category: string;
+  keyHash: string;
+  weight: number;
+}
+
+function createAllowAllLimiter(calls: LimiterCall[] = []): Fetcher {
+  return {
+    async fetch(_input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+      const body = JSON.parse(String(init?.body ?? '{}')) as LimiterCall;
+      calls.push(body);
+      return new Response(
+        JSON.stringify({
+          allowed: true,
+          retryAfter: 0,
+          policy: body.policy,
+          windowSeconds: 60,
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    },
+  } as Fetcher;
+}
+
+function createCountingLimiterEnv(limits: Record<string, number>): {
+  env: RateLimiterEnv;
+  counts: Map<string, number>;
+} {
+  const counts = new Map<string, number>();
+  const makeBinding = (name: string, max: number) => ({
+    async limit({ key }: { key: string }): Promise<{ success: boolean }> {
+      const fullKey = `${name}:${key}`;
+      const next = (counts.get(fullKey) ?? 0) + 1;
+      counts.set(fullKey, next);
+      return { success: next <= max };
+    },
+  });
+
+  const env: RateLimiterEnv = {
+    RL_PREAUTH_BURST: makeBinding('RL_PREAUTH_BURST', limits.preauth_burst ?? 30),
+    RL_PREAUTH_SUSTAINED: makeBinding('RL_PREAUTH_SUSTAINED', limits.preauth_sustained ?? 120),
+    RL_AUTH_VERIFY: makeBinding('RL_AUTH_VERIFY', limits.auth_verify ?? 45),
+    RL_READ: makeBinding('RL_READ', limits.read ?? 120),
+    RL_WRITE: makeBinding('RL_WRITE', limits.write ?? 40),
+    RL_EXPENSIVE: makeBinding('RL_EXPENSIVE', limits.expensive ?? 20),
+    RL_STUDY_SYNC: makeBinding('RL_STUDY_SYNC', limits.study_sync ?? 30),
+    RL_STUDY_HISTORY: makeBinding('RL_STUDY_HISTORY', limits.study_history ?? 20),
+    RL_LEADERBOARD: makeBinding('RL_LEADERBOARD', limits.leaderboard ?? 30),
+    RL_BOOTSTRAP: makeBinding('RL_BOOTSTRAP', limits.bootstrap ?? 20),
+    RL_READY: makeBinding('RL_READY', limits.ready ?? 10),
+    RL_REST_READ: makeBinding('RL_REST_READ', limits.rest_read ?? 100),
+    RL_REST_WRITE: makeBinding('RL_REST_WRITE', limits.rest_write ?? 30),
+    RL_ABUSE: makeBinding('RL_ABUSE', limits.abuse ?? 20),
+  };
+  return { env, counts };
+}
+
+function createMockLimiterFetcher(limits: Record<string, number> = {}): {
+  fetcher: Fetcher;
+  calls: LimiterCall[];
+} {
+  const { env } = createCountingLimiterEnv(limits);
+  const calls: LimiterCall[] = [];
+  const fetcher = {
+    async fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+      const bodyStr = String(init?.body ?? '{}');
+      try {
+        calls.push(JSON.parse(bodyStr) as LimiterCall);
+      } catch {
+        // let worker reject invalid JSON
+      }
+      return rateLimiterWorker.fetch(
+        new Request(typeof input === 'string' ? input : input.toString(), init),
+        env,
+      );
+    },
+  } as Fetcher;
+  return { fetcher, calls };
+}
+
+function makeEnv(limiter?: Fetcher): Env {
+  return {
+    SUPABASE_URL: TEST_SUPABASE_URL,
+    SUPABASE_ANON_KEY: TEST_ANON_KEY,
+    SUPABASE_SERVICE_ROLE_KEY: TEST_SERVICE_KEY,
+    APP_TIMEZONE: 'Asia/Kolkata',
+    RATE_LIMITER: limiter,
+  };
+}
+
+const originalFetch = globalThis.fetch;
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  resetReadinessCacheForTest();
+});
+
+function installSupabaseFetchMock(
+  handler?: (url: URL, init: RequestInit | undefined) => Response | null,
+) {
+  const recorded: Array<{ url: string; method: string; headers: Headers; body: string | null }> = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    const url = new URL(rawUrl);
+    const headers = new Headers(init?.headers);
+    const body = typeof init?.body === 'string' ? init.body : null;
+    recorded.push({ url: rawUrl, method: (init?.method ?? 'GET').toUpperCase(), headers, body });
+
+    if (handler) {
+      const custom = handler(url, init);
+      if (custom) return custom;
+    }
+
+    // Auth getUser mock
+    if (url.pathname === '/auth/v1/user') {
+      const auth = headers.get('authorization') || '';
+      if (auth === 'Bearer token-user-a') {
+        return new Response(
+          JSON.stringify({ id: USER_A.auth_id, email: USER_A.email, user_metadata: { full_name: USER_A.name } }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      if (auth === 'Bearer token-user-b') {
+        return new Response(
+          JSON.stringify({ id: USER_B.auth_id, email: USER_B.email, user_metadata: { full_name: USER_B.name } }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify({ message: 'Invalid JWT' }), {
+        status: 401,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+
+    // Users lookup
+    if (url.pathname === '/rest/v1/users' && (init?.method ?? 'GET').toUpperCase() === 'GET') {
+      const authFilter = url.searchParams.get('auth_id');
+      if (authFilter === `eq.${USER_A.auth_id}`) {
+        return new Response(JSON.stringify([USER_A]), { status: 200 });
+      }
+      if (authFilter === `eq.${USER_B.auth_id}`) {
+        return new Response(JSON.stringify([USER_B]), { status: 200 });
+      }
+      return new Response(JSON.stringify([{ id: USER_A.id, name: USER_A.name, avatar_url: USER_A.avatar_url }]), {
+        status: 200,
+      });
+    }
+
+    return new Response(JSON.stringify([]), { status: 200 });
+  }) as typeof fetch;
+  return recorded;
+}
+
+describe('Rate Limiter Worker', () => {
+  it('rejects non-/check routes and non-POST methods', async () => {
+    const { env } = createCountingLimiterEnv({});
+    const r404 = await rateLimiterWorker.fetch(new Request('https://internal/other', { method: 'POST' }), env);
+    assert.equal(r404.status, 404);
+    const r405 = await rateLimiterWorker.fetch(new Request('https://internal/check', { method: 'GET' }), env);
+    assert.equal(r405.status, 405);
+  });
+
+  it('rejects oversized body, unknown fields, invalid policy, malformed keyHash, and invalid weight', async () => {
+    const { env } = createCountingLimiterEnv({});
+    const validHash = 'a'.repeat(32);
+
+    const oversized = await rateLimiterWorker.fetch(
+      new Request('https://internal/check', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ policy: 'read', keyHash: validHash, extra: 'x'.repeat(2500) }),
+      }),
+      env,
+    );
+    assert.equal(oversized.status, 413);
+
+    for (const payload of [
+      { policy: 'unknown', keyHash: validHash },
+      { policy: 'read', keyHash: 'not-hex!' },
+      { policy: 'read', keyHash: validHash, weight: 11 },
+      { policy: 'read', keyHash: validHash, weight: 0 },
+      { policy: 'read', keyHash: validHash, category: 'bad category!' },
+      { policy: 'read', keyHash: validHash, surprise: true },
+    ]) {
+      const resp = await rateLimiterWorker.fetch(
+        new Request('https://internal/check', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload),
+        }),
+        env,
+      );
+      assert.equal(resp.status, 400);
+    }
+  });
+
+  it('enforces weighted consumption and returns Retry-After without echoing keyHash', async () => {
+    const { env } = createCountingLimiterEnv({ rest_write: 5 });
+    const keyHash = 'b'.repeat(32);
+
+    const first = await rateLimiterWorker.fetch(
+      new Request('https://internal/check', {
+        method: 'POST',
+        body: JSON.stringify({ policy: 'rest_write', category: 'tasks', keyHash, weight: 4 }),
+      }),
+      env,
+    );
+    const firstJson = (await first.json()) as Record<string, unknown>;
+    assert.equal(firstJson.allowed, true);
+    assert.ok(!JSON.stringify(firstJson).includes(keyHash));
+
+    const second = await rateLimiterWorker.fetch(
+      new Request('https://internal/check', {
+        method: 'POST',
+        body: JSON.stringify({ policy: 'rest_write', category: 'tasks', keyHash, weight: 2 }),
+      }),
+      env,
+    );
+    const secondJson = (await second.json()) as Record<string, unknown>;
+    assert.equal(secondJson.allowed, false);
+    assert.equal(secondJson.retryAfter, 60);
+    assert.ok(!JSON.stringify(secondJson).includes(keyHash));
+  });
+
+  it('fails closed with 503 when binding throws or returns invalid result', async () => {
+    const { env } = createCountingLimiterEnv({});
+    env.RL_READ = {
+      async limit() {
+        throw new Error('binding boom');
+      },
+    };
+    const rErr = await rateLimiterWorker.fetch(
+      new Request('https://internal/check', {
+        method: 'POST',
+        body: JSON.stringify({ policy: 'read', keyHash: 'c'.repeat(32) }),
+      }),
+      env,
+    );
+    assert.equal(rErr.status, 503);
+
+    env.RL_READ = {
+      async limit() {
+        return {} as { success: boolean };
+      },
+    };
+    const rBad = await rateLimiterWorker.fetch(
+      new Request('https://internal/check', {
+        method: 'POST',
+        body: JSON.stringify({ policy: 'read', keyHash: 'c'.repeat(32) }),
+      }),
+      env,
+    );
+    assert.equal(rBad.status, 503);
+  });
+});
+
+describe('Pages Function Rate Limiting & Abuse Resistance', () => {
+  it('uses CF-Connecting-IP only and hashes identities before calling limiter', async () => {
+    const req = new Request('https://taskboard-5w6.pages.dev/api/health', {
+      headers: {
+        'x-forwarded-for': '1.2.3.4',
+        'x-real-ip': '5.6.7.8',
+        'cf-connecting-ip': '203.0.113.9',
+      },
+    });
+    assert.equal(getTrustedClientIp(req), '203.0.113.9');
+
+    const spoofReq = new Request('https://taskboard-5w6.pages.dev/api/health', {
+      headers: { 'x-forwarded-for': '9.9.9.9' },
+    });
+    assert.equal(getTrustedClientIp(spoofReq), 'missing-ip');
+
+    const hash = await hashRateLimitKey('tb-rl-v1:read:tasks:203.0.113.9');
+    assert.match(hash, /^[a-f0-9]{32}$/);
+    assert.ok(!hash.includes('203.0.113.9'));
+
+    const calls: LimiterCall[] = [];
+    const env = makeEnv(createAllowAllLimiter(calls));
+    const resp = await handleApiRequest(req, env);
+    assert.equal(resp.status, 200);
+    assert.ok(calls.length >= 2);
+    for (const call of calls) {
+      assert.ok(!call.keyHash.includes('203.0.113.9'));
+    }
+  });
+
+  it('fails safely with 503 + Retry-After when RATE_LIMITER binding is missing or broken', async () => {
+    const req = new Request('https://taskboard-5w6.pages.dev/api/health');
+    const missingResp = await handleApiRequest(req, makeEnv(undefined));
+    assert.equal(missingResp.status, 503);
+    assert.equal(missingResp.headers.get('retry-after'), '5');
+
+    const brokenLimiter = {
+      async fetch() {
+        return new Response('not-json', { status: 200 });
+      },
+    } as Fetcher;
+    const brokenResp = await handleApiRequest(req, makeEnv(brokenLimiter));
+    assert.equal(brokenResp.status, 503);
+    assert.equal(brokenResp.headers.get('retry-after'), '5');
+  });
+
+  it('enforces readiness limit with 429 and Retry-After', async () => {
+    installSupabaseFetchMock();
+    const { fetcher } = createMockLimiterFetcher({ ready: 2, preauth_burst: 30, preauth_sustained: 120 });
+    const env = makeEnv(fetcher);
+
+    for (let i = 0; i < 2; i++) {
+      const ok = await handleApiRequest(
+        new Request('https://taskboard-5w6.pages.dev/api/ready', {
+          headers: { 'cf-connecting-ip': '198.51.100.10' },
+        }),
+        env,
+      );
+      assert.equal(ok.status, 200);
+    }
+
+    const blocked = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/ready', {
+        headers: { 'cf-connecting-ip': '198.51.100.10' },
+      }),
+      env,
+    );
+    assert.equal(blocked.status, 429);
+    assert.equal(blocked.headers.get('retry-after'), '60');
+    assert.equal(blocked.headers.get('ratelimit-remaining'), null);
+  });
+
+  it('gives separate users independent limits and prevents /api/tasks vs /api/rest/tasks bypass', async () => {
+    installSupabaseFetchMock((url, init) => {
+      if (url.pathname === '/rest/v1/tasks' && init?.method === 'POST') {
+        return new Response(JSON.stringify([{ id: 't1', title: 'Hello' }]), { status: 201 });
+      }
+      return null;
+    });
+    const { fetcher, calls } = createMockLimiterFetcher({ write: 2, preauth_burst: 50, preauth_sustained: 200, auth_verify: 50 });
+    const env = makeEnv(fetcher);
+    const makePost = (pathUrl: string, token: string) =>
+      new Request(`https://taskboard-5w6.pages.dev${pathUrl}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${token}`,
+          'cf-connecting-ip': '198.51.100.22',
+        },
+        body: JSON.stringify({ title: 'Study', date: '2026-12-20' }),
+      });
+
+    assert.equal((await handleApiRequest(makePost('/api/tasks', 'token-user-a'), env)).status, 200);
+    assert.equal((await handleApiRequest(makePost('/api/rest/tasks', 'token-user-a'), env)).status, 200);
+    // 3rd write by User A across equivalent routes must hit 429
+    const userABlocked = await handleApiRequest(makePost('/api/tasks///', 'token-user-a'), env);
+    assert.equal(userABlocked.status, 429);
+    // User B remains unaffected
+    const userBOk = await handleApiRequest(makePost('/api/tasks', 'token-user-b'), env);
+    assert.equal(userBOk.status, 200);
+    assert.ok(calls.some((c) => c.policy === 'write' && c.category === 'tasks'));
+  });
+
+  it('blocks encoded slash, path traversal, and malformed percent-encoding with 400 under abuse policy', async () => {
+    const calls: LimiterCall[] = [];
+    const env = makeEnv(createAllowAllLimiter(calls));
+    for (const badPath of ['/api/rest/tasks%2fusers', '/api/rest/%ZZ']) {
+      const resp = await handleApiRequest(
+        new Request(`https://taskboard-5w6.pages.dev${badPath}`, {
+          headers: { 'cf-connecting-ip': '198.51.100.55' },
+        }),
+        env,
+      );
+      assert.equal(resp.status, 400, `Expected 400 for ${badPath}`);
+    }
+    // Undici's `new Request` normalizes dot-segments before our handler runs;
+    // simulate an unnormalized edge request URL carrying `%2e%2e`.
+    const traversalResp = await handleApiRequest(
+      {
+        url: 'https://taskboard-5w6.pages.dev/api/tasks/%2e%2e/me',
+        method: 'GET',
+        headers: new Headers({ 'cf-connecting-ip': '198.51.100.55' }),
+      } as Request,
+      env,
+    );
+    assert.equal(traversalResp.status, 400, 'Expected 400 for unnormalized %2e%2e traversal');
+    assert.ok(calls.some((c) => c.policy === 'abuse'));
+  });
+
+  it('prevents enforceRateLimit from using raw identities and enforces weight clamping', async () => {
+    const calls: LimiterCall[] = [];
+    const env = makeEnv(createAllowAllLimiter(calls));
+    await enforceRateLimit(env, {
+      policy: 'rest_write',
+      identity: USER_A.id.toString(),
+      category: 'tasks',
+      weight: 99,
+    });
+    assert.equal(calls[0].weight, 10);
+    assert.ok(!calls[0].keyHash.includes(String(USER_A.id)));
+  });
+});
+
+describe('Authentication & Profile Initialization', () => {
+  it('returns 401 for missing, empty, or invalid bearer tokens', async () => {
+    installSupabaseFetchMock();
+    const env = makeEnv(createAllowAllLimiter());
+
+    const noTok = await handleApiRequest(new Request('https://taskboard-5w6.pages.dev/api/me'), env);
+    assert.equal(noTok.status, 401);
+
+    const emptyTok = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/me', { headers: { authorization: 'Bearer   ' } }),
+      env,
+    );
+    assert.equal(emptyTok.status, 401);
+
+    const badTok = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/me', { headers: { authorization: 'Bearer invalid-jwt' } }),
+      env,
+    );
+    assert.equal(badTok.status, 401);
+  });
+
+  it('recovers cleanly from concurrent first-login 409 conflict', async () => {
+    let getCount = 0;
+    installSupabaseFetchMock((url, init) => {
+      if (url.pathname === '/rest/v1/users' && (init?.method ?? 'GET') === 'GET') {
+        getCount++;
+        return new Response(JSON.stringify(getCount === 1 ? [] : [USER_A]), { status: 200 });
+      }
+      if (url.pathname === '/rest/v1/users' && init?.method === 'POST') {
+        return new Response(JSON.stringify({ message: 'duplicate key' }), { status: 409 });
+      }
+      return null;
+    });
+    const profile = await getOrCreateProfile(makeEnv(createAllowAllLimiter()), {
+      id: USER_A.auth_id,
+      email: USER_A.email,
+      user_metadata: { full_name: USER_A.name },
+    });
+    assert.equal(profile.id, USER_A.id);
+    assert.equal(getCount, 2);
+  });
+});
+
+describe('Input Validation, REST Proxy & Body Size Guards', () => {
+  it('enforces streaming UTF-8 body size cap even without Content-Length header', async () => {
+    const oversizedStream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array(70 * 1024).fill(0x61));
+        controller.close();
+      },
+    });
+    const req = new Request('https://taskboard-5w6.pages.dev/api/tasks', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: oversizedStream,
+      duplex: 'half',
+    } as RequestInit);
+
+    await assert.rejects(() => parseJsonBody(req), (err: unknown) => {
+      return err instanceof Error && (err as { status?: number }).status === 413;
+    });
+  });
+
+  it('rejects non-JSON Content-Type with 415', async () => {
+    const req = new Request('https://taskboard-5w6.pages.dev/api/tasks', {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: '{"title":"hi"}',
+    });
+    await assert.rejects(() => parseJsonBody(req), (err: unknown) => {
+      return err instanceof Error && (err as { status?: number }).status === 415;
+    });
+  });
+
+  it('strictly validates dates, booleans, enums, subtasks, quick notes, routines, and URLs', () => {
+    assert.throws(() => validateIsoDate('2026-02-30'));
+    assert.throws(() => validateIsoDate('1999-12-31'));
+    assert.equal(validateIsoDate('2026-12-20'), '2026-12-20');
+
+    // No silent coercion of "false" -> true
+    assert.throws(() => validateTaskCreate({ title: 'Test', date: '2026-12-20', pinned: 'false' }));
+    assert.throws(() => validateTaskPatch({ done: 'false' }));
+    assert.throws(() => validateTaskCreate({ title: 'Test', date: '2026-12-20', category: 'invalid' }));
+    assert.throws(() => validateTaskCreate({ title: 'Test', date: '2026-12-20', priority: 'urgent' }));
+    assert.throws(() => validateTaskCreate({ title: 'Test', date: '2026-12-20', time: '25:99' }));
+    assert.throws(() => validateSubtasks([{ text: 'ok', done: 'yes' }]));
+    assert.throws(() => validateSubtasks([{ text: 'ok', done: true, extra: 1 }]));
+    assert.throws(() => validateSubtasks(Array.from({ length: 51 }, () => ({ text: 'x', done: false }))));
+    assert.throws(() => validateQuickNotePayload({ content: 'a'.repeat(20_001) }));
+    assert.throws(() => validateRoutineCreate({ name: 'Read', order: 1.5 }));
+    assert.throws(() => validateRoutineLogCreate({ routine_id: 'r1', date: '2026-12-20', done: 1 }));
+
+    // Server overwrites quick_notes.updated_at
+    const note = validateQuickNotePayload({ content: 'hello', updated_at: '2099-01-01T00:00:00Z' });
+    assert.ok(note.updated_at.startsWith(String(new Date().getUTCFullYear())));
+
+    // Profile validation rejects protected fields, bad layout_sort, non-https avatar, credentials
+    assert.throws(() => validateProfilePatch({ xp_total: 999999 }));
+    assert.throws(() => validateProfilePatch({ layout_sort: 'arbitrary-sql' }));
+    assert.throws(() => validateProfilePatch({ name: { bad: true } }));
+    assert.throws(() => sanitizeSafeUrl('http://example.com/a.png', 'avatar_url', { httpsOnly: true }));
+    assert.throws(() => sanitizeSafeUrl('https://user:pass@example.com/a.png', 'avatar_url', { httpsOnly: true }));
+    assert.throws(() => sanitizeSafeUrl('javascript:alert(1)', 'avatar_url', { httpsOnly: true }));
+    assert.equal(
+      sanitizeSafeUrl('https://lh3.googleusercontent.com/pic.png', 'avatar_url', { httpsOnly: true }),
+      'https://lh3.googleusercontent.com/pic.png',
+    );
+  });
+
+  it('rejects caller-supplied user_id, duplicate params, and invalid filters in restrictedParams', () => {
+    assert.throws(() => restrictedParams('tasks', new URLSearchParams('user_id=eq.other'), USER_A));
+    assert.throws(() => restrictedParams('tasks', new URLSearchParams('select=id&select=title'), USER_A));
+    assert.throws(() => restrictedParams('tasks', new URLSearchParams('limit=10&limit=20'), USER_A));
+    assert.throws(() => restrictedParams('tasks', new URLSearchParams('category=eq.DROP_TABLE'), USER_A));
+
+    const ok = restrictedParams(
+      'routine_logs',
+      new URLSearchParams('date=gte.2026-12-01&date=lte.2026-12-31'),
+      USER_A,
+    );
+    assert.ok(ok.some(([k, v]) => k === 'user_id' && v === `eq.${USER_A.id}`));
+  });
+
+  it('blocks disallowed tables, POST/DELETE users, direct study_history writes, and cross-user routine logs', async () => {
+    const recorded = installSupabaseFetchMock((url) => {
+      if (url.pathname === '/rest/v1/routines') {
+        // Return empty set so foreign routine_id fails ownership check
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
+      return null;
+    });
+    const env = makeEnv(createAllowAllLimiter());
+    const authHeaders = {
+      authorization: 'Bearer token-user-a',
+      'content-type': 'application/json',
+      'cf-connecting-ip': '198.51.100.30',
+    };
+
+    const badTable = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/rest/pg_shadow', { headers: authHeaders }),
+      env,
+    );
+    assert.equal(badTable.status, 403);
+
+    const postUsers = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/rest/users', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ name: 'Spoof' }),
+      }),
+      env,
+    );
+    assert.equal(postUsers.status, 405);
+
+    for (const method of ['POST', 'PATCH', 'DELETE']) {
+      const shResp = await handleApiRequest(
+        new Request('https://taskboard-5w6.pages.dev/api/rest/study_history', {
+          method,
+          headers: authHeaders,
+          body: method === 'DELETE' ? undefined : JSON.stringify({ date: '2026-12-20', total_secs: 999999 }),
+        }),
+        env,
+      );
+      assert.equal(shResp.status, 405);
+    }
+
+    const foreignRoutine = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/rest/routine_logs', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ routine_id: 'foreign-routine-99', date: '2026-12-20', done: true }),
+      }),
+      env,
+    );
+    assert.equal(foreignRoutine.status, 403);
+
+    const bulkDelRoutines = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/rest/routines', {
+        method: 'DELETE',
+        headers: authHeaders,
+      }),
+      env,
+    );
+    assert.equal(bulkDelRoutines.status, 400);
+
+    // Ensure routines analytics uses valid PostgREST separate gte/lte filters
+    await computeRoutineAnalytics(env, USER_A.id, '12', '2026');
+    const routineLogQuery = recorded.find((r) => r.url.includes('/rest/v1/routine_logs'));
+    assert.ok(routineLogQuery);
+    assert.ok(routineLogQuery.url.includes('date=gte.2026-12-01'));
+    assert.ok(routineLogQuery.url.includes('date=lte.2026-12-31'));
+  });
+});
+
+describe('Study-Time Integrity & SQL Migration Checks', () => {
+  it('ignores client-supplied secs and rejects client-supplied started_at on study endpoints', async () => {
+    const recorded = installSupabaseFetchMock((url) => {
+      if (url.pathname === '/rest/v1/rpc/tb_study_sync_subjects') {
+        return new Response(JSON.stringify(USER_A), { status: 200 });
+      }
+      if (url.pathname === '/rest/v1/rpc/tb_study_start_session') {
+        return new Response(JSON.stringify(USER_A), { status: 200 });
+      }
+      return null;
+    });
+    const env = makeEnv(createAllowAllLimiter());
+
+    // Client tries to pass forged secs=86400
+    await syncStudyMetadata(env, USER_A, {
+      study_subjects: [{ id: 's1', name: 'Math', secs: 86400, color: '#D6F25A' }],
+    });
+    const syncCall = recorded.find((r) => r.url.endsWith('/rpc/tb_study_sync_subjects'));
+    assert.ok(syncCall?.body);
+    const parsedArgs = JSON.parse(syncCall.body) as { p_subjects: Array<Record<string, unknown>> };
+    assert.equal('secs' in parsedArgs.p_subjects[0], false);
+
+    // Client tries to backdate started_at
+    await assert.rejects(() =>
+      startStudySession(env, USER_A, { subject_id: 's1', started_at: 1000000000 }),
+    );
+    // Rejects invalid subject metadata
+    assert.throws(() =>
+      sanitizeStudySubjectMetadata([{ id: 's1', name: 'Math', color: 'not-a-color' }]),
+    );
+    assert.throws(() =>
+      sanitizeStudySubjectMetadata([
+        { id: 'dup', name: 'A', color: '#D6F25A' },
+        { id: 'dup', name: 'B', color: '#D6F25A' },
+      ]),
+    );
+    assert.throws(() =>
+      sanitizeStudySubjectMetadata(
+        Array.from({ length: 11 }, (_, i) => ({ id: `s${i}`, name: `Sub ${i}`, color: '#D6F25A' })),
+      ),
+    );
+  });
+
+  it('returns 503 instead of insecure fallback when study RPC migration is missing', async () => {
+    installSupabaseFetchMock((url) => {
+      if (url.pathname.startsWith('/rest/v1/rpc/')) {
+        return new Response(JSON.stringify({ code: 'PGRST202', message: 'not found' }), { status: 404 });
+      }
+      return null;
+    });
+    const env = makeEnv(createAllowAllLimiter());
+    const resp = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/study/sessions/start', {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer token-user-a',
+          'content-type': 'application/json',
+          'cf-connecting-ip': '198.51.100.70',
+        },
+        body: JSON.stringify({ subject_id: 's1', subject_name: 'Math' }),
+      }),
+      env,
+    );
+    assert.equal(resp.status, 503);
+  });
+
+  it('verifies SQL migration enforces least-privilege views, dynamic user ID type, and locked SECURITY DEFINER RPCs', () => {
+    const migPath = path.resolve(
+      process.cwd(),
+      '..',
+      'supabase',
+      'migrations',
+      '20261220000100_security_hardening_study_integrity.sql',
+    );
+    const sql = fs.readFileSync(migPath, 'utf8');
+    assert.match(sql, /format_type\(a\.atttypid,\s*a\.atttypmod\)/i);
+    assert.match(sql, /revoke all on public\.leaderboard_view from public, anon, authenticated;/i);
+    assert.match(sql, /grant select on public\.leaderboard_view to service_role;/i);
+    assert.match(sql, /revoke insert, update, delete, truncate on public\.study_history from anon, authenticated;/i);
+    assert.match(sql, /idx_study_sessions_one_active_per_user/i);
+    assert.match(sql, /set search_path = public, pg_temp/i);
+    assert.match(sql, /revoke all on function public\._tb_apply_study_delta[\s\S]+from public, anon, authenticated, service_role;/i);
+  });
+});
+
+describe('Supabase Secret-Key Header Protection', () => {
+  it('prevents caller headers from overriding apikey or injecting Authorization', async () => {
+    const recorded = installSupabaseFetchMock();
+    await sbRequest(makeEnv(createAllowAllLimiter()), 'GET', 'tasks', {
+      headers: {
+        apikey: 'evil-caller-key',
+        APIKEY: 'evil-upper-key',
+        authorization: 'Bearer evil-jwt',
+      },
+      params: [['select', 'id']],
+    });
+    assert.equal(recorded[0].headers.get('apikey'), TEST_SERVICE_KEY);
+    assert.equal(recorded[0].headers.get('authorization'), null);
+  });
+
+  it('blocks disallowed RPC names and never leaks secret key values on upstream failure', async () => {
+    installSupabaseFetchMock((url) => {
+      if (url.pathname === '/rest/v1/tasks') {
+        return new Response(`upstream leaked ${TEST_SERVICE_KEY}`, { status: 500 });
+      }
+      return null;
+    });
+    const env = makeEnv(createAllowAllLimiter());
+    await assert.rejects(() => sbRpc(env, 'pg_terminate_backend', {}), (err: unknown) => {
+      return (err as { status?: number }).status === 403;
+    });
+    await assert.rejects(() => sbRequest(env, 'GET', 'tasks'), (err: unknown) => {
+      return !(err instanceof Error && err.message.includes(TEST_SERVICE_KEY));
+    });
+  });
+});
+
+describe('Leaderboard, Readiness & Liveness', () => {
+  it('requires auth on /api/leaderboard and returns only explicit safe fields', async () => {
+    installSupabaseFetchMock((url) => {
+      if (url.pathname === '/rest/v1/leaderboard_view') {
+        return new Response(
+          JSON.stringify([
+            {
+              id: USER_B.id,
+              name: USER_B.name,
+              email: USER_B.email,
+              auth_id: USER_B.auth_id,
+              avatar_url: 'javascript:alert(1)',
+              total_study_seconds: 7200,
+              today_study_seconds: 1200,
+              study_date: '2026-12-20',
+              xp_total: 100,
+              current_level: 2,
+            },
+          ]),
+          { status: 200 },
+        );
+      }
+      return null;
+    });
+    const env = makeEnv(createAllowAllLimiter());
+
+    const unauth = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/leaderboard?date=all', {
+        headers: { 'cf-connecting-ip': '198.51.100.80' },
+      }),
+      env,
+    );
+    assert.equal(unauth.status, 401);
+
+    const authed = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/leaderboard?date=all', {
+        headers: {
+          authorization: 'Bearer token-user-a',
+          'cf-connecting-ip': '198.51.100.80',
+        },
+      }),
+      env,
+    );
+    assert.equal(authed.status, 200);
+    assert.equal(authed.headers.get('cache-control'), 'private, max-age=15');
+    const rows = (await authed.json()) as Array<Record<string, unknown>>;
+    assert.equal(rows.length, 1);
+    assert.equal('email' in rows[0], false);
+    assert.equal('auth_id' in rows[0], false);
+    assert.equal(rows[0].avatar_url, null);
+  });
+
+  it('caches readiness probe briefly and never hits DB for /api/health', async () => {
+    const recorded = installSupabaseFetchMock();
+    const env = makeEnv(createAllowAllLimiter());
+
+    const health = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/health'),
+      env,
+    );
+    assert.equal(health.status, 200);
+    assert.equal(recorded.length, 0);
+
+    const ok1 = await checkDatabaseReadiness(env);
+    const ok2 = await checkDatabaseReadiness(env);
+    assert.equal(ok1, true);
+    assert.equal(ok2, true);
+    assert.equal(recorded.length, 1);
+  });
+});
+
+describe('Frontend 429 Handling, URL Sanitizer & Zod v4', () => {
+  it('parses Retry-After and refuses to auto-retry 429/4xx errors', () => {
+    assert.equal(parseRetryAfterHeader('30'), 30);
+    assert.equal(parseRetryAfterHeader('invalid'), null);
+    assert.equal(shouldRetryApiError(0, new ApiError('Rate limited', 429, 30)), false);
+    assert.equal(shouldRetryApiError(0, new ApiError('Unauthorized', 401)), false);
+    assert.equal(shouldRetryApiError(0, new ApiError('Bad input', 422)), false);
+    assert.equal(shouldRetryApiError(0, new ApiError('Server unavailable', 503)), true);
+    assert.equal(shouldRetryApiError(1, new ApiError('Server unavailable', 503)), false);
+  });
+
+  it('sanitizes external image URLs to credential-free https:// only', () => {
+    assert.equal(sanitizeImageUrl('https://lh3.googleusercontent.com/avatar'), 'https://lh3.googleusercontent.com/avatar');
+    assert.equal(sanitizeImageUrl('http://example.com/avatar.png'), null);
+    assert.equal(sanitizeImageUrl('javascript:alert(1)'), null);
+    assert.equal(sanitizeImageUrl('data:image/svg+xml,<svg/>'), null);
+    assert.equal(sanitizeImageUrl('https://user:pass@example.com/avatar.png'), null);
+  });
+
+  it('validates task form schema cleanly under patched Zod v4', () => {
+    const taskSchema = z.object({
+      title: z.string().trim().min(1).max(300),
+      category: z.enum(['study', 'work', 'personal', 'health', 'other']),
+      priority: z.enum(['low', 'normal', 'high']),
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    });
+    assert.equal(
+      taskSchema.safeParse({ title: 'Calculus', category: 'study', priority: 'high', date: '2026-12-20' }).success,
+      true,
+    );
+    assert.equal(
+      taskSchema.safeParse({ title: '   ', category: 'study', priority: 'high', date: '2026-12-20' }).success,
+      false,
+    );
+    assert.equal(
+      taskSchema.safeParse({ title: 'Calculus', category: 'other', priority: 'urgent', date: '2026-12-20' }).success,
+      false,
+    );
+  });
+});
