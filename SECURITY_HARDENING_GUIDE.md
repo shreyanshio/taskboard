@@ -88,6 +88,7 @@ In **Cloudflare Dashboard → Workers & Pages → `taskboard` → Settings**:
 2. **Bindings (Preview, if enabled):** Configure a separate Preview binding (and separate staging Supabase project — **never** copy Production secrets into Preview).
 3. **Environment Variables:**
    - Build-time (`VITE_*`): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable/anon only).
+   - Calendar timezone: when `APP_TIMEZONE` is set to anything other than `Asia/Kolkata`, set `VITE_APP_TIMEZONE` to the exact same IANA timezone so browser day boundaries match server accounting. When both are omitted, both default to `Asia/Kolkata`.
    - Runtime secrets (encrypted, non-`VITE_`): `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, optional `APP_TIMEZONE` (default `Asia/Kolkata`, must match an IANA timezone in `pg_catalog.pg_timezone_names`).
 
 ---
