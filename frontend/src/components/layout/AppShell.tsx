@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { BrandMark } from '@/components/shared/BrandMark';
+import { InstallPwaCard } from '@/components/pwa/InstallPwaCard';
 import { sanitizeImageUrl } from '@/lib/url';
 import { CommandPalette } from '@/components/navigation/CommandPalette';
 import { Button } from '@/components/ui/Button';
@@ -270,6 +271,7 @@ export function AppShell() {
 
         {/* Bottom Profile & Session Controls */}
         <div className="space-y-2 border-t border-[var(--sidebar-border)] p-3">
+          <InstallPwaCard variant="compact" collapsed={isCompactDesktop} />
           <Tooltip
             label={profile?.name || 'Profile'}
             side="right"
@@ -349,7 +351,7 @@ export function AppShell() {
           sidebarCollapsed ? 'lg:pl-[74px]' : 'lg:pl-[252px]',
         )}
       >
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--glass)] px-4 backdrop-blur-md lg:px-8">
+        <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--glass)] px-[max(1rem,env(safe-area-inset-left))] pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] backdrop-blur-md lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <IconButton
               type="button"

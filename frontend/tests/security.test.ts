@@ -42,6 +42,11 @@ import { ApiError, parseRetryAfterHeader, shouldRetryApiError } from '../src/lib
 import { sanitizeImageUrl } from '../src/lib/url';
 import { useStudyStore } from '../src/stores/study.store';
 import { todayDateKey, yesterdayDateKey, toDateKey } from '../src/lib/date';
+import {
+  getInstallPlatformHint,
+  isIosSafari,
+  isStandaloneDisplayMode,
+} from '../src/lib/pwa';
 
 const TEST_SUPABASE_URL = 'https://example-project.supabase.co';
 const TEST_ANON_KEY = 'anon-test-placeholder-not-a-secret';
@@ -1081,5 +1086,137 @@ describe('Frontend 429 Handling, URL Sanitizer & Zod v4', () => {
       taskSchema.safeParse({ title: 'Calculus', category: 'other', priority: 'urgent', date: '2026-12-20' }).success,
       false,
     );
+  });
+});
+
+describe('PWA Detection, Manifest, Service Worker & Security Headers', () => {
+  it('detects standalone display mode and iOS Safari accurately without false positives', () => {
+    const mockStandaloneWin = {
+      matchMedia: (q: string) => ({ matches: q === '(display-mode: standalone)' }),
+      navigator: {},
+    } as unknown as Window;
+    assert.equal(isStandaloneDisplayMode(mockStandaloneWin), true);
+
+    const mockIosStandaloneWin = {
+      matchMedia: () => ({ matches: false }),
+      navigator: { standalone: true },
+    } as unknown as Window;
+    assert.equal(isStandaloneDisplayMode(mockIosStandaloneWin), true);
+
+    const mockBrowserWin = {
+      matchMedia: () => ({ matches: false }),
+      navigator: { standalone: false },
+    } as unknown as Window;
+    assert.equal(isStandaloneDisplayMode(mockBrowserWin), false);
+
+    assert.equal(
+      isIosSafari({
+        userAgent:
+          'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+        platform: 'iPhone',
+        maxTouchPoints: 5,
+      }),
+      true,
+    );
+    // Chrome on iOS must NOT be treated as Safari Share-menu install flow
+    assert.equal(
+      isIosSafari({
+        userAgent:
+          'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.0.0 Mobile/15E148 Safari/604.1',
+        platform: 'iPhone',
+        maxTouchPoints: 5,
+      }),
+      false,
+    );
+    assert.equal(
+      isIosSafari({
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+        platform: 'Win32',
+        maxTouchPoints: 0,
+      }),
+      false,
+    );
+
+    assert.equal(
+      getInstallPlatformHint({ isInstalled: true, hasNativePrompt: true, iosSafari: true }),
+      'installed',
+    );
+    assert.equal(
+      getInstallPlatformHint({ isInstalled: false, hasNativePrompt: true, iosSafari: false }),
+      'native-prompt',
+    );
+    assert.equal(
+      getInstallPlatformHint({ isInstalled: false, hasNativePrompt: false, iosSafari: true }),
+      'ios-safari',
+    );
+    assert.equal(
+      getInstallPlatformHint({ isInstalled: false, hasNativePrompt: false, iosSafari: false }),
+      'unsupported',
+    );
+  });
+
+  it('keeps strict CSP directives for service worker/manifest and prevents caching /sw.js', () => {
+    const headersFile = fs.readFileSync(path.resolve(process.cwd(), 'public', '_headers'), 'utf8');
+    assert.match(headersFile, /worker-src 'self'/);
+    assert.match(headersFile, /manifest-src 'self'/);
+    assert.match(headersFile, /script-src 'self'/);
+    assert.match(headersFile, /\/sw\.js[\s\S]*Cache-Control:\s*no-cache, no-store, must-revalidate/i);
+    assert.match(headersFile, /\/manifest\.webmanifest[\s\S]*application\/manifest\+json/i);
+
+    const offlineHtml = fs.readFileSync(path.resolve(process.cwd(), 'public', 'offline.html'), 'utf8');
+    assert.doesNotMatch(offlineHtml, /<script/i);
+    assert.match(offlineHtml, /internet connection/i);
+  });
+
+  it('validates generated PWA icons, manifest fields, and conservative service worker rules when dist exists', () => {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    const manifestPath = path.join(distDir, 'manifest.webmanifest');
+    const swPath = path.join(distDir, 'sw.js');
+
+    for (const icon of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) {
+      assert.ok(fs.existsSync(path.resolve(process.cwd(), 'public', 'icons', icon)), `Missing public icon ${icon}`);
+    }
+
+    if (fs.existsSync(manifestPath)) {
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
+        name: string;
+        short_name: string;
+        start_url: string;
+        scope: string;
+        display: string;
+        theme_color: string;
+        background_color: string;
+        icons: Array<{ src: string; sizes: string; type: string; purpose?: string }>;
+        shortcuts?: Array<{ url: string; icons?: Array<{ src: string }> }>;
+      };
+      assert.equal(manifest.name, 'TASKBOARD');
+      assert.equal(manifest.short_name, 'TASKBOARD');
+      assert.equal(manifest.start_url, '/');
+      assert.equal(manifest.scope, '/');
+      assert.equal(manifest.display, 'standalone');
+      assert.equal(manifest.theme_color, '#111418');
+      assert.equal(manifest.background_color, '#111418');
+      assert.ok(manifest.icons.some((i) => i.sizes === '192x192' && i.purpose === 'any'));
+      assert.ok(manifest.icons.some((i) => i.sizes === '512x512' && i.purpose === 'any'));
+      assert.ok(manifest.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'));
+      for (const icon of manifest.icons) {
+        const iconFile = path.join(distDir, icon.src.replace(/^\//, ''));
+        assert.ok(fs.existsSync(iconFile), `Manifest icon missing in dist/: ${icon.src}`);
+      }
+      for (const sc of manifest.shortcuts ?? []) {
+        assert.ok(['/', '/study', '/calendar', '/leaderboard'].includes(sc.url));
+      }
+    }
+
+    if (fs.existsSync(swPath)) {
+      const swCode = fs.readFileSync(swPath, 'utf8');
+      assert.match(swCode, /NetworkOnly/);
+      assert.match(swCode, /\/api\//);
+      assert.match(swCode, /supabase\.co/);
+      assert.match(swCode, /authorization/);
+      assert.match(swCode, /cleanupOutdatedCaches/);
+      assert.match(swCode, /auth/);
+      assert.doesNotMatch(swCode, /clientsClaim\(\)/);
+    }
   });
 });

@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageTransition } from '@/components/shared/PageTransition';
+import { InstallPwaCard } from '@/components/pwa/InstallPwaCard';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
@@ -975,6 +976,8 @@ export function ProfilePage() {
                   className="mt-4 grid w-full grid-cols-3 [&>button]:text-center"
                 />
               </Card>
+
+              <InstallPwaCard variant="settings" />
 
               <Card className="p-6">
                 <div className="mb-3 flex items-center justify-between gap-2">
