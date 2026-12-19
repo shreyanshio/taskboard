@@ -29,12 +29,12 @@ function applyThemeToDom(resolved: 'light' | 'dark'): void {
 }
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
-  preference: 'dark',
-  resolved: 'dark',
+  preference: 'light',
+  resolved: 'light',
 
   initTheme: () => {
-    const saved = (localStorage.getItem(THEME_KEY) as ThemePreference | null) || 'dark';
-    const valid: ThemePreference = saved === 'light' || saved === 'system' ? saved : 'dark';
+    const saved = (localStorage.getItem(THEME_KEY) as ThemePreference | null) || 'light';
+    const valid: ThemePreference = saved === 'dark' || saved === 'system' ? saved : 'light';
     const resolved = resolveTheme(valid);
     applyThemeToDom(resolved);
     set({ preference: valid, resolved });
