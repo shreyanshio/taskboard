@@ -14,7 +14,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref,
   ) => {
     const base =
-      'inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] font-ui font-medium tracking-[-0.005em] transition-[background-color,border-color,box-shadow,transform,opacity] duration-150 hover:-translate-y-[0.5px] active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 disabled:translate-y-0 select-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ember)]';
+      'inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] font-ui font-medium tracking-[-0.005em] transition-[background-color,border-color,box-shadow,transform,opacity] duration-150 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ember)]';
 
     const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
       primary:
@@ -24,15 +24,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ghost:
         'bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--surface-secondary)] hover:text-[var(--ink)]',
       danger:
-        'bg-[var(--danger-soft)] text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger)]/16',
+        'bg-[var(--danger-soft)] text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger)]/18',
       ember:
-        'bg-[var(--ember)] text-[#FCFAF5] border border-[var(--ember)] hover:opacity-92 shadow-[var(--shadow-xs)]',
+        'bg-[var(--ember)] text-[#FCFAF5] border border-[var(--ember)] hover:brightness-95 shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-card)]',
     };
 
     const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
       sm: 'h-8.5 px-3 text-xs',
       md: 'h-10 px-4 text-[13.5px]',
-      lg: 'h-11 px-5 text-sm',
+      lg: 'h-11.5 px-5 text-sm',
       icon: 'h-9.5 w-9.5 p-0 shrink-0',
     };
 
@@ -40,6 +40,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         disabled={disabled || loading}
+        aria-busy={loading || undefined}
         className={cn(base, variants[variant], sizes[size], className)}
         {...props}
       >

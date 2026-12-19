@@ -11,11 +11,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { BarChart3, Flame } from 'lucide-react';
+import { BarChart3, CheckCircle2, Clock, Flame, Layers } from 'lucide-react';
 import { PageTransition } from '@/components/shared/PageTransition';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { StatCard } from '@/components/shared/StatCard';
 import { EDITORIAL_TOOLTIP_STYLE } from '@/components/shared/ChartTooltip';
 import { CategoryBadgeContent } from '@/components/shared/CategoryIcon';
 import { Card } from '@/components/ui/Card';
@@ -23,6 +24,12 @@ import { ProgressIndicator } from '@/components/ui/ProgressIndicator';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { computeStreak, useStudyHistoryQuery, useTasksQuery } from '@/hooks/useTaskBoardData';
+import {
+  aggregateSubjects,
+  buildActivityHeatmap,
+  buildDailyStudyMap,
+  taskCompletedDateKey,
+} from '@/lib/analytics';
 import { todayDateKey, toDateKey } from '@/lib/date';
 import { cn, formatDuration } from '@/lib/utils';
 import { useStudyStore } from '@/stores/study.store';
@@ -40,47 +47,81 @@ export function AnalyticsPage() {
     isError: historyError,
     refetch: refetchHistory,
   } = useStudyHistoryQuery();
+
+  // Static selectors avoid 1s full-page re-renders while timer runs
   const subjects = useStudyStore((s) => s.subjects);
-  const getTodayTotalSeconds = useStudyStore((s) => s.getTodayTotalSeconds);
-  const getLiveSubjectSeconds = useStudyStore((s) => s.getLiveSubjectSeconds);
+  const activeTimer = useStudyStore((s) => s.activeTimer);
+  const baseSecsOnStart = useStudyStore((s) => s.baseSecsOnStart);
+
   const [periodDays, setPeriodDays] = React.useState<'7' | '14' | '30'>('7');
   const numericPeriod = Number(periodDays);
-
   const today = todayDateKey();
+
+  const liveSubjects = React.useMemo(() => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    return subjects.map((s) => ({
+      ...s,
+      liveSecs:
+        activeTimer && String(activeTimer.subject_id) === String(s.id)
+          ? baseSecsOnStart + Math.max(0, nowSec - activeTimer.started_at)
+          : s.secs,
+    }));
+  }, [subjects, activeTimer, baseSecsOnStart]);
+
+  const liveTodaySecs = React.useMemo(
+    () => liveSubjects.reduce((acc, s) => acc + s.liveSecs, 0),
+    [liveSubjects],
+  );
+
+  const dailyStudyMap = React.useMemo(
+    () => buildDailyStudyMap(studyHistory, liveTodaySecs, today),
+    [studyHistory, liveTodaySecs, today],
+  );
+
   const streak = React.useMemo(() => computeStreak(tasks), [tasks]);
 
   const periodData = React.useMemo(() => {
-    const studyByDate = new Map<string, number>();
-    for (const row of studyHistory) {
-      const secs =
-        row.total_secs ??
-        Object.values(row.subjects || {}).reduce((a, s) => a + (s.secs || 0), 0);
-      studyByDate.set(row.date, secs);
+    const addedByDate = new Map<string, number>();
+    const doneByDate = new Map<string, number>();
+    for (const t of tasks) {
+      const sched = t.date || today;
+      addedByDate.set(sched, (addedByDate.get(sched) ?? 0) + 1);
+      const completedKey = taskCompletedDateKey(t);
+      if (completedKey) {
+        doneByDate.set(completedKey, (doneByDate.get(completedKey) ?? 0) + 1);
+      }
     }
-    studyByDate.set(today, getTodayTotalSeconds());
 
     return Array.from({ length: numericPeriod }).map((_, idx) => {
       const d = subDays(new Date(), numericPeriod - 1 - idx);
       const dk = toDateKey(d);
-      const dayTasks = tasks.filter((t) => (t.date || today) === dk);
-      const done = dayTasks.filter((t) => t.done).length;
-      const studyMins = Math.round((studyByDate.get(dk) ?? 0) / 60);
       return {
         label: numericPeriod <= 7 ? format(d, 'EEE') : format(d, 'MMM d'),
-        added: dayTasks.length,
-        done,
-        studyMins,
+        added: addedByDate.get(dk) ?? 0,
+        done: doneByDate.get(dk) ?? 0,
+        studyMins: Math.round((dailyStudyMap.get(dk) ?? 0) / 60),
       };
     });
-  }, [tasks, studyHistory, today, getTodayTotalSeconds, numericPeriod]);
+  }, [tasks, dailyStudyMap, today, numericPeriod]);
+
+  const totalPeriodStudySecs = React.useMemo(
+    () =>
+      Array.from({ length: numericPeriod }).reduce<number>((sum, _, idx) => {
+        return sum + (dailyStudyMap.get(toDateKey(subDays(new Date(), idx))) ?? 0);
+      }, 0),
+    [dailyStudyMap, numericPeriod],
+  );
+
+  const totalDone = tasks.filter((t) => t.done).length;
+  const completionRate = tasks.length > 0 ? Math.round((totalDone / tasks.length) * 100) : 0;
 
   const categories = React.useMemo(() => {
     const list = [
-      { id: 'study', color: 'var(--moss)' },
-      { id: 'work', color: 'var(--forest-elevated)' },
-      { id: 'personal', color: 'var(--ember)' },
-      { id: 'health', color: 'var(--ochre)' },
-      { id: 'other', color: 'var(--sage)' },
+      { id: 'study', color: 'var(--chart-1)' },
+      { id: 'work', color: 'var(--chart-4)' },
+      { id: 'personal', color: 'var(--chart-2)' },
+      { id: 'health', color: 'var(--chart-3)' },
+      { id: 'other', color: 'var(--chart-5)' },
     ];
     return list.map((c) => {
       const all = tasks.filter((t) => t.category === c.id);
@@ -90,27 +131,24 @@ export function AnalyticsPage() {
     });
   }, [tasks]);
 
-  const heatmapDays = React.useMemo(() => {
-    const counts = Array.from({ length: 30 }).map((_, idx) => {
-      const d = subDays(new Date(), 29 - idx);
-      const dk = toDateKey(d);
-      const done = tasks.filter((t) => (t.date || today) === dk && t.done).length;
-      return { dk, label: format(d, 'MMM d'), done };
-    });
-    const maxDone = Math.max(...counts.map((c) => c.done), 1);
-    return counts.map((c) => ({
-      ...c,
-      level: c.done === 0 ? 0 : Math.min(Math.ceil((c.done / maxDone) * 4), 4),
-    }));
-  }, [tasks, today]);
+  const subjectDistribution = React.useMemo(
+    () =>
+      aggregateSubjects(
+        studyHistory,
+        liveSubjects,
+        numericPeriod === 7 ? '7d' : '30d',
+        today,
+      ).filter((s) => s.periodSecs > 0),
+    [studyHistory, liveSubjects, numericPeriod, today],
+  );
 
-  const subjectTotals = subjects
-    .map((s) => ({ ...s, live: getLiveSubjectSeconds(s) }))
-    .filter((s) => s.live > 0);
-  const totalStudySecsToday = subjectTotals.reduce((a, s) => a + s.live, 0);
+  const heatmapDays = React.useMemo(
+    () => buildActivityHeatmap(tasks, dailyStudyMap, 30),
+    [tasks, dailyStudyMap],
+  );
 
   const hasTaskActivity = tasks.length > 0;
-  const hasStudyActivity = periodData.some((d) => d.studyMins > 0) || totalStudySecsToday > 0;
+  const hasStudyActivity = periodData.some((d) => d.studyMins > 0) || liveTodaySecs > 0;
   const hasAnyActivity = hasTaskActivity || hasStudyActivity;
 
   const isLoading = tasksLoading || historyLoading;
@@ -126,7 +164,7 @@ export function AnalyticsPage() {
               Progress <em className="italic">Analytics.</em>
             </>
           }
-          subtitle="Completion streak, task distribution, and recorded study trends."
+          subtitle="Study trends, subject distribution, task completion (by completion timestamp), and activity intensity."
           actions={
             <SegmentedTabs
               options={[
@@ -166,48 +204,128 @@ export function AnalyticsPage() {
           />
         ) : (
           <>
-            {/* Top Summary: Completion Streak + Category Breakdown */}
+            {/* Top Overview Cards */}
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              <StatCard
+                label={`Study (${periodDays}D)`}
+                value={formatDuration(totalPeriodStudySecs)}
+                sublabel="Merged live & history"
+                tone="ember"
+                icon={<Clock className="h-4 w-4" />}
+              />
+              <StatCard
+                label="Completion Rate"
+                value={`${completionRate}%`}
+                sublabel={`${totalDone} of ${tasks.length} tasks`}
+                tone="moss"
+                icon={<CheckCircle2 className="h-4 w-4" />}
+              />
+              <StatCard
+                label="Current Streak"
+                value={`${streak}d`}
+                sublabel="Consecutive active days"
+                tone="ochre"
+                icon={<Flame className="h-4 w-4" />}
+              />
+              <StatCard
+                label="Active Subjects"
+                value={subjectDistribution.length}
+                sublabel={`Logged in ${periodDays}D`}
+                icon={<Layers className="h-4 w-4" />}
+              />
+            </div>
+
+            {/* Study Trend + Tasks Chart */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <Card className="p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="font-editorial text-lg font-normal">Completion Streak</h2>
-                    <p className="text-xs text-[var(--ink-secondary)]">
-                      Consecutive days with completed tasks
-                    </p>
+                <h2 className="font-editorial text-lg font-normal">Study Duration Trend</h2>
+                <p className="mb-4 font-mono-tech text-[10.5px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
+                  Minutes logged per day · Last {periodDays} days
+                </p>
+                <div className="h-60 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={periodData}>
+                      <defs>
+                        <linearGradient id="emberStudyGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--chart-2)" stopOpacity={0.32} />
+                          <stop offset="100%" stopColor="var(--chart-2)" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid stroke="var(--grid-line)" vertical={false} />
+                      <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                      <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                      <Tooltip contentStyle={EDITORIAL_TOOLTIP_STYLE} />
+                      <Area
+                        type="monotone"
+                        dataKey="studyMins"
+                        name="Study (min)"
+                        stroke="var(--chart-2)"
+                        strokeWidth={2}
+                        fill="url(#emberStudyGrad)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </Card>
+
+              <Card className="p-5">
+                <h2 className="font-editorial text-lg font-normal">Scheduled vs. Completed</h2>
+                <p className="mb-4 font-mono-tech text-[10.5px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
+                  Completed counts use actual completion dates
+                </p>
+                <div className="h-60 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={periodData}>
+                      <CartesianGrid stroke="var(--grid-line)" vertical={false} />
+                      <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                      <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
+                      <Tooltip contentStyle={EDITORIAL_TOOLTIP_STYLE} />
+                      <Bar dataKey="added" name="Scheduled" fill="var(--chart-5)" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="done" name="Completed" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </Card>
+            </div>
+
+            {/* Subject Distribution + Category Breakdown */}
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <Card className="p-5">
+                <h2 className="font-editorial text-lg font-normal">
+                  Subject Distribution ({numericPeriod === 7 ? '7D' : '30D'})
+                </h2>
+                <p className="mb-4 text-xs text-[var(--ink-secondary)]">
+                  Combined study history without double-counting today
+                </p>
+                {subjectDistribution.length === 0 ? (
+                  <p className="text-xs text-[var(--ink-muted)]">No subject study logged in this period yet.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {subjectDistribution.map((s) => (
+                      <div key={s.key}>
+                        <div className="mb-1 flex justify-between text-xs font-medium">
+                          <span className="flex items-center gap-2">
+                            <span
+                              className="h-2 w-2 rounded-full"
+                              style={{ backgroundColor: s.color }}
+                            />
+                            {s.name}
+                          </span>
+                          <span className="font-mono-tech text-[var(--ink-secondary)]">
+                            {formatDuration(s.periodSecs)} ({s.sharePct}%)
+                          </span>
+                        </div>
+                        <ProgressIndicator value={s.sharePct} customColor={s.color} height="sm" />
+                      </div>
+                    ))}
                   </div>
-                  <Flame className="h-5 w-5 text-[var(--ember)]" />
-                </div>
-                <div className="mt-4 flex items-baseline gap-2">
-                  <span className="font-editorial text-4xl font-normal text-[var(--ink)] tabular-nums">
-                    {streak}
-                  </span>
-                  <span className="font-mono-tech text-xs text-[var(--ink-muted)] uppercase">days</span>
-                </div>
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {heatmapDays.slice(-14).map((d) => (
-                    <div
-                      key={d.dk}
-                      title={`${d.label}: ${d.done} completed`}
-                      className={cn(
-                        'flex h-7 w-7 items-center justify-center rounded-[6px] border font-mono-tech text-[11px]',
-                        d.dk === today
-                          ? 'border-[var(--ember)] bg-[var(--ember-soft)] font-semibold text-[var(--ember)]'
-                          : d.done > 0
-                            ? 'border-[var(--moss)]/50 bg-[var(--sage-soft)] text-[var(--ink)]'
-                            : 'border-[var(--border)] bg-[var(--surface-secondary)]/45 text-[var(--ink-muted)]',
-                      )}
-                    >
-                      {d.dk.slice(-2)}
-                    </div>
-                  ))}
-                </div>
+                )}
               </Card>
 
               <Card className="p-5">
                 <h2 className="font-editorial text-lg font-normal">Category Breakdown</h2>
                 <p className="mb-4 text-xs text-[var(--ink-secondary)]">
-                  Completion rate across your tasks
+                  Completion rate across all task categories
                 </p>
                 <div className="space-y-3">
                   {categories.map((cat) => (
@@ -229,114 +347,41 @@ export function AnalyticsPage() {
               </Card>
             </div>
 
-            {/* Charts */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              <Card className="p-5">
-                <h2 className="font-editorial text-lg font-normal">Tasks Added vs. Completed</h2>
-                <p className="mb-4 font-mono-tech text-[11px] text-[var(--ink-muted)] uppercase">
-                  Last {periodDays} days
-                </p>
-                <div className="h-56 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={periodData}>
-                      <CartesianGrid stroke="var(--grid-line)" vertical={false} />
-                      <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                      <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
-                      <Tooltip contentStyle={EDITORIAL_TOOLTIP_STYLE} />
-                      <Bar dataKey="added" name="Added" fill="var(--sage)" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="done" name="Completed" fill="var(--moss)" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+            {/* 30-Day Activity Heatmap */}
+            <Card className="p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-editorial text-lg font-normal">30-Day Activity Heatmap</h2>
+                  <p className="text-xs text-[var(--ink-secondary)]">
+                    Combined intensity from completed tasks and recorded study duration
+                  </p>
                 </div>
-              </Card>
-
-              <Card className="p-5">
-                <h2 className="font-editorial text-lg font-normal">Study Duration Trend</h2>
-                <p className="mb-4 font-mono-tech text-[11px] text-[var(--ink-muted)] uppercase">
-                  Minutes per day · Last {periodDays} days
-                </p>
-                <div className="h-56 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={periodData}>
-                      <defs>
-                        <linearGradient id="emberStudyGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#B87554" stopOpacity={0.32} />
-                          <stop offset="100%" stopColor="#B87554" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid stroke="var(--grid-line)" vertical={false} />
-                      <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                      <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                      <Tooltip contentStyle={EDITORIAL_TOOLTIP_STYLE} />
-                      <Area
-                        type="monotone"
-                        dataKey="studyMins"
-                        name="Study (min)"
-                        stroke="var(--ember)"
-                        strokeWidth={2}
-                        fill="url(#emberStudyGrad)"
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
+                <div className="flex items-center gap-1.5 font-mono-tech text-[10px] text-[var(--ink-muted)]">
+                  <span>Less</span>
+                  {[0, 1, 2, 3, 4].map((lvl) => (
+                    <span
+                      key={lvl}
+                      className="h-3 w-3 rounded-[3px]"
+                      style={{ backgroundColor: `var(--heat-${lvl})` }}
+                    />
+                  ))}
+                  <span>More</span>
                 </div>
-              </Card>
-            </div>
-
-            {/* Subject Breakdown + 30-Day Heatmap */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              <Card className="p-5">
-                <h2 className="font-editorial text-lg font-normal">Subject Breakdown (Today)</h2>
-                <p className="mb-4 text-xs text-[var(--ink-secondary)]">Measured duration per subject</p>
-                {subjectTotals.length === 0 ? (
-                  <p className="text-xs text-[var(--ink-muted)]">No subject study logged today yet.</p>
-                ) : (
-                  <div className="space-y-3">
-                    {subjectTotals.map((s) => {
-                      const pct =
-                        totalStudySecsToday > 0 ? Math.round((s.live / totalStudySecsToday) * 100) : 0;
-                      return (
-                        <div key={s.id}>
-                          <div className="mb-1 flex justify-between text-xs font-medium">
-                            <span>{s.name}</span>
-                            <span className="font-mono-tech text-[var(--ink-secondary)]">
-                              {formatDuration(s.live)} ({pct}%)
-                            </span>
-                          </div>
-                          <ProgressIndicator value={pct} customColor={s.color} height="sm" />
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </Card>
-
-              <Card className="p-5">
-                <h2 className="font-editorial text-lg font-normal">30-Day Activity Heatmap</h2>
-                <p className="mb-4 text-xs text-[var(--ink-secondary)]">Daily task completion intensity</p>
-                <div className="grid grid-cols-10 gap-1.5">
-                  {heatmapDays.map((d) => {
-                    const bg =
-                      d.level === 0
-                        ? 'var(--heat-0)'
-                        : d.level === 1
-                          ? 'var(--heat-1)'
-                          : d.level === 2
-                            ? 'var(--heat-2)'
-                            : d.level === 3
-                              ? 'var(--heat-3)'
-                              : 'var(--heat-4)';
-                    return (
-                      <div
-                        key={d.dk}
-                        title={`${d.label}: ${d.done} completed`}
-                        className="aspect-square rounded-[5px]"
-                        style={{ backgroundColor: bg }}
-                      />
-                    );
-                  })}
-                </div>
-              </Card>
-            </div>
+              </div>
+              <div className="grid grid-cols-10 gap-1.5 sm:grid-cols-15">
+                {heatmapDays.map((d) => (
+                  <div
+                    key={d.date}
+                    title={`${d.label}: ${d.tasksCompleted} completed, ${formatDuration(d.studySeconds)} studied`}
+                    className={cn(
+                      'aspect-square rounded-[5px] border border-transparent transition-transform hover:scale-105',
+                      d.date === today && 'border-[var(--ember)]',
+                    )}
+                    style={{ backgroundColor: `var(--heat-${d.level})` }}
+                  />
+                ))}
+              </div>
+            </Card>
           </>
         )}
       </div>

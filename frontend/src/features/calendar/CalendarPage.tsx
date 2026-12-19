@@ -19,6 +19,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { Badge } from '@/components/ui/Badge';
+import { ProgressIndicator } from '@/components/ui/ProgressIndicator';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useTasksQuery, useUpdateTask } from '@/hooks/useTaskBoardData';
 import { formatTime12h, todayDateKey, toDateKey } from '@/lib/date';
@@ -51,7 +52,23 @@ export function CalendarPage() {
   const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
   const leadingEmpty = getDay(monthStart);
   const selectedTasks = tasksByDate.get(selectedDate) ?? [];
+  const selectedDone = selectedTasks.filter((t) => t.done).length;
+  const selectedPct =
+    selectedTasks.length > 0 ? Math.round((selectedDone / selectedTasks.length) * 100) : 0;
   const monthKey = format(monthCursor, 'yyyy-MM');
+
+  const monthPrefix = format(monthCursor, 'yyyy-MM');
+  const monthStats = React.useMemo(() => {
+    let total = 0;
+    let done = 0;
+    for (const t of tasks) {
+      if ((t.date || '').startsWith(monthPrefix)) {
+        total++;
+        if (t.done) done++;
+      }
+    }
+    return { total, done };
+  }, [tasks, monthPrefix]);
 
   const shiftMonth = (delta: number) => {
     setNavDir(delta);
@@ -68,6 +85,11 @@ export function CalendarPage() {
               Monthly <em className="italic">Calendar.</em>
             </>
           }
+          subtitle={
+            monthStats.total > 0
+              ? `${monthStats.done} of ${monthStats.total} scheduled tasks completed in ${format(monthCursor, 'MMMM')}.`
+              : 'Plan upcoming deadlines and review scheduled days across the month.'
+          }
           actions={
             <div className="flex items-center gap-2">
               <IconButton
@@ -77,7 +99,7 @@ export function CalendarPage() {
               >
                 <ChevronLeft className="h-4 w-4" />
               </IconButton>
-              <div className="min-w-[144px] text-center font-editorial text-lg font-normal">
+              <div className="min-w-[146px] text-center font-editorial text-lg font-normal">
                 {format(monthCursor, 'MMMM yyyy')}
               </div>
               <IconButton
@@ -105,9 +127,9 @@ export function CalendarPage() {
         />
 
         {isLoading ? (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.45fr_1fr]">
-            <Skeleton className="h-[420px]" />
-            <Skeleton className="h-[420px]" />
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
+            <Skeleton className="h-[440px]" />
+            <Skeleton className="h-[440px]" />
           </div>
         ) : isError ? (
           <ErrorState
@@ -116,7 +138,7 @@ export function CalendarPage() {
             onRetry={() => void refetch()}
           />
         ) : (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.45fr_1fr]">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
             <Card className="overflow-hidden p-4 sm:p-5">
               <div className="mb-2 grid grid-cols-7 gap-1">
                 {WEEKDAYS.map((wd) => (
@@ -143,12 +165,14 @@ export function CalendarPage() {
                     <div
                       key={`empty-${idx}`}
                       aria-hidden="true"
-                      className="min-h-[54px] rounded-[9px] bg-[var(--surface-secondary)]/35 sm:min-h-[78px]"
+                      className="min-h-[54px] rounded-[10px] bg-[var(--surface-secondary)]/30 sm:min-h-[82px]"
                     />
                   ))}
                   {days.map((day) => {
                     const dk = toDateKey(day);
                     const dayTasks = tasksByDate.get(dk) ?? [];
+                    const doneCount = dayTasks.filter((t) => t.done).length;
+                    const dayPct = dayTasks.length > 0 ? Math.round((doneCount / dayTasks.length) * 100) : 0;
                     const isToday = dk === today;
                     const isSelected = dk === selectedDate;
                     return (
@@ -156,40 +180,52 @@ export function CalendarPage() {
                         key={dk}
                         type="button"
                         onClick={() => setSelectedDate(dk)}
-                        aria-label={`${format(day, 'EEEE MMMM d, yyyy')}${dayTasks.length ? `, ${dayTasks.length} tasks` : ''}`}
+                        aria-label={`${format(day, 'EEEE MMMM d, yyyy')}${dayTasks.length ? `, ${doneCount} of ${dayTasks.length} completed` : ''}`}
                         aria-pressed={isSelected}
                         className={cn(
-                          'flex min-h-[54px] flex-col justify-between rounded-[9px] border p-1.5 text-left transition-colors duration-150 sm:min-h-[78px] sm:p-2',
+                          'flex min-h-[54px] flex-col justify-between rounded-[10px] border p-1.5 text-left transition-[border-color,background-color,box-shadow] duration-150 sm:min-h-[82px] sm:p-2',
                           isToday
-                            ? 'border-[var(--moss)] bg-[var(--sage-soft)]'
-                            : 'border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--elevated-hover)]',
-                          isSelected && 'ring-2 ring-[var(--ember)]',
+                            ? 'border-[var(--moss)] bg-[var(--sage-soft)]/70'
+                            : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)] hover:bg-[var(--elevated-hover)]',
+                          isSelected && 'ring-2 ring-[var(--ember)] ring-offset-1 ring-offset-[var(--surface)]',
                         )}
                       >
                         <div className="flex items-center justify-between gap-1">
                           <span
                             className={cn(
                               'font-mono-tech text-xs font-medium',
-                              isToday ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-secondary)]',
+                              isToday ? 'font-semibold text-[var(--forest)]' : 'text-[var(--ink-secondary)]',
                             )}
                           >
                             {format(day, 'd')}
                           </span>
-                          {isToday && (
-                            <span className="hidden h-1.5 w-1.5 rounded-full bg-[var(--forest)] sm:inline-block" />
+                          {dayTasks.length > 0 && (
+                            <span className="hidden font-mono-tech text-[9.5px] text-[var(--ink-muted)] sm:inline">
+                              {doneCount}/{dayTasks.length}
+                            </span>
                           )}
                         </div>
-                        <div className="flex flex-wrap gap-1">
-                          {dayTasks.slice(0, 6).map((t) => (
-                            <span
-                              key={t.id}
-                              title={t.title}
-                              className={cn(
-                                'h-1.5 w-1.5 rounded-full',
-                                t.done ? 'bg-[var(--moss)]' : 'bg-[var(--ember)]',
-                              )}
-                            />
-                          ))}
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap gap-1">
+                            {dayTasks.slice(0, 6).map((t) => (
+                              <span
+                                key={t.id}
+                                title={t.title}
+                                className={cn(
+                                  'h-1.5 w-1.5 rounded-full',
+                                  t.done ? 'bg-[var(--moss)]' : 'bg-[var(--ember)]',
+                                )}
+                              />
+                            ))}
+                          </div>
+                          {dayTasks.length > 0 && (
+                            <div className="hidden h-[2.5px] w-full overflow-hidden rounded-full bg-[var(--surface-secondary)] sm:block">
+                              <div
+                                className="h-full rounded-full bg-[var(--moss)] transition-[width] duration-300"
+                                style={{ width: `${dayPct}%` }}
+                              />
+                            </div>
+                          )}
                         </div>
                       </button>
                     );
@@ -208,16 +244,28 @@ export function CalendarPage() {
             </Card>
 
             <Card className="flex flex-col p-5">
-              <div className="mb-4 flex items-center justify-between border-b border-[var(--border-subtle)] pb-3.5">
-                <div>
-                  <h2 className="font-editorial text-xl font-normal text-[var(--ink)]">
-                    {format(parseISO(selectedDate), 'EEEE, MMM d')}
-                  </h2>
-                  <p className="mt-0.5 font-mono-tech text-[11px] text-[var(--ink-muted)]">
-                    {selectedTasks.length} {selectedTasks.length === 1 ? 'task' : 'tasks'} scheduled
-                  </p>
+              <div className="mb-4 border-b border-[var(--border-subtle)] pb-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-editorial text-xl font-normal text-[var(--ink)]">
+                      {format(parseISO(selectedDate), 'EEEE, MMM d')}
+                    </h2>
+                    <p className="mt-0.5 font-mono-tech text-[11px] text-[var(--ink-muted)]">
+                      {selectedTasks.length} {selectedTasks.length === 1 ? 'task' : 'tasks'} scheduled
+                      {selectedTasks.length > 0 ? ` · ${selectedDone} done` : ''}
+                    </p>
+                  </div>
+                  {selectedDate === today && <Badge variant="moss">Today</Badge>}
                 </div>
-                {selectedDate === today && <Badge variant="moss">Today</Badge>}
+                {selectedTasks.length > 0 && (
+                  <ProgressIndicator
+                    value={selectedPct}
+                    tone="moss"
+                    height="thin"
+                    label="Selected day completion"
+                    className="mt-3"
+                  />
+                )}
               </div>
 
               {selectedTasks.length === 0 ? (

@@ -49,12 +49,26 @@ export function useUpdateTask() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: UpdateTaskPayload }) =>
       tasksService.update(id, payload),
+    onMutate: async ({ id, payload }) => {
+      await qc.cancelQueries({ queryKey: queryKeys.tasks });
+      const previous = qc.getQueryData<Task[]>(queryKeys.tasks);
+      if (previous) {
+        qc.setQueryData<Task[]>(
+          queryKeys.tasks,
+          previous.map((t) => (t.id === id ? { ...t, ...payload } : t)),
+        );
+      }
+      return { previous };
+    },
     onSuccess: (updated) => {
       qc.setQueryData<Task[]>(queryKeys.tasks, (old) =>
         old ? old.map((t) => (t.id === updated.id ? updated : t)) : [updated],
       );
     },
-    onError: (err) => {
+    onError: (err, _vars, context) => {
+      if (context?.previous) {
+        qc.setQueryData(queryKeys.tasks, context.previous);
+      }
       toast.error(err instanceof Error ? err.message : 'Failed to update task');
     },
   });

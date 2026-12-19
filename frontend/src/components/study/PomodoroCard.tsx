@@ -79,7 +79,8 @@ export function PomodoroCard() {
 
     const id = window.setInterval(syncClock, 250);
     return () => window.clearInterval(id);
-  }, [pomStatus, pomMode, pomLeft]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pomStatus, pomMode]);
 
   const pomTotalSecs = pomPresetMins * 60;
   const pomFraction = pomTotalSecs > 0 ? Math.max(0, Math.min(1, pomLeft / pomTotalSecs)) : 0;
