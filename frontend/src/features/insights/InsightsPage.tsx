@@ -163,7 +163,7 @@ export function InsightsPage() {
           eyebrow="Editorial Observations"
           title={
             <>
-              Study <em className="italic">Insights.</em>
+              Study <span className="text-[var(--ink-secondary)]">Insights.</span>
             </>
           }
           subtitle="Clear interpretations grounded strictly in your saved study logs and task records."
@@ -189,7 +189,7 @@ export function InsightsPage() {
               <StatCard
                 label="Today's Study"
                 value={formatDuration(todaySecs)}
-                tone="moss"
+                tone="voltage"
                 icon={<Clock className="h-4 w-4" />}
               />
               <StatCard
@@ -205,13 +205,13 @@ export function InsightsPage() {
               <StatCard
                 label="This Month"
                 value={formatDuration(monthSecs)}
-                tone="ember"
+                tone="carbon"
                 icon={<CalendarDays className="h-4 w-4" />}
               />
             </div>
 
             <Card className="p-5">
-              <h2 className="font-editorial text-lg font-normal">Measured Observations</h2>
+              <h2 className="font-display text-lg font-semibold">Measured Observations</h2>
               <p className="mb-4 text-xs text-[var(--ink-secondary)]">
                 No speculative scores — direct summaries calculated from your workspace history
               </p>
@@ -234,7 +234,7 @@ export function InsightsPage() {
                           {obs.detail}
                         </p>
                       </div>
-                      <Badge variant={obs.kind === 'measured' ? 'moss' : 'ember'}>
+                      <Badge variant={obs.kind === 'measured' ? 'carbon' : 'voltage'}>
                         {obs.kind === 'measured' ? 'Measured' : 'Observed'}
                       </Badge>
                     </div>
@@ -245,7 +245,7 @@ export function InsightsPage() {
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <Card className="p-5">
-                <h2 className="font-editorial text-lg font-normal">Daily Study (Last 7 Days)</h2>
+                <h2 className="font-display text-lg font-semibold">Daily Study (Last 7 Days)</h2>
                 <p className="mb-4 font-mono-tech text-[10.5px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
                   Minutes logged per day
                 </p>
@@ -272,7 +272,7 @@ export function InsightsPage() {
               </Card>
 
               <Card className="p-5">
-                <h2 className="font-editorial text-lg font-normal">Today&apos;s Subject Split</h2>
+                <h2 className="font-display text-lg font-semibold">Today&apos;s Subject Split</h2>
                 <p className="mb-4 text-xs text-[var(--ink-secondary)]">
                   Time allocated across subjects studied today
                 </p>

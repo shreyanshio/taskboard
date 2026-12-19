@@ -127,7 +127,7 @@ export function TaskComposer({ onCreate, defaultDate }: TaskComposerProps) {
               className={cn(
                 'flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] border transition-colors',
                 isPinned
-                  ? 'border-[var(--ember)]/50 bg-[var(--ember-soft)] text-[var(--ember)]'
+                  ? 'border-[var(--accent-border)] bg-[var(--voltage)] text-[#111418]'
                   : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]',
               )}
             >

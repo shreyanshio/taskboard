@@ -73,10 +73,10 @@ function LiveFocusPill({ todayTasks, streak }: { todayTasks: Task[]; streak: num
   return (
     <div className="flex items-center gap-4 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 shadow-[var(--shadow-xs)]">
       <div className="text-right">
-        <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+        <div className="font-mono-tech text-[10px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
           Daily Focus
         </div>
-        <div className="font-mono-tech text-base font-semibold tabular-nums text-[var(--moss)]">
+        <div className="font-mono-tech text-base font-semibold tabular-nums text-[var(--ink)]">
           {focusScore}%
         </div>
       </div>
@@ -84,10 +84,10 @@ function LiveFocusPill({ todayTasks, streak }: { todayTasks: Task[]; streak: num
         <>
           <div className="h-7 w-px bg-[var(--border)]" />
           <div className="text-right">
-            <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+            <div className="font-mono-tech text-[10px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
               Streak
             </div>
-            <div className="font-mono-tech text-base font-semibold tabular-nums text-[var(--ember)]">
+            <div className="font-mono-tech text-base font-semibold tabular-nums text-[var(--ink)]">
               {streak}d
             </div>
           </div>
@@ -207,7 +207,7 @@ export function DashboardPage() {
           eyebrow={format(new Date(), 'EEEE · MMMM d, yyyy')}
           title={
             <>
-              {getGreeting()}, <em className="italic">{firstName}.</em>
+              {getGreeting()}, <span className="text-[var(--ink-secondary)]">{firstName}.</span>
             </>
           }
           subtitle="Plan with clarity, protect deep focus, and track honest daily progress."
@@ -231,7 +231,7 @@ export function DashboardPage() {
               <StatCard
                 label="Completed"
                 value={completedToday}
-                tone="moss"
+                tone="voltage"
                 sublabel={
                   todayTasks.length > 0
                     ? `${completionPct}% completion rate`
@@ -252,7 +252,7 @@ export function DashboardPage() {
               <StatCard
                 label="Study Logged"
                 value={<LiveStudyTotalText className="font-mono-tech text-[22px] sm:text-[24px]" />}
-                tone="ember"
+                tone="carbon"
                 sublabel="Live synced session total"
                 icon={<Clock className="h-4 w-4" />}
               />
@@ -260,7 +260,7 @@ export function DashboardPage() {
             {todayTasks.length > 0 && (
               <ProgressIndicator
                 value={completionPct}
-                tone="moss"
+                tone="voltage"
                 height="thin"
                 label="Today task completion"
               />
@@ -390,16 +390,16 @@ export function DashboardPage() {
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-editorial text-lg font-normal text-[var(--ink)]">Quick Note</h3>
+                    <h3 className="font-display text-lg font-semibold text-[var(--ink)]">Quick Note</h3>
                     <Badge
                       variant={
                         noteError
                           ? 'danger'
                           : saveQuickNote.isPending
-                            ? 'ochre'
+                            ? 'steel'
                             : noteDirty
-                              ? 'ember'
-                              : 'moss'
+                              ? 'voltage'
+                              : 'carbon'
                       }
                     >
                       {noteError

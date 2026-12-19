@@ -17,10 +17,10 @@ export function EmptyState({ icon, title, description, action, className }: Empt
         className,
       )}
     >
-      <div className="mb-3.5 flex h-11 w-11 items-center justify-center rounded-[11px] border border-[var(--border)] bg-[var(--surface-secondary)] text-[var(--moss)] shadow-[var(--shadow-xs)]">
+      <div className="mb-3.5 flex h-11 w-11 items-center justify-center rounded-[9px] border border-[var(--border)] bg-[var(--surface-secondary)] text-[var(--ink)] shadow-[var(--shadow-xs)]">
         {icon}
       </div>
-      <h3 className="font-editorial text-[19px] font-normal text-[var(--ink)]">{title}</h3>
+      <h3 className="font-display text-[18px] font-semibold text-[var(--ink)]">{title}</h3>
       <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-[var(--ink-secondary)]">
         {description}
       </p>

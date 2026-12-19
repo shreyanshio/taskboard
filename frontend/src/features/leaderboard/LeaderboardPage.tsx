@@ -39,7 +39,7 @@ export function LeaderboardPage() {
           eyebrow="Community Standings"
           title={
             <>
-              Study <em className="italic">Leaderboard.</em>
+              Study <span className="text-[var(--ink-secondary)]">Leaderboard.</span>
             </>
           }
           subtitle="Shared accountability grounded strictly in recorded study durations."
@@ -106,23 +106,23 @@ export function LeaderboardPage() {
                   key={entry.id}
                   className={cn(
                     'flex items-center gap-4 px-5 py-4 transition-colors',
-                    isMe ? 'bg-[var(--sage-soft)]/55' : 'hover:bg-[var(--elevated-hover)]/65',
+                    isMe ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--elevated-hover)]/65',
                   )}
                 >
                   <span
                     className={cn(
                       'w-8 shrink-0 font-mono-tech text-sm font-semibold',
                       idx === 0
-                        ? 'text-[var(--ember)]'
+                        ? 'text-[var(--ink)] font-bold'
                         : idx < 3
-                          ? 'text-[var(--ochre)]'
+                          ? 'text-[var(--ink-secondary)]'
                           : 'text-[var(--ink-muted)]',
                     )}
                   >
                     #{rankStr}
                   </span>
 
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--forest-deep)] font-mono-tech text-xs font-semibold text-[#F6F2EA]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-[var(--border)] bg-[#252C33] font-mono-tech text-xs font-semibold text-[#D6F25A]">
                     {safeAvatar ? (
                       <img src={safeAvatar} alt="" className="h-full w-full object-cover" />
                     ) : (
@@ -135,15 +135,15 @@ export function LeaderboardPage() {
                       <span className="truncate text-sm font-medium text-[var(--ink)]">
                         {entry.name}
                       </span>
-                      {isMe && <Badge variant="ember">You</Badge>}
+                      {isMe && <Badge variant="voltage">You</Badge>}
                       {entry.current_level && entry.current_level > 1 && (
-                        <Badge variant="ochre">Lv.{entry.current_level}</Badge>
+                        <Badge variant="steel">Lv.{entry.current_level}</Badge>
                       )}
                     </div>
                   </div>
 
                   <div className="text-right">
-                    <div className="font-mono-tech text-sm font-semibold text-[var(--moss)]">
+                    <div className="font-mono-tech text-sm font-semibold text-[var(--ink)]">
                       {formatDuration(secs)}
                     </div>
                     <div className="font-mono-tech text-[10px] text-[var(--ink-muted)] uppercase">

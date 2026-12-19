@@ -9,10 +9,6 @@ interface StudyStudioCardProps {
   selectedSubjectId: string | number | null;
 }
 
-/**
- * Isolated Deep Forest Study Timer studio ring so 1-second timer updates
- * re-render only this studio card rather than the entire StudyPage.
- */
 export function StudyStudioCard({ selectedSubjectId }: StudyStudioCardProps) {
   const subjects = useStudyStore((s) => s.subjects);
   const activeTimer = useStudyStore((s) => s.activeTimer);
@@ -39,25 +35,25 @@ export function StudyStudioCard({ selectedSubjectId }: StudyStudioCardProps) {
   const dashOffset = studyRingC * (1 - studyRingPct / 100);
 
   return (
-    <Card variant="forest" className="p-7 text-center">
+    <Card variant="carbon" className="p-7 text-center">
       <div className="mb-3 flex items-center justify-center gap-2">
         <span
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-0.5 font-mono-tech text-[10px] tracking-[0.14em] uppercase',
+            'inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-0.5 font-mono-tech text-[10px] tracking-[0.12em] uppercase',
             isFocusedRunning
-              ? 'border-[#D58B68]/45 bg-[#D58B68]/15 text-[#E0A282]'
-              : 'border-[#365645] bg-[#213C30] text-[#A5B29F]',
+              ? 'border-[#D6F25A]/45 bg-[#D6F25A]/15 text-[#D6F25A]'
+              : 'border-[#333D47] bg-[#1D2329] text-[#9CA7B1]',
           )}
         >
           <span
             className={cn(
               'h-1.5 w-1.5 rounded-full',
-              isFocusedRunning ? 'bg-[#D58B68]' : 'bg-[#A5B29F]',
+              isFocusedRunning ? 'bg-[#D6F25A]' : 'bg-[#69757F]',
             )}
           />
           {isFocusedRunning ? 'Active Session' : focusedSubject ? 'Standby' : 'No Subject'}
         </span>
-        {syncing && <span className="font-mono-tech text-[10px] text-[#A5B29F]">Syncing…</span>}
+        {syncing && <span className="font-mono-tech text-[10px] text-[#9CA7B1]">Syncing…</span>}
       </div>
 
       <div className="relative my-4 flex items-center justify-center">
@@ -67,29 +63,28 @@ export function StudyStudioCard({ selectedSubjectId }: StudyStudioCardProps) {
             cy="106"
             r={studyRingR}
             fill="none"
-            stroke="#29493A"
-            strokeWidth="6"
+            stroke="#252C33"
+            strokeWidth="6.5"
           />
           <motion.circle
             cx="106"
             cy="106"
             r={studyRingR}
             fill="none"
-            stroke="#A5B29F"
-            strokeWidth="6"
+            stroke="#D6F25A"
+            strokeWidth="6.5"
             strokeLinecap="round"
             strokeDasharray={studyRingC}
             animate={{ strokeDashoffset: dashOffset }}
             transition={{ duration: 0.35, ease: MOTION_EASE }}
             transform="rotate(-90 106 106)"
           />
-          <circle cx="106" cy="20" r="3.5" fill="#B87554" />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center px-5">
-          <span className="font-mono-tech text-[38px] font-medium tracking-tight tabular-nums text-[#FCFAF5]">
+          <span className="font-mono-tech text-[38px] font-medium tracking-tight tabular-nums text-[#F1F3ED]">
             {formatTimerClock(focusedSecs)}
           </span>
-          <span className="mt-1 max-w-[160px] truncate text-xs text-[#A5B29F]">
+          <span className="mt-1 max-w-[160px] truncate text-xs text-[#9CA7B1]">
             {focusedSubject ? focusedSubject.name : 'Add a subject below'}
           </span>
         </div>
@@ -101,10 +96,10 @@ export function StudyStudioCard({ selectedSubjectId }: StudyStudioCardProps) {
             type="button"
             onClick={() => void toggleSubject(focusedSubject.id)}
             className={cn(
-              'inline-flex h-10.5 items-center gap-2 rounded-[var(--radius-control)] px-5 text-sm font-medium transition-all active:scale-[0.98] hover:-translate-y-[0.5px]',
+              'inline-flex h-10.5 items-center gap-2 rounded-[var(--radius-control)] px-5 text-sm font-semibold transition-all active:scale-[0.98]',
               isFocusedRunning
-                ? 'border border-[#D58B68]/50 bg-[#D58B68] text-[#101914]'
-                : 'bg-[#FCFAF5] text-[#192F25] hover:bg-[#EFEAE0]',
+                ? 'bg-[#D6F25A] text-[#111418] hover:brightness-95'
+                : 'border border-[#3C4650] bg-[#252C33] text-[#F1F3ED] hover:border-[#D6F25A]/60',
             )}
           >
             {isFocusedRunning ? (

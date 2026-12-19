@@ -82,7 +82,7 @@ export function CalendarPage() {
           eyebrow="Schedule & Deadlines"
           title={
             <>
-              Monthly <em className="italic">Calendar.</em>
+              Monthly <span className="text-[var(--ink-secondary)]">Calendar.</span>
             </>
           }
           subtitle={
@@ -99,7 +99,7 @@ export function CalendarPage() {
               >
                 <ChevronLeft className="h-4 w-4" />
               </IconButton>
-              <div className="min-w-[146px] text-center font-editorial text-lg font-normal">
+              <div className="min-w-[146px] text-center font-display text-lg font-semibold">
                 {format(monthCursor, 'MMMM yyyy')}
               </div>
               <IconButton
@@ -185,16 +185,16 @@ export function CalendarPage() {
                         className={cn(
                           'flex min-h-[54px] flex-col justify-between rounded-[10px] border p-1.5 text-left transition-[border-color,background-color,box-shadow] duration-150 sm:min-h-[82px] sm:p-2',
                           isToday
-                            ? 'border-[var(--moss)] bg-[var(--sage-soft)]/70'
+                            ? 'border-[var(--primary)] bg-[var(--accent-soft)]'
                             : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)] hover:bg-[var(--elevated-hover)]',
-                          isSelected && 'ring-2 ring-[var(--ember)] ring-offset-1 ring-offset-[var(--surface)]',
+                          isSelected && 'ring-2 ring-[var(--ink)] ring-offset-1 ring-offset-[var(--surface)]',
                         )}
                       >
                         <div className="flex items-center justify-between gap-1">
                           <span
                             className={cn(
                               'font-mono-tech text-xs font-medium',
-                              isToday ? 'font-semibold text-[var(--forest)]' : 'text-[var(--ink-secondary)]',
+                              isToday ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-secondary)]',
                             )}
                           >
                             {format(day, 'd')}
@@ -213,7 +213,7 @@ export function CalendarPage() {
                                 title={t.title}
                                 className={cn(
                                   'h-1.5 w-1.5 rounded-full',
-                                  t.done ? 'bg-[var(--moss)]' : 'bg-[var(--ember)]',
+                                  t.done ? 'bg-[var(--primary)]' : 'bg-[var(--steel)]',
                                 )}
                               />
                             ))}
@@ -221,7 +221,7 @@ export function CalendarPage() {
                           {dayTasks.length > 0 && (
                             <div className="hidden h-[2.5px] w-full overflow-hidden rounded-full bg-[var(--surface-secondary)] sm:block">
                               <div
-                                className="h-full rounded-full bg-[var(--moss)] transition-[width] duration-300"
+                                className="h-full rounded-full bg-[var(--primary)] transition-[width] duration-300"
                                 style={{ width: `${dayPct}%` }}
                               />
                             </div>
@@ -235,10 +235,10 @@ export function CalendarPage() {
 
               <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[var(--border-subtle)] pt-3 font-mono-tech text-[10px] tracking-[0.08em] text-[var(--ink-muted)] uppercase">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[var(--ember)]" /> Pending
+                  <span className="h-2 w-2 rounded-full bg-[var(--steel)]" /> Pending
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[var(--moss)]" /> Completed
+                  <span className="h-2 w-2 rounded-full bg-[var(--primary)]" /> Completed
                 </span>
               </div>
             </Card>
@@ -247,7 +247,7 @@ export function CalendarPage() {
               <div className="mb-4 border-b border-[var(--border-subtle)] pb-4">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h2 className="font-editorial text-xl font-normal text-[var(--ink)]">
+                    <h2 className="font-display text-xl font-semibold text-[var(--ink)]">
                       {format(parseISO(selectedDate), 'EEEE, MMM d')}
                     </h2>
                     <p className="mt-0.5 font-mono-tech text-[11px] text-[var(--ink-muted)]">
@@ -255,12 +255,12 @@ export function CalendarPage() {
                       {selectedTasks.length > 0 ? ` · ${selectedDone} done` : ''}
                     </p>
                   </div>
-                  {selectedDate === today && <Badge variant="moss">Today</Badge>}
+                  {selectedDate === today && <Badge variant="voltage">Today</Badge>}
                 </div>
                 {selectedTasks.length > 0 && (
                   <ProgressIndicator
                     value={selectedPct}
-                    tone="moss"
+                    tone="voltage"
                     height="thin"
                     label="Selected day completion"
                     className="mt-3"
@@ -307,7 +307,7 @@ export function CalendarPage() {
                           </p>
                         )}
                       </div>
-                      <Badge variant={t.done ? 'moss' : t.priority === 'high' ? 'ember' : 'default'}>
+                      <Badge variant={t.done ? 'carbon' : t.priority === 'high' ? 'voltage' : 'default'}>
                         {t.done ? 'Done' : t.priority}
                       </Badge>
                     </div>

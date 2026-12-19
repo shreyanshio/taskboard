@@ -37,7 +37,7 @@ const ProfilePage = React.lazy(() =>
 function RouteLoader() {
   return (
     <div className="flex min-h-[45vh] items-center justify-center">
-      <div className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--moss)]" />
+      <div className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--primary)]" />
     </div>
   );
 }
@@ -48,8 +48,8 @@ export function AppRouter() {
   if (!initialized || loading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[var(--bg)] text-[var(--ink)]">
-        <BrandMark tone="on-paper" size={32} />
-        <div className="mt-2 h-5 w-5 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--ember)]" />
+        <BrandMark tone="auto" size={32} />
+        <div className="mt-2 h-5 w-5 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--primary)]" />
       </div>
     );
   }

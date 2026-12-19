@@ -181,7 +181,7 @@ export function RoutinesPage() {
           eyebrow="Daily Cadence"
           title={
             <>
-              Routines <em className="italic">&amp; Habits.</em>
+              Routines <span className="text-[var(--ink-secondary)]">&amp; Habits.</span>
             </>
           }
           subtitle="Build steady daily practices and review your consistency across the month."
@@ -190,7 +190,7 @@ export function RoutinesPage() {
               <IconButton type="button" onClick={() => changeMonth(-1)} aria-label="Previous month">
                 <ChevronLeft className="h-4 w-4" />
               </IconButton>
-              <span className="min-w-[132px] text-center font-editorial text-lg font-normal">
+              <span className="min-w-[132px] text-center font-display text-lg font-semibold">
                 {monthLabel}
               </span>
               <IconButton type="button" onClick={() => changeMonth(1)} aria-label="Next month">
@@ -237,21 +237,21 @@ export function RoutinesPage() {
               <StatCard
                 label="Checked Today"
                 value={`${todayCheckedCount}/${routines.length}`}
-                tone="moss"
+                tone="voltage"
                 icon={<CheckCircle2 className="h-4 w-4" />}
               />
               <StatCard
                 label="Strongest Habit"
                 value={analytics?.strongest ? `${analytics.strongest.completion_pct}%` : '—'}
                 sublabel={analytics?.strongest?.name ?? 'Record daily check-ins'}
-                tone="ember"
+                tone="carbon"
                 icon={<TrendingUp className="h-4 w-4" />}
               />
               <StatCard
                 label="Top Streak"
                 value={bestStreak > 0 ? `${bestStreak}d` : '—'}
                 sublabel={monthLabel}
-                tone="ochre"
+                tone="steel"
                 icon={<Flame className="h-4 w-4" />}
                 className="col-span-2 lg:col-span-1"
               />
@@ -260,7 +260,7 @@ export function RoutinesPage() {
             {/* Mobile Quick Today Checklist */}
             <Card className="p-4 md:hidden">
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="font-editorial text-lg font-normal">Today ({todayStr})</h2>
+                <h2 className="font-display text-lg font-semibold">Today ({todayStr})</h2>
                 <span className="font-mono-tech text-[10px] text-[var(--ink-muted)] uppercase">
                   Quick check-in
                 </span>
@@ -300,7 +300,7 @@ export function RoutinesPage() {
                           className={cn(
                             'w-8 py-2.5 text-center font-mono-tech text-[11px] font-medium',
                             ds === todayStr
-                              ? 'bg-[var(--ember-soft)] font-semibold text-[var(--ember)]'
+                              ? 'bg-[var(--accent-soft)] font-semibold text-[var(--ink)]'
                               : 'text-[var(--ink-muted)]',
                           )}
                         >
@@ -323,7 +323,7 @@ export function RoutinesPage() {
                             </span>
                             <span className="flex-1 truncate font-medium text-[var(--ink)]">{r.name}</span>
                             {stat && stat.streak > 0 && (
-                              <span className="inline-flex items-center gap-0.5 font-mono-tech text-[11px] font-medium text-[var(--ember)]">
+                              <span className="inline-flex items-center gap-0.5 font-mono-tech text-[11px] font-medium text-[var(--ink)]">
                                 <Flame className="h-3 w-3" />
                                 {stat.streak}
                               </span>
@@ -345,7 +345,7 @@ export function RoutinesPage() {
                           return (
                             <td
                               key={ds}
-                              className={cn('p-1 text-center', ds === todayStr && 'bg-[var(--ember-soft)]/30')}
+                              className={cn('p-1 text-center', ds === todayStr && 'bg-[var(--accent-soft)]/50')}
                             >
                               <AnimatedCheck
                                 size="sm"
@@ -367,26 +367,26 @@ export function RoutinesPage() {
             {analytics && (
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 <Card className="p-5">
-                  <h2 className="font-editorial text-lg font-normal">Monthly Consistency</h2>
+                  <h2 className="font-display text-lg font-semibold">Monthly Consistency</h2>
                   <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
                     Measured completion rate across {monthLabel}
                   </p>
                   <div className="mt-4 grid grid-cols-2 gap-3">
                     <Card variant="inset" className="p-3.5">
-                      <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                      <div className="font-mono-tech text-[10px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
                         Strongest
                       </div>
-                      <div className="mt-1.5 text-sm font-medium text-[var(--moss)]">
+                      <div className="mt-1.5 text-sm font-semibold text-[var(--ink)]">
                         {analytics.strongest
                           ? `${analytics.strongest.name} · ${analytics.strongest.completion_pct}%`
                           : '—'}
                       </div>
                     </Card>
                     <Card variant="inset" className="p-3.5">
-                      <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                      <div className="font-mono-tech text-[10px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
                         Needs Focus
                       </div>
-                      <div className="mt-1.5 text-sm font-medium text-[var(--ember)]">
+                      <div className="mt-1.5 text-sm font-medium text-[var(--ink-secondary)]">
                         {analytics.weakest
                           ? `${analytics.weakest.name} · ${analytics.weakest.completion_pct}%`
                           : '—'}
@@ -396,7 +396,7 @@ export function RoutinesPage() {
                 </Card>
 
                 <Card className="p-5">
-                  <h2 className="font-editorial text-lg font-normal">Daily Completion Rate</h2>
+                  <h2 className="font-display text-lg font-semibold">Daily Completion Rate</h2>
                   <div className="mt-3 h-48 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={analytics.daily_series}>
@@ -415,10 +415,10 @@ export function RoutinesPage() {
                           type="monotone"
                           dataKey="pct"
                           name="Completion %"
-                          stroke="var(--moss)"
+                          stroke="var(--chart-1)"
                           strokeWidth={2}
-                          fill="var(--sage)"
-                          fillOpacity={0.28}
+                          fill="var(--chart-1)"
+                          fillOpacity={0.18}
                         />
                       </AreaChart>
                     </ResponsiveContainer>

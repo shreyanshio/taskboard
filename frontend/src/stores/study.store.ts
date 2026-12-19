@@ -5,16 +5,16 @@ import { studyService } from '@/services/study.service';
 import type { StudySubject, StudyTimer, UserProfile } from '@/types';
 
 export const SUBJECT_COLORS = [
-  '#718774',
-  '#C8795B',
-  '#C5A56B',
-  '#4A6B5D',
-  '#A8B69F',
-  '#9A6B52',
-  '#5D7A72',
-  '#B08B5B',
-  '#607B6D',
-  '#D99A79',
+  '#D6F25A',
+  '#9CA7B1',
+  '#69757F',
+  '#E6E9E2',
+  '#B6CE43',
+  '#7D8A95',
+  '#54606A',
+  '#C9DE67',
+  '#434E58',
+  '#ABB5BE',
 ];
 
 interface StudyState {
@@ -84,7 +84,7 @@ export const useStudyStore = create<StudyState>((set, get) => ({
         id: s.id,
         name: s.name || 'Subject',
         secs: Number(s.secs || 0),
-        color: s.color || '#55D6B0',
+        color: s.color || '#D6F25A',
       }));
     } else if (Array.isArray(profile.study_subjects)) {
       // New day: preserve configured subjects with 0 seconds
@@ -92,7 +92,7 @@ export const useStudyStore = create<StudyState>((set, get) => ({
         id: s.id,
         name: s.name || 'Subject',
         secs: 0,
-        color: s.color || '#55D6B0',
+        color: s.color || '#D6F25A',
       }));
     }
 

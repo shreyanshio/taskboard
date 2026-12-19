@@ -11,8 +11,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       ref={ref}
       aria-invalid={hasError ? 'true' : props['aria-invalid']}
       className={cn(
-        'h-10.5 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors duration-150 focus:border-[var(--moss)] focus:bg-[var(--elevated)] focus:outline-none focus:ring-2 focus:ring-[var(--moss)]/15 disabled:cursor-not-allowed disabled:opacity-50',
-        hasError && 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[var(--danger)]/15',
+        'h-10.5 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors duration-150 focus:border-[var(--primary)] focus:bg-[var(--elevated)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]/25 disabled:cursor-not-allowed disabled:opacity-50',
+        hasError && 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[var(--danger)]/20',
         className,
       )}
       {...props}
@@ -31,8 +31,8 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       ref={ref}
       aria-invalid={hasError ? 'true' : props['aria-invalid']}
       className={cn(
-        'min-h-[96px] w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] p-3 text-sm leading-relaxed text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors duration-150 focus:border-[var(--moss)] focus:bg-[var(--elevated)] focus:outline-none focus:ring-2 focus:ring-[var(--moss)]/15 disabled:cursor-not-allowed disabled:opacity-50',
-        hasError && 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[var(--danger)]/15',
+        'min-h-[96px] w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] p-3 text-sm leading-relaxed text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors duration-150 focus:border-[var(--primary)] focus:bg-[var(--elevated)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]/25 disabled:cursor-not-allowed disabled:opacity-50',
+        hasError && 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[var(--danger)]/20',
         className,
       )}
       {...props}
@@ -51,8 +51,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       ref={ref}
       aria-invalid={hasError ? 'true' : props['aria-invalid']}
       className={cn(
-        'h-10.5 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] transition-colors duration-150 focus:border-[var(--moss)] focus:bg-[var(--elevated)] focus:outline-none focus:ring-2 focus:ring-[var(--moss)]/15 disabled:cursor-not-allowed disabled:opacity-50',
-        hasError && 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[var(--danger)]/15',
+        'h-10.5 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] transition-colors duration-150 focus:border-[var(--primary)] focus:bg-[var(--elevated)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]/25 disabled:cursor-not-allowed disabled:opacity-50',
+        hasError && 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[var(--danger)]/20',
         className,
       )}
       {...props}

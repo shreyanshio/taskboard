@@ -79,7 +79,7 @@ export interface AggregatedSubject {
   sharePct: number;
 }
 
-const FALLBACK_COLORS = ['#546F5C', '#BC734F', '#B58B3F', '#224333', '#A3B29E', '#8F624B'];
+const FALLBACK_COLORS = ['#D6F25A', '#9CA7B1', '#69757F', '#E6E9E2', '#434E58', '#B6CE43'];
 
 export function aggregateSubjects(
   history: StudyHistoryRow[],

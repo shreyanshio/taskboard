@@ -24,17 +24,17 @@ function applyThemeToDom(resolved: 'light' | 'dark'): void {
   document.documentElement.setAttribute('data-theme', resolved);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', resolved === 'dark' ? '#0F1713' : '#F5F2E9');
+    meta.setAttribute('content', resolved === 'dark' ? '#111418' : '#F1F3ED');
   }
 }
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
-  preference: 'light',
-  resolved: 'light',
+  preference: 'dark',
+  resolved: 'dark',
 
   initTheme: () => {
-    const saved = (localStorage.getItem(THEME_KEY) as ThemePreference | null) || 'light';
-    const valid: ThemePreference = saved === 'dark' || saved === 'system' ? saved : 'light';
+    const saved = (localStorage.getItem(THEME_KEY) as ThemePreference | null) || 'dark';
+    const valid: ThemePreference = saved === 'light' || saved === 'system' ? saved : 'dark';
     const resolved = resolveTheme(valid);
     applyThemeToDom(resolved);
     set({ preference: valid, resolved });

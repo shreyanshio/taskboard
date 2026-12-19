@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 
 interface ProgressIndicatorProps {
   value: number;
-  tone?: 'moss' | 'ember' | 'ochre' | 'forest';
+  tone?: 'voltage' | 'steel' | 'carbon';
   height?: 'thin' | 'sm' | 'md';
   customColor?: string;
   label?: string;
@@ -13,7 +13,7 @@ interface ProgressIndicatorProps {
 
 export function ProgressIndicator({
   value,
-  tone = 'moss',
+  tone = 'voltage',
   height = 'sm',
   customColor,
   label,
@@ -22,13 +22,11 @@ export function ProgressIndicator({
   const clamped = Math.max(0, Math.min(100, value));
   const colorVar = customColor
     ? customColor
-    : tone === 'ember'
-      ? 'var(--ember)'
-      : tone === 'ochre'
-        ? 'var(--ochre)'
-        : tone === 'forest'
-          ? 'var(--forest)'
-          : 'var(--moss)';
+    : tone === 'steel'
+      ? 'var(--steel)'
+      : tone === 'carbon'
+        ? 'var(--ink)'
+        : 'var(--primary)';
 
   const heightCls = height === 'thin' ? 'h-[3px]' : height === 'md' ? 'h-2' : 'h-1.5';
 

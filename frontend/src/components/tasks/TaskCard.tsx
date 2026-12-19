@@ -36,10 +36,10 @@ export const TaskCard = React.memo(function TaskCard({
 
   const priDotColor =
     task.priority === 'high'
-      ? 'bg-[var(--ember)]'
+      ? 'bg-[var(--voltage)] ring-1 ring-[#111418]/25'
       : task.priority === 'low'
-        ? 'bg-[var(--sage)]'
-        : 'bg-[var(--moss)]';
+        ? 'bg-[var(--steel)] opacity-60'
+        : 'bg-[var(--steel)]';
 
   return (
     <motion.article
@@ -49,8 +49,8 @@ export const TaskCard = React.memo(function TaskCard({
       animate="animate"
       exit="exit"
       className={cn(
-        'group flex flex-col gap-2.5 px-4 py-3.5 transition-colors duration-150 hover:bg-[var(--elevated-hover)]/80 sm:px-5',
-        task.pinned && 'border-l-[3px] border-l-[var(--ember)] bg-[var(--ember-soft)]/30',
+        'group flex flex-col gap-2.5 px-4 py-3.5 transition-colors duration-150 hover:bg-[var(--elevated-hover)]/70 sm:px-5',
+        task.pinned && 'border-l-[3px] border-l-[var(--voltage)] bg-[var(--accent-soft)]/50',
         task.done && 'opacity-72',
       )}
     >
@@ -81,8 +81,8 @@ export const TaskCard = React.memo(function TaskCard({
                 aria-label={task.pinned ? 'Unpin task' : 'Pin task'}
                 title={task.pinned ? 'Unpin task' : 'Pin task'}
                 className={cn(
-                  'flex h-7.5 w-7.5 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-secondary)] hover:text-[var(--ember)] active:scale-95',
-                  task.pinned && 'text-[var(--ember)]',
+                  'flex h-7.5 w-7.5 items-center justify-center rounded-[6px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-secondary)] hover:text-[var(--ink)] active:scale-95',
+                  task.pinned && 'bg-[var(--voltage)] text-[#111418] hover:bg-[var(--voltage)] hover:text-[#111418]',
                 )}
               >
                 <Pin className="h-3.5 w-3.5" />
@@ -92,7 +92,7 @@ export const TaskCard = React.memo(function TaskCard({
                 onClick={() => onEdit(task)}
                 aria-label="Edit task"
                 title="Edit task"
-                className="flex h-7.5 w-7.5 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-secondary)] hover:text-[var(--ink)] active:scale-95"
+                className="flex h-7.5 w-7.5 items-center justify-center rounded-[6px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-secondary)] hover:text-[var(--ink)] active:scale-95"
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
@@ -101,7 +101,7 @@ export const TaskCard = React.memo(function TaskCard({
                 onClick={() => onDelete(task)}
                 aria-label="Delete task"
                 title="Delete task"
-                className="flex h-7.5 w-7.5 items-center justify-center rounded-[7px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] active:scale-95"
+                className="flex h-7.5 w-7.5 items-center justify-center rounded-[6px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] active:scale-95"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -116,29 +116,29 @@ export const TaskCard = React.memo(function TaskCard({
 
           {/* Metadata & Non-Color-Only Status Row */}
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface-secondary)]/55 px-2 py-0.5 font-mono-tech text-[11px] text-[var(--ink-secondary)]">
+            <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border)] bg-[var(--surface-secondary)]/65 px-2 py-0.5 font-mono-tech text-[10.5px] text-[var(--ink-secondary)]">
               <span className={cn('h-1.5 w-1.5 rounded-full', priDotColor)} />
               <span className="capitalize">{task.priority}</span>
             </span>
             <Badge>
               <CategoryBadgeContent category={task.category} />
             </Badge>
-            <span className="font-mono-tech text-[11px] text-[var(--ink-muted)]">{task.date}</span>
+            <span className="font-mono-tech text-[10.5px] text-[var(--ink-muted)]">{task.date}</span>
             {task.time && (
-              <span className="inline-flex items-center gap-1 font-mono-tech text-[11px] text-[var(--ink-secondary)]">
+              <span className="inline-flex items-center gap-1 font-mono-tech text-[10.5px] text-[var(--ink-secondary)]">
                 <Clock className="h-3 w-3" />
                 {formatTime12h(task.time)}
               </span>
             )}
-            {task.done && <Badge variant="moss">Completed</Badge>}
-            {isInProgress && <Badge variant="ochre">In progress · {doneCount}/{subtasks.length}</Badge>}
-            {task.pinned && <Badge variant="ember">Pinned</Badge>}
+            {task.done && <Badge variant="carbon">Completed</Badge>}
+            {isInProgress && <Badge variant="steel">In progress · {doneCount}/{subtasks.length}</Badge>}
+            {task.pinned && <Badge variant="voltage">Pinned</Badge>}
             {isOverdue && <Badge variant="danger">Overdue</Badge>}
           </div>
 
           {/* Subtasks */}
           {subtasks.length > 0 && (
-            <div className="mt-3 space-y-1.5 border-l-2 border-[var(--border)] pl-3">
+            <div className="mt-3 space-y-1.5 border-l-2 border-[var(--border-strong)] pl-3">
               {subtasks.map((st, idx) => (
                 <div
                   key={`${task.id}-sub-${idx}`}
@@ -165,7 +165,7 @@ export const TaskCard = React.memo(function TaskCard({
               <div className="flex items-center gap-2.5 pt-1">
                 <ProgressIndicator
                   value={progressPct}
-                  tone="moss"
+                  tone="voltage"
                   height="thin"
                   label="Subtask progress"
                 />

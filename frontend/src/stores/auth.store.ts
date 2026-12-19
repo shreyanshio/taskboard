@@ -81,7 +81,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({
         initialized: true,
         loading: false,
-        authError: oauthErr ?? 'Authentication configuration is missing.',
+        authError: oauthErr ?? 'Sign-in is temporarily unavailable. Please try again later.',
         session: null,
         authUser: null,
         profile: null,

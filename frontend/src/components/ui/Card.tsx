@@ -2,7 +2,7 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: 'default' | 'elevated' | 'forest' | 'inset';
+  variant?: 'default' | 'elevated' | 'carbon' | 'inset';
   interactive?: boolean;
 }
 
@@ -17,10 +17,10 @@ export function Card({
       'rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]',
     elevated:
       'rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--elevated)] shadow-[var(--shadow-popover)]',
-    forest:
-      'rounded-[var(--radius-lg)] border border-[#294839] bg-[#172D23] text-[#F6F2EA] shadow-[var(--shadow-card)]',
+    carbon:
+      'rounded-[var(--radius-lg)] border border-[#2C353E] bg-[#111418] text-[#F1F3ED] shadow-[var(--shadow-card)]',
     inset:
-      'rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-secondary)]/60',
+      'rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-secondary)]/65',
   };
 
   return (
@@ -44,7 +44,7 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn('font-editorial text-[18px] font-normal tracking-[-0.015em] text-[var(--ink)]', className)}
+      className={cn('font-display text-[17px] font-semibold tracking-[-0.01em] text-[var(--ink)]', className)}
       {...props}
     />
   );
