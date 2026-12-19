@@ -42,7 +42,7 @@ export function LeaderboardPage() {
               Study <span className="text-[var(--ink-secondary)]">Leaderboard.</span>
             </>
           }
-          subtitle="Shared accountability grounded strictly in recorded study durations."
+          subtitle="Public standings calculated exclusively from server-verified study sessions."
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <SegmentedTabs

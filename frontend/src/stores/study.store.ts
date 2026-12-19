@@ -124,21 +124,39 @@ export const useStudyStore = create<StudyState>((set, get) => ({
     let activeTimer: StudyTimer | null = null;
     let baseSecsOnStart = 0;
     let liveAnchorEpoch = nowSec;
-    if (profile.study_timer && profile.study_timer.subject_id) {
-      const match = subjects.find((s) => String(s.id) === String(profile.study_timer?.subject_id));
-      if (match) {
-        activeTimer = profile.study_timer;
+    const rawTimer = profile.study_timer;
+    if (rawTimer && rawTimer.subject_id) {
+      const match = subjects.find((s) => String(s.id) === String(rawTimer.subject_id));
+      const rawHeartbeat = Number(rawTimer.last_heartbeat_at);
+      const rawStarted = Number(rawTimer.started_at);
+      const hasValidHeartbeat = Number.isFinite(rawHeartbeat) && rawHeartbeat > 0;
+      const hasValidStarted = Number.isFinite(rawStarted) && rawStarted > 0;
+
+      // Never invent an authoritative timestamp for malformed legacy timer metadata
+      if (match && (hasValidHeartbeat || hasValidStarted)) {
+        activeTimer = {
+          ...rawTimer,
+          subject_name: match.name,
+          subject_color: rawTimer.subject_color || match.color,
+          started_at: hasValidStarted ? rawStarted : rawHeartbeat,
+          last_heartbeat_at: hasValidHeartbeat ? rawHeartbeat : undefined,
+        };
         baseSecsOnStart = match.secs;
-        const prev = get();
-        const sameSession =
-          prev.activeTimer &&
-          profile.study_timer.session_id &&
-          prev.activeTimer.session_id === profile.study_timer.session_id;
-        liveAnchorEpoch = anchorAtNow
-          ? nowSec
-          : sameSession
-            ? prev.liveAnchorEpoch
-            : profile.study_timer.started_at;
+
+        // Always anchor to the authoritative server last_heartbeat_at so reloading
+        // after a heartbeat never double-counts already credited subject seconds.
+        if (hasValidHeartbeat) {
+          liveAnchorEpoch = Math.trunc(rawHeartbeat);
+        } else if (anchorAtNow) {
+          liveAnchorEpoch = nowSec;
+        } else {
+          const prev = get();
+          const sameSession =
+            prev.activeTimer &&
+            rawTimer.session_id &&
+            prev.activeTimer.session_id === rawTimer.session_id;
+          liveAnchorEpoch = sameSession ? prev.liveAnchorEpoch : Math.trunc(rawStarted);
+        }
       }
     }
 
@@ -352,8 +370,6 @@ export const useStudyStore = create<StudyState>((set, get) => ({
         ? await studyService.stopSession(activeTimer.session_id)
         : await studyService.startSession({
             subject_id: target.id,
-            subject_name: target.name,
-            subject_color: target.color,
           });
       get().hydrateFromProfile(profile);
     } catch (err) {

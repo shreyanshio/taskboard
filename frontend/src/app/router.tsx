@@ -6,6 +6,11 @@ import { useAuthStore } from '@/stores/auth.store';
 const AppShell = React.lazy(() =>
   import('@/components/layout/AppShell').then((m) => ({ default: m.AppShell })),
 );
+const PublicLeaderboardShell = React.lazy(() =>
+  import('@/components/layout/PublicLeaderboardShell').then((m) => ({
+    default: m.PublicLeaderboardShell,
+  })),
+);
 const AuthPage = React.lazy(() =>
   import('@/features/auth/AuthPage').then((m) => ({ default: m.AuthPage })),
 );
@@ -65,6 +70,12 @@ export function AppRouter() {
             element={isAuthed ? <Navigate to="/" replace /> : <AuthPage />}
           />
           <Route
+            path="/leaderboard"
+            element={isAuthed ? <AppShell /> : <PublicLeaderboardShell />}
+          >
+            <Route index element={<LeaderboardPage />} />
+          </Route>
+          <Route
             element={isAuthed ? <AppShell /> : <Navigate to="/auth" replace />}
           >
             <Route path="/" element={<DashboardPage />} />
@@ -73,7 +84,6 @@ export function AppRouter() {
             <Route path="/routines" element={<RoutinesPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="/insights" element={<InsightsPage />} />
-            <Route path="/leaderboard" element={<LeaderboardPage />} />
             <Route path="/profile" element={<ProfilePage />} />
           </Route>
           <Route path="*" element={<Navigate to={isAuthed ? '/' : '/auth'} replace />} />

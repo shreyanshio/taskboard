@@ -190,11 +190,10 @@ export function useRoutineAnalyticsQuery(month: number, year: number) {
 }
 
 export function useLeaderboardQuery(dateParam: string) {
-  const userId = useAuthStore((s) => s.profile?.id);
   return useQuery({
     queryKey: queryKeys.leaderboard(dateParam),
     queryFn: () => leaderboardService.get(dateParam),
-    enabled: Boolean(userId),
+    enabled: true,
     staleTime: 30_000,
     refetchInterval: 60_000,
     refetchIntervalInBackground: false,
