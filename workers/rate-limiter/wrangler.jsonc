@@ -1,0 +1,80 @@
+{
+  "$schema": "../../frontend/node_modules/wrangler/config-schema.json",
+  "name": "taskboard-rate-limiter",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-04-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "ratelimits": [
+    {
+      "name": "RL_PREAUTH_BURST",
+      "namespace_id": "41001",
+      "simple": { "limit": 30, "period": 10 }
+    },
+    {
+      "name": "RL_PREAUTH_SUSTAINED",
+      "namespace_id": "41002",
+      "simple": { "limit": 120, "period": 60 }
+    },
+    {
+      "name": "RL_AUTH_VERIFY",
+      "namespace_id": "41003",
+      "simple": { "limit": 45, "period": 60 }
+    },
+    {
+      "name": "RL_READ",
+      "namespace_id": "41004",
+      "simple": { "limit": 120, "period": 60 }
+    },
+    {
+      "name": "RL_WRITE",
+      "namespace_id": "41005",
+      "simple": { "limit": 40, "period": 60 }
+    },
+    {
+      "name": "RL_EXPENSIVE",
+      "namespace_id": "41006",
+      "simple": { "limit": 20, "period": 60 }
+    },
+    {
+      "name": "RL_STUDY_SYNC",
+      "namespace_id": "41007",
+      "simple": { "limit": 30, "period": 60 }
+    },
+    {
+      "name": "RL_STUDY_HISTORY",
+      "namespace_id": "41008",
+      "simple": { "limit": 20, "period": 60 }
+    },
+    {
+      "name": "RL_LEADERBOARD",
+      "namespace_id": "41009",
+      "simple": { "limit": 30, "period": 60 }
+    },
+    {
+      "name": "RL_BOOTSTRAP",
+      "namespace_id": "41010",
+      "simple": { "limit": 20, "period": 60 }
+    },
+    {
+      "name": "RL_READY",
+      "namespace_id": "41011",
+      "simple": { "limit": 10, "period": 60 }
+    },
+    {
+      "name": "RL_REST_READ",
+      "namespace_id": "41012",
+      "simple": { "limit": 100, "period": 60 }
+    },
+    {
+      "name": "RL_REST_WRITE",
+      "namespace_id": "41013",
+      "simple": { "limit": 30, "period": 60 }
+    },
+    {
+      "name": "RL_ABUSE",
+      "namespace_id": "41014",
+      "simple": { "limit": 20, "period": 10 }
+    }
+  ]
+}

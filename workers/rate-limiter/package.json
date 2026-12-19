@@ -1,0 +1,10 @@
+{
+  "name": "taskboard-rate-limiter",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "node ../../frontend/node_modules/typescript/bin/tsc -p tsconfig.json --noEmit",
+    "validate": "node ../../frontend/node_modules/wrangler/bin/wrangler.js deploy --dry-run --outdir dist"
+  }
+}
