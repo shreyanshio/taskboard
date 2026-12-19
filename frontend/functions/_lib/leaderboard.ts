@@ -36,8 +36,8 @@ export function validateLeaderboardQuery(searchParams: URLSearchParams): string 
 
 /**
  * Returns server-verified leaderboard standings ONLY.
- * Legacy unverified study_history rows are preserved for personal history
- * but strictly excluded from both daily and all-time public rankings.
+ * Legacy personal history is kept in a separate archive/projection and is never
+ * queried for rankings. Public standings use only the isolated verified ledger.
  */
 export async function getLeaderboard(env: Env, dateParam: string | null) {
   if (dateParam === 'all') {
@@ -80,10 +80,9 @@ export async function getLeaderboard(env: Env, dateParam: string | null) {
 
   let histRows: Array<{ user_id: string | number; total_secs?: number | null }>;
   try {
-    histRows = await sbRequest(env, 'GET', 'study_history', {
+    histRows = await sbRequest(env, 'GET', 'study_history_verified', {
       params: [
         ['date', `eq.${targetDate}`],
-        ['source', 'eq.server_verified'],
         ['total_secs', 'gt.0'],
         ['select', 'user_id,total_secs'],
         ['order', 'total_secs.desc'],

@@ -9,3 +9,6 @@ frontend/.wrangler/
 .env
 .env.*
 *.tsbuildinfo
+
+# Supabase SQL migrations are maintained locally and must not be committed.
+/supabase/migrations/
