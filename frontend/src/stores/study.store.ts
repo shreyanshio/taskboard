@@ -143,11 +143,14 @@ export const useStudyStore = create<StudyState>((set, get) => ({
         };
         baseSecsOnStart = match.secs;
 
-        // Always anchor to the authoritative server last_heartbeat_at so reloading
-        // after a heartbeat never double-counts already credited subject seconds.
-        if (hasValidHeartbeat) {
+        // Use the server heartbeat anchor only when this profile snapshot belongs
+        // to the current application day. A session crossing midnight may still
+        // carry yesterday's last heartbeat; showing that entire gap as today's
+        // elapsed time would temporarily double-count yesterday until the next
+        // server heartbeat refreshes the split daily ledger.
+        if (hasValidHeartbeat && profile.study_date === today) {
           liveAnchorEpoch = Math.trunc(rawHeartbeat);
-        } else if (anchorAtNow) {
+        } else if (anchorAtNow || profile.study_date !== today) {
           liveAnchorEpoch = nowSec;
         } else {
           const prev = get();

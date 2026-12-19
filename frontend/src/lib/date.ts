@@ -1,7 +1,26 @@
-import { format, subDays, parseISO } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 
+export const APP_TIME_ZONE = import.meta.env.VITE_APP_TIMEZONE || 'Asia/Kolkata';
+
+function zonedDateParts(date: Date): { year: number; month: number; day: number } {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: APP_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const value = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  return { year: Number(value('year')), month: Number(value('month')), day: Number(value('day')) };
+}
+
+function calendarDateKey(year: number, month: number, day: number): string {
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/** Format an instant using the same calendar timezone as the server. */
 export function toDateKey(date: Date = new Date()): string {
-  return format(date, 'yyyy-MM-dd');
+  const parts = zonedDateParts(date);
+  return calendarDateKey(parts.year, parts.month, parts.day);
 }
 
 export function todayDateKey(): string {
@@ -9,7 +28,9 @@ export function todayDateKey(): string {
 }
 
 export function yesterdayDateKey(): string {
-  return toDateKey(subDays(new Date(), 1));
+  const today = zonedDateParts(new Date());
+  const yesterday = new Date(Date.UTC(today.year, today.month - 1, today.day - 1));
+  return calendarDateKey(yesterday.getUTCFullYear(), yesterday.getUTCMonth() + 1, yesterday.getUTCDate());
 }
 
 export function formatTime12h(timeStr: string | null | undefined): string {
@@ -29,8 +50,12 @@ export function formatReadableDate(dateKey: string): string {
 }
 
 export function getGreeting(): string {
-  const hr = new Date().getHours();
-  if (hr < 12) return 'Good morning';
-  if (hr < 17) return 'Good afternoon';
+  const hour = Number(new Intl.DateTimeFormat('en-US', {
+    timeZone: APP_TIME_ZONE,
+    hour: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date()));
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
   return 'Good evening';
 }

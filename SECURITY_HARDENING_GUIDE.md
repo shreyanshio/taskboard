@@ -1,6 +1,6 @@
 # TASKBOARD — Security Hardening & Deployment Recovery Guide
 
-This guide reflects the current post-hardening architecture, database migration sequence, public leaderboard security model, and exact recovery steps for the Cloudflare Pages deployment failure (`6f724054-746d-4fbb-9463-c6164de1de33`).
+This guide reflects the current post-hardening architecture, local-only database migration sequence, public leaderboard security model, and exact recovery steps for the Cloudflare Pages deployment failure (`6f724054-746d-4fbb-9463-c6164de1de33`).
 
 > **Why commit `ff7ee0de` failed to publish on Cloudflare Pages:**  
 > `Service binding 'RATE_LIMITER' references Worker 'taskboard-rate-limiter' which was not found.`  
@@ -10,42 +10,46 @@ This guide reflects the current post-hardening architecture, database migration 
 
 ## 1. Exact Deployment Recovery Sequence
 
-### Step 1 — Apply Supabase SQL Migrations (in exact order)
+### Step 1 — Apply the local-only Supabase SQL migrations
 
-Open your Supabase project → **SQL Editor** and run both migrations in order:
+The SQL migration files are intentionally **not tracked in the GitHub repository**. Keep your copies outside the repository working tree, for example in a private local folder such as D:\TASKBOARD-private\supabase-migrations\.
 
-1. `supabase/migrations/20261220000100_security_hardening_study_integrity.sql` *(skip if already applied — verify first)*
-2. `supabase/migrations/20261220000200_study_accounting_public_leaderboard.sql` *(additive follow-up: midnight interval splitting, `last_heartbeat_at` timer metadata, safe rollover/reset, active session subject sync, strict unknown-subject rejection, `leaderboard_verified_view`)*
+Apply these files in this exact order:
 
-Verify in SQL Editor after applying both migrations:
+1. **20261220000100_security_hardening_study_integrity.sql**
+2. **20261220000200_study_accounting_public_leaderboard.sql**
+3. **20261220000300_verified_study_ledger.sql**
+
+**Do not blindly rerun 001 or 002.** Check your Supabase schema first. If 001 and 002 are already applied, apply only 003. If neither is applied, apply all three in order. Never deploy the updated Pages Functions until the database work is complete and verified.
+
+Migration 003 addresses a provenance flaw: the previous implementation could combine old legacy_unverified seconds with new seconds and mark the combined row server_verified. Migration 003 archives the existing personal history unchanged, creates a separate study_history_verified ledger, and moves daily/all-time public leaderboard calculations to that ledger. Since old mixed rows cannot be reliably separated after the fact, **pre-existing history remains available for personal history but does not count toward verified public rankings**. Verified public scores begin accruing from sessions credited after migration 003.
+
+After applying, verify:
 
 ```sql
--- 1. Both leaderboard views must be restricted to service_role only (NO anon/authenticated)
+select count(*) as preserved_legacy_rows
+from public.study_history_legacy_archive;
+
+select count(*) as verified_rows
+from public.study_history_verified;
+
 select table_name, grantee, privilege_type
 from information_schema.role_table_grants
 where table_schema = 'public'
-  and table_name in ('leaderboard_view', 'leaderboard_verified_view')
+  and table_name in ('study_history_verified', 'leaderboard_verified_view')
 order by table_name, grantee;
 
--- 2. All 5 study RPC functions exist with expected signatures
-select routine_name, specific_name
+select routine_name
 from information_schema.routines
 where routine_schema = 'public'
-  and routine_name like 'tb_study_%'
-order by routine_name;
-
--- 3. Confirm internal helper functions are NOT executable by anon/authenticated/service_role
-select routine_name, grantee, privilege_type
-from information_schema.routine_privileges
-where routine_schema = 'public'
-  and routine_name like '_tb_%';
-
--- 4. Verify legacy rows remain intact and source column is NOT NULL
-select source, count(*) as row_count
-from public.study_history
-group by source;
+  and routine_name in (
+    '_tb_rebuild_study_history_projection',
+    '_tb_split_and_credit_study_interval',
+    'tb_study_reset_day'
+  );
 ```
 
+Confirm that the archive count matches the number of history rows present before migration 003, the verified ledger is initially empty, and the verified table/view are not directly readable by anon or authenticated.
 ---
 
 ### Step 2 — Deploy `taskboard-rate-limiter` Worker (Using Pinned Wrangler)

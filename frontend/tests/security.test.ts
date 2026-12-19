@@ -41,7 +41,7 @@ import rateLimiterWorker, {
 import { ApiError, parseRetryAfterHeader, shouldRetryApiError } from '../src/lib/api';
 import { sanitizeImageUrl } from '../src/lib/url';
 import { useStudyStore } from '../src/stores/study.store';
-import { todayDateKey } from '../src/lib/date';
+import { todayDateKey, yesterdayDateKey, toDateKey } from '../src/lib/date';
 
 const TEST_SUPABASE_URL = 'https://example-project.supabase.co';
 const TEST_ANON_KEY = 'anon-test-placeholder-not-a-secret';
@@ -748,28 +748,37 @@ describe('Study-Time Integrity & SQL Migration Checks', () => {
     assert.equal(resp.status, 503);
   });
 
-  it('verifies additive migration 000200 handles midnight splitting, timezone validation, verified leaderboard view, and locked helpers', () => {
-    const migPath = path.resolve(
-      process.cwd(),
-      '..',
-      'supabase',
-      'migrations',
-      '20261220000200_study_accounting_public_leaderboard.sql',
-    );
-    const sql = fs.readFileSync(migPath, 'utf8');
-    assert.match(sql, /pg_catalog\.pg_timezone_names/i);
-    assert.match(sql, /create or replace view public\.leaderboard_verified_view/i);
-    assert.match(sql, /sh\.source = 'server_verified'/i);
-    assert.match(sql, /revoke all on public\.leaderboard_verified_view from public, anon, authenticated;/i);
-    assert.match(sql, /grant select on public\.leaderboard_verified_view to service_role;/i);
-    assert.match(sql, /_tb_split_and_credit_study_interval/i);
-    assert.match(sql, /_tb_refresh_user_study_snapshot/i);
-    assert.match(sql, /last_heartbeat_at/i);
-    assert.match(sql, /Subject not found for user/i);
-    assert.match(sql, /86400 - v_existing_total/i);
-    assert.match(sql, /revoke all on function public\._tb_validate_timezone[\s\S]+from public, anon, authenticated, service_role;/i);
-    assert.match(sql, /revoke all on function public\._tb_split_and_credit_study_interval[\s\S]+from public, anon, authenticated, service_role;/i);
-    assert.match(sql, /revoke all on function public\._tb_refresh_user_study_snapshot[\s\S]+from public, anon, authenticated, service_role;/i);
+  it('does not show a previous-day heartbeat gap as current-day study time after midnight', () => {
+    const origWindow = (globalThis as { window?: unknown }).window;
+    (globalThis as { window?: unknown }).window = {
+      setInterval: () => 1,
+      clearInterval: () => {},
+    };
+    try {
+      const nowSec = Math.floor(Date.now() / 1000);
+      useStudyStore.getState().clearOnLogout();
+      useStudyStore.getState().hydrateFromProfile({
+        ...USER_A,
+        study_date: yesterdayDateKey(),
+        study_subjects: [{ id: 's1', name: 'Math', secs: 1800, color: '#D6F25A' }],
+        study_timer: {
+          session_id: '99999999-9999-4999-8999-999999999999',
+          subject_id: 's1',
+          subject_name: 'Math',
+          subject_color: '#D6F25A',
+          started_at: nowSec - 3600,
+          last_heartbeat_at: nowSec - 300,
+        },
+      });
+
+      const state = useStudyStore.getState();
+      assert.equal(state.subjects[0].secs, 0);
+      assert.equal(state.liveAnchorEpoch, nowSec);
+      assert.equal(state.getLiveSubjectSeconds(state.subjects[0]), 0);
+    } finally {
+      useStudyStore.getState().clearOnLogout();
+      (globalThis as { window?: unknown }).window = origWindow;
+    }
   });
 
   it('prevents study timer double-counting after reload using server last_heartbeat_at', () => {
@@ -910,7 +919,7 @@ describe('Leaderboard, Readiness & Liveness', () => {
           { status: 200 },
         );
       }
-      if (url.pathname === '/rest/v1/study_history') {
+      if (url.pathname === '/rest/v1/study_history_verified') {
         return new Response(
           JSON.stringify([{ user_id: USER_A.id, total_secs: 900 }]),
           { status: 200 },
@@ -937,7 +946,7 @@ describe('Leaderboard, Readiness & Liveness', () => {
     assert.equal(rows[0].avatar_url, null);
     assert.ok(!recorded.some((r) => r.url.includes('/auth/v1/user')));
 
-    // Anonymous daily leaderboard explicitly filters source=eq.server_verified
+    // Daily public rankings read the isolated verified ledger, not personal history.
     const anonDaily = await handleApiRequest(
       new Request('https://taskboard-5w6.pages.dev/api/leaderboard?date=2026-12-20', {
         headers: { 'cf-connecting-ip': '198.51.100.80' },
@@ -945,10 +954,12 @@ describe('Leaderboard, Readiness & Liveness', () => {
       env,
     );
     assert.equal(anonDaily.status, 200);
-    const histCall = recorded.find((r) => r.url.includes('/rest/v1/study_history'));
+    const histCall = recorded.find((r) => r.url.includes('/rest/v1/study_history_verified'));
     assert.ok(histCall);
-    assert.ok(histCall.url.includes('source=eq.server_verified'));
+    assert.ok(histCall.url.includes('date=eq.2026-12-20'));
     assert.ok(histCall.url.includes('total_secs=gt.0'));
+    assert.equal(histCall.url.includes('source='), false);
+    assert.equal(recorded.some((r) => r.url.includes('/rest/v1/study_history?')), false);
 
     // 3rd anonymous hit hits IP leaderboard rate limit (429)
     const anonLimited = await handleApiRequest(
@@ -1022,6 +1033,13 @@ describe('Leaderboard, Readiness & Liveness', () => {
     assert.equal(ok1, true);
     assert.equal(ok2, true);
     assert.equal(recorded.length, 1);
+  });
+});
+
+describe('Application calendar timezone', () => {
+  it('uses the app timezone rather than browser timezone at midnight', () => {
+    assert.equal(toDateKey(new Date('2026-12-20T18:29:59.000Z')), '2026-12-20');
+    assert.equal(toDateKey(new Date('2026-12-20T18:30:00.000Z')), '2026-12-21');
   });
 });
 
