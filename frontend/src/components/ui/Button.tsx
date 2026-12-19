@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'ember';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'voltage';
   size?: 'sm' | 'md' | 'lg' | 'icon';
   loading?: boolean;
 }
@@ -14,19 +14,19 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref,
   ) => {
     const base =
-      'inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] font-ui font-medium tracking-[-0.005em] transition-[background-color,border-color,box-shadow,transform,opacity] duration-150 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ember)]';
+      'inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] font-ui font-medium transition-[background-color,border-color,box-shadow,transform,opacity,color] duration-150 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
     const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
       primary:
-        'bg-[var(--primary)] text-[var(--primary-fg)] border border-[var(--primary-border)] hover:bg-[var(--primary-hover)] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-card)]',
+        'bg-[var(--primary)] text-[var(--primary-fg)] border border-[var(--primary-border)] hover:bg-[var(--primary-hover)] font-semibold shadow-[var(--shadow-xs)]',
       secondary:
         'bg-[var(--surface)] text-[var(--ink)] border border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--elevated-hover)] shadow-[var(--shadow-xs)]',
       ghost:
         'bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--surface-secondary)] hover:text-[var(--ink)]',
       danger:
         'bg-[var(--danger-soft)] text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger)]/18',
-      ember:
-        'bg-[var(--ember)] text-[#FCFAF5] border border-[var(--ember)] hover:brightness-95 shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-card)]',
+      voltage:
+        'bg-[var(--voltage)] text-[#111418] border border-[#111418]/15 hover:brightness-95 font-semibold shadow-[var(--shadow-xs)]',
     };
 
     const sizes: Record<NonNullable<ButtonProps['size']>, string> = {

@@ -18,10 +18,11 @@ export function PageHeader({ eyebrow, title, subtitle, actions, className }: Pag
       )}
     >
       <div className="min-w-0">
-        <p className="font-mono-tech text-[11px] font-medium tracking-[0.16em] text-[var(--ink-muted)] uppercase">
+        <p className="inline-flex items-center gap-2 font-mono-tech text-[11px] font-medium tracking-[0.1em] text-[var(--ink-muted)] uppercase">
+          <span className="h-1.5 w-1.5 rounded-[1px] bg-[var(--voltage)]" aria-hidden="true" />
           {eyebrow}
         </p>
-        <h1 className="mt-1.5 font-editorial text-[30px] leading-[1.14] font-normal tracking-[-0.02em] text-[var(--ink)] sm:text-[36px]">
+        <h1 className="mt-1.5 font-display text-[28px] leading-[1.12] font-semibold tracking-[-0.02em] text-[var(--ink)] sm:text-[34px]">
           {title}
         </h1>
         {subtitle && (
@@ -30,7 +31,7 @@ export function PageHeader({ eyebrow, title, subtitle, actions, className }: Pag
           </p>
         )}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{actions}</div>}
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2.5">{actions}</div>}
     </header>
   );
 }
@@ -46,7 +47,7 @@ export function SectionHeader({ title, subtitle, action, className }: SectionHea
   return (
     <div className={cn('flex items-start justify-between gap-3', className)}>
       <div>
-        <h2 className="font-editorial text-[20px] leading-snug font-normal text-[var(--ink)]">
+        <h2 className="font-display text-[19px] leading-snug font-semibold text-[var(--ink)]">
           {title}
         </h2>
         {subtitle && <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">{subtitle}</p>}

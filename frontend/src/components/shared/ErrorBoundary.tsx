@@ -24,7 +24,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
           <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-[12px] bg-[var(--danger-soft)] text-[var(--danger)]">
             <AlertTriangle className="h-6 w-6" />
           </div>
-          <h2 className="font-editorial text-2xl font-medium">Something went wrong</h2>
+          <h2 className="font-display text-2xl font-semibold">Something went wrong</h2>
           <p className="mt-2 max-w-md text-sm text-[var(--ink-secondary)]">
             An unexpected rendering error occurred. Your saved data is safe on the server.
           </p>

@@ -47,7 +47,7 @@ export function CommandPalette() {
       { id: 'profile', label: 'Profile & Settings', hint: 'Account', icon: <User className="h-4 w-4" />, action: () => navigate('/profile') },
       {
         id: 'theme',
-        label: `Switch to ${resolved === 'dark' ? 'Warm Paper (Light)' : 'Deep Forest (Dark)'} Theme`,
+        label: `Switch to ${resolved === 'dark' ? 'Soft Ivory (Light)' : 'Carbon (Dark)'} Theme`,
         hint: 'Appearance',
         icon: resolved === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />,
         action: toggleTheme,
@@ -112,7 +112,7 @@ export function CommandPalette() {
             animate="animate"
             exit="exit"
             onClick={() => setCommandPaletteOpen(false)}
-            className="fixed inset-0 bg-[#0B120F]/70"
+            className="fixed inset-0 bg-[#080A0D]/72"
           />
           <motion.div
             variants={MODAL_PANEL_VARIANTS}
@@ -159,7 +159,7 @@ export function CommandPalette() {
                         : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-secondary)]/70',
                     )}
                   >
-                    <span className={idx === selectedIdx ? 'text-[var(--ember)]' : 'text-[var(--moss)]'}>
+                    <span className={idx === selectedIdx ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)]'}>
                       {item.icon}
                     </span>
                     <span className="flex-1 font-medium">{item.label}</span>

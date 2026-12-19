@@ -94,11 +94,11 @@ export function PomodoroCard() {
         <span className="font-mono-tech text-[10px] tracking-[0.16em] text-[var(--ink-muted)] uppercase">
           Interval Timer
         </span>
-        <Badge variant={pomMode === 'break' ? 'moss' : 'ember'}>
+        <Badge variant={pomMode === 'break' ? 'steel' : 'voltage'}>
           {pomMode === 'break' ? 'Break' : 'Focus'}
         </Badge>
       </div>
-      <h2 className="mt-1.5 font-editorial text-xl font-normal text-[var(--ink)]">
+      <h2 className="mt-1.5 font-display text-xl font-semibold text-[var(--ink)]">
         Pomodoro Focus
       </h2>
 
@@ -117,7 +117,7 @@ export function PomodoroCard() {
             cy="70"
             r={pomRingR}
             fill="none"
-            stroke={pomMode === 'break' ? 'var(--moss)' : 'var(--ember)'}
+            stroke={pomMode === 'break' ? 'var(--steel)' : 'var(--primary)'}
             strokeWidth="6"
             strokeLinecap="round"
             strokeDasharray={pomRingC}

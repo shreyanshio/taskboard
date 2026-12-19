@@ -7,7 +7,7 @@ export interface StatCardProps {
   value: React.ReactNode;
   sublabel?: React.ReactNode;
   icon?: React.ReactNode;
-  tone?: 'default' | 'moss' | 'ember' | 'ochre' | 'forest';
+  tone?: 'default' | 'voltage' | 'steel' | 'carbon';
   badge?: React.ReactNode;
   className?: string;
 }
@@ -22,37 +22,31 @@ export function StatCard({
   className,
 }: StatCardProps) {
   const valueColor =
-    tone === 'moss'
-      ? 'text-[var(--moss)]'
-      : tone === 'ember'
-        ? 'text-[var(--ember)]'
-        : tone === 'ochre'
-          ? 'text-[var(--ochre)]'
-          : tone === 'forest'
-            ? 'text-[#FCFAF5]'
-            : 'text-[var(--ink)]';
+    tone === 'carbon'
+      ? 'text-[#F1F3ED]'
+      : tone === 'voltage'
+        ? 'text-[var(--accent-text)]'
+        : tone === 'steel'
+          ? 'text-[var(--ink-secondary)]'
+          : 'text-[var(--ink)]';
 
   const iconTone =
-    tone === 'moss'
-      ? 'bg-[var(--sage-soft)] text-[var(--moss)] border-[var(--moss)]/25'
-      : tone === 'ember'
-        ? 'bg-[var(--ember-soft)] text-[var(--ember)] border-[var(--ember)]/25'
-        : tone === 'ochre'
-          ? 'bg-[var(--ochre-soft)] text-[var(--ochre)] border-[var(--ochre)]/25'
-          : tone === 'forest'
-            ? 'bg-[#213D30] text-[#A3B29E] border-[#2E5241]'
-            : 'bg-[var(--surface-secondary)] text-[var(--ink-secondary)] border-[var(--border)]';
+    tone === 'voltage'
+      ? 'bg-[var(--voltage)] text-[#111418] border-[#111418]/10'
+      : tone === 'carbon'
+        ? 'bg-[#252C33] text-[#D6F25A] border-[#333D47]'
+        : 'bg-[var(--surface-secondary)] text-[var(--ink-secondary)] border-[var(--border)]';
 
   return (
     <Card
-      variant={tone === 'forest' ? 'forest' : 'default'}
+      variant={tone === 'carbon' ? 'carbon' : 'default'}
       className={cn('flex flex-col justify-between p-4 sm:p-5', className)}
     >
       <div className="flex items-start justify-between gap-2">
         <span
           className={cn(
-            'font-mono-tech text-[10px] font-medium tracking-[0.14em] uppercase',
-            tone === 'forest' ? 'text-[#A3B29E]' : 'text-[var(--ink-muted)]',
+            'font-mono-tech text-[10px] font-medium tracking-[0.1em] uppercase',
+            tone === 'carbon' ? 'text-[#8E9AA4]' : 'text-[var(--ink-muted)]',
           )}
         >
           {label}
@@ -60,7 +54,7 @@ export function StatCard({
         {icon && (
           <span
             className={cn(
-              'flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-[8px] border',
+              'flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-[7px] border',
               iconTone,
             )}
           >
@@ -72,7 +66,7 @@ export function StatCard({
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
         <div
           className={cn(
-            'font-editorial text-[26px] leading-none font-normal tabular-nums sm:text-[28px]',
+            'font-display text-[26px] leading-none font-semibold tabular-nums sm:text-[28px]',
             valueColor,
           )}
         >
@@ -85,7 +79,7 @@ export function StatCard({
         <div
           className={cn(
             'mt-2 text-xs leading-snug',
-            tone === 'forest' ? 'text-[#B9C4B8]' : 'text-[var(--ink-secondary)]',
+            tone === 'carbon' ? 'text-[#9CA7B1]' : 'text-[var(--ink-secondary)]',
           )}
         >
           {sublabel}

@@ -65,7 +65,7 @@ const SubjectTimerRow = React.memo(function SubjectTimerRow({
       className={cn(
         'cursor-pointer px-4 py-3.5 transition-colors',
         isRunning
-          ? 'bg-[var(--sage-soft)]/70'
+          ? 'bg-[var(--accent-soft)]'
           : isSelected
             ? 'bg-[var(--elevated-hover)]'
             : 'bg-[var(--surface)] hover:bg-[var(--elevated-hover)]/60',
@@ -93,7 +93,7 @@ const SubjectTimerRow = React.memo(function SubjectTimerRow({
         <span
           className={cn(
             'font-mono-tech text-xs font-semibold tabular-nums',
-            isRunning ? 'text-[var(--ember)]' : 'text-[var(--ink-secondary)]',
+            isRunning ? 'text-[var(--ink)]' : 'text-[var(--ink-secondary)]',
           )}
         >
           {formatTimerClock(liveSecs)}
@@ -102,7 +102,7 @@ const SubjectTimerRow = React.memo(function SubjectTimerRow({
           <IconButton
             type="button"
             size="sm"
-            variant={isRunning ? 'ember' : 'secondary'}
+            variant={isRunning ? 'voltage' : 'secondary'}
             onClick={() => void toggleSubject(subject.id)}
             aria-label={isRunning ? `Pause ${subject.name}` : `Start ${subject.name}`}
           >
@@ -178,16 +178,16 @@ export function StudyPage() {
           eyebrow="Focus & Duration"
           title={
             <>
-              Study <em className="italic">Studio.</em>
+              Focus <span className="text-[var(--ink-secondary)]">&amp; Study.</span>
             </>
           }
           subtitle="Measure time per subject, protect uninterrupted blocks, and track daily history."
           actions={
             <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-right shadow-[var(--shadow-xs)]">
-              <div className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+              <div className="font-mono-tech text-[10px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
                 Logged Today
               </div>
-              <div className="font-mono-tech text-lg font-semibold text-[var(--ember)]">
+              <div className="font-mono-tech text-lg font-semibold text-[var(--ink)]">
                 <LiveStudyTotalText />
               </div>
             </div>
@@ -195,14 +195,14 @@ export function StudyPage() {
         />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.42fr_1fr]">
-          {/* Deep Forest Primary Focus Studio + Subject Ledger */}
+          {/* Carbon Primary Focus Studio + Subject Ledger */}
           <div className="space-y-6 min-w-0">
             <StudyStudioCard selectedSubjectId={selectedSubjectId} />
 
             <Card className="p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-editorial text-xl font-normal text-[var(--ink)]">Subjects</h2>
+                  <h2 className="font-display text-xl font-semibold text-[var(--ink)]">Subjects</h2>
                   <p className="text-xs text-[var(--ink-secondary)]">
                     Select a subject to focus, rename inline, or toggle its timer
                   </p>
@@ -258,7 +258,7 @@ export function StudyPage() {
             <PomodoroCard />
 
             <Card className="p-5">
-              <h2 className="font-editorial text-lg font-normal text-[var(--ink)]">Recorded History</h2>
+              <h2 className="font-display text-lg font-semibold text-[var(--ink)]">Recorded History</h2>
               <p className="mb-3 text-xs text-[var(--ink-secondary)]">Daily totals saved to your account</p>
               {historyLoading ? (
                 <div className="space-y-2">
@@ -287,7 +287,7 @@ export function StudyPage() {
                       <div key={row.date} className="py-3">
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-mono-tech font-medium text-[var(--ink)]">{row.date}</span>
-                          <span className="font-mono-tech font-semibold text-[var(--moss)]">
+                          <span className="font-mono-tech font-semibold text-[var(--ink)]">
                             {formatDuration(total)}
                           </span>
                         </div>
@@ -300,7 +300,7 @@ export function StudyPage() {
                               >
                                 <span
                                   className="h-1.5 w-1.5 rounded-full"
-                                  style={{ backgroundColor: s.color || 'var(--moss)' }}
+                                  style={{ backgroundColor: s.color || 'var(--steel)' }}
                                 />
                                 {s.name} · {formatDuration(s.secs)}
                               </span>

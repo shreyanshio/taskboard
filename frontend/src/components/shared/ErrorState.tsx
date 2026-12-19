@@ -26,7 +26,7 @@ export function ErrorState({
       <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[10px] border border-[var(--danger)]/30 bg-[var(--surface)] text-[var(--danger)]">
         <AlertCircle className="h-5 w-5" />
       </div>
-      <h3 className="font-editorial text-lg font-normal text-[var(--ink)]">{title}</h3>
+      <h3 className="font-display text-lg font-semibold text-[var(--ink)]">{title}</h3>
       <p className="mt-1 max-w-sm text-xs leading-relaxed text-[var(--ink-secondary)]">
         {description}
       </p>

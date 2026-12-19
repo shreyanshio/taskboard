@@ -17,7 +17,7 @@ export function AnimatedCheck({
   'aria-label': ariaLabel,
   className,
 }: AnimatedCheckProps) {
-  const dim = size === 'sm' ? 'h-4 w-4 rounded-[5px]' : 'h-5 w-5 rounded-[6px]';
+  const dim = size === 'sm' ? 'h-4 w-4 rounded-[4px]' : 'h-5 w-5 rounded-[5px]';
 
   return (
     <motion.button
@@ -28,11 +28,11 @@ export function AnimatedCheck({
       whileTap={{ scale: 0.88 }}
       transition={SPRING_SNAPPY}
       className={cn(
-        'flex shrink-0 items-center justify-center border transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ember)]',
+        'flex shrink-0 items-center justify-center border transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]',
         dim,
         checked
-          ? 'border-[var(--moss)] bg-[var(--moss)] text-[#FCFAF5]'
-          : 'border-[var(--border-strong)] bg-[var(--elevated)] hover:border-[var(--ember)]',
+          ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]'
+          : 'border-[var(--border-strong)] bg-[var(--elevated)] hover:border-[var(--ink)]',
         className,
       )}
     >
@@ -45,7 +45,7 @@ export function AnimatedCheck({
         <motion.path
           d="M2.5 7.3L5.6 10.3L11.5 3.7"
           stroke="currentColor"
-          strokeWidth="2.1"
+          strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
           initial={false}

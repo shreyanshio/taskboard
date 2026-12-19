@@ -161,7 +161,7 @@ export function AnalyticsPage() {
           eyebrow="Performance Ledger"
           title={
             <>
-              Progress <em className="italic">Analytics.</em>
+              Progress <span className="text-[var(--ink-secondary)]">Analytics.</span>
             </>
           }
           subtitle="Study trends, subject distribution, task completion (by completion timestamp), and activity intensity."
@@ -210,21 +210,21 @@ export function AnalyticsPage() {
                 label={`Study (${periodDays}D)`}
                 value={formatDuration(totalPeriodStudySecs)}
                 sublabel="Merged live & history"
-                tone="ember"
+                tone="carbon"
                 icon={<Clock className="h-4 w-4" />}
               />
               <StatCard
                 label="Completion Rate"
                 value={`${completionRate}%`}
                 sublabel={`${totalDone} of ${tasks.length} tasks`}
-                tone="moss"
+                tone="voltage"
                 icon={<CheckCircle2 className="h-4 w-4" />}
               />
               <StatCard
                 label="Current Streak"
                 value={`${streak}d`}
                 sublabel="Consecutive active days"
-                tone="ochre"
+                tone="steel"
                 icon={<Flame className="h-4 w-4" />}
               />
               <StatCard
@@ -238,7 +238,7 @@ export function AnalyticsPage() {
             {/* Study Trend + Tasks Chart */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <Card className="p-5">
-                <h2 className="font-editorial text-lg font-normal">Study Duration Trend</h2>
+                <h2 className="font-display text-lg font-semibold">Study Duration Trend</h2>
                 <p className="mb-4 font-mono-tech text-[10.5px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
                   Minutes logged per day · Last {periodDays} days
                 </p>
@@ -246,9 +246,9 @@ export function AnalyticsPage() {
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={periodData}>
                       <defs>
-                        <linearGradient id="emberStudyGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="var(--chart-2)" stopOpacity={0.32} />
-                          <stop offset="100%" stopColor="var(--chart-2)" stopOpacity={0} />
+                        <linearGradient id="voltageStudyGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.28} />
+                          <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
                         </linearGradient>
                       </defs>
                       <CartesianGrid stroke="var(--grid-line)" vertical={false} />
@@ -259,9 +259,9 @@ export function AnalyticsPage() {
                         type="monotone"
                         dataKey="studyMins"
                         name="Study (min)"
-                        stroke="var(--chart-2)"
+                        stroke="var(--chart-1)"
                         strokeWidth={2}
-                        fill="url(#emberStudyGrad)"
+                        fill="url(#voltageStudyGrad)"
                       />
                     </AreaChart>
                   </ResponsiveContainer>
@@ -269,7 +269,7 @@ export function AnalyticsPage() {
               </Card>
 
               <Card className="p-5">
-                <h2 className="font-editorial text-lg font-normal">Scheduled vs. Completed</h2>
+                <h2 className="font-display text-lg font-semibold">Scheduled vs. Completed</h2>
                 <p className="mb-4 font-mono-tech text-[10.5px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
                   Completed counts use actual completion dates
                 </p>
@@ -291,7 +291,7 @@ export function AnalyticsPage() {
             {/* Subject Distribution + Category Breakdown */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <Card className="p-5">
-                <h2 className="font-editorial text-lg font-normal">
+                <h2 className="font-display text-lg font-semibold">
                   Subject Distribution ({numericPeriod === 7 ? '7D' : '30D'})
                 </h2>
                 <p className="mb-4 text-xs text-[var(--ink-secondary)]">
@@ -323,7 +323,7 @@ export function AnalyticsPage() {
               </Card>
 
               <Card className="p-5">
-                <h2 className="font-editorial text-lg font-normal">Category Breakdown</h2>
+                <h2 className="font-display text-lg font-semibold">Category Breakdown</h2>
                 <p className="mb-4 text-xs text-[var(--ink-secondary)]">
                   Completion rate across all task categories
                 </p>
@@ -351,7 +351,7 @@ export function AnalyticsPage() {
             <Card className="p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-editorial text-lg font-normal">30-Day Activity Heatmap</h2>
+                  <h2 className="font-display text-lg font-semibold">30-Day Activity Heatmap</h2>
                   <p className="text-xs text-[var(--ink-secondary)]">
                     Combined intensity from completed tasks and recorded study duration
                   </p>
@@ -375,7 +375,7 @@ export function AnalyticsPage() {
                     title={`${d.label}: ${d.tasksCompleted} completed, ${formatDuration(d.studySeconds)} studied`}
                     className={cn(
                       'aspect-square rounded-[5px] border border-transparent transition-transform hover:scale-105',
-                      d.date === today && 'border-[var(--ember)]',
+                      d.date === today && 'border-[var(--primary)]',
                     )}
                     style={{ backgroundColor: `var(--heat-${d.level})` }}
                   />

@@ -2,37 +2,33 @@ import { cn } from '@/lib/utils';
 
 export interface BrandMarkProps {
   size?: number;
-  tone?: 'on-forest' | 'on-paper' | 'auto';
+  tone?: 'on-dark' | 'on-light' | 'auto';
   showWordmark?: boolean;
   subtitle?: string;
   className?: string;
 }
 
 /**
- * TASKBOARD brand mark: a structured architectural T-folio monogram
- * combining a planner board frame, ordered progress lines, and a
- * copper-ember completion bookmark notch.
+ * TASKBOARD brand mark: structured architectural T-monogram on Carbon
+ * with crisp Soft Ivory bars, Steel guide lines, and a Voltage accent block.
  */
 export function BrandLogoIcon({
   size = 30,
-  tone = 'on-forest',
+  tone = 'auto',
   className,
 }: Pick<BrandMarkProps, 'size' | 'tone' | 'className'>) {
   const tileBg =
-    tone === 'on-forest'
-      ? '#213D30'
-      : tone === 'on-paper'
-        ? '#172D23'
-        : 'var(--primary)';
+    tone === 'on-dark'
+      ? '#1A2026'
+      : tone === 'on-light'
+        ? '#111418'
+        : 'var(--carbon)';
   const tileBorder =
-    tone === 'on-forest'
-      ? 'rgba(163, 178, 158, 0.28)'
-      : tone === 'on-paper'
-        ? 'rgba(23, 45, 35, 0.14)'
-        : 'var(--primary-border)';
-  const barPrimary = '#FCFAF5';
-  const barMuted = '#A3B29E';
-  const emberAccent = '#CE845F';
+    tone === 'on-dark'
+      ? '#303942'
+      : tone === 'on-light'
+        ? '#111418'
+        : 'var(--border-strong)';
 
   return (
     <svg
@@ -48,45 +44,42 @@ export function BrandLogoIcon({
         y="1"
         width="34"
         height="34"
-        rx="9.5"
+        rx="8"
         fill={tileBg}
         stroke={tileBorder}
-        strokeWidth="1.2"
+        strokeWidth="1.25"
       />
       {/* Top structured planner bar */}
-      <rect x="8" y="9" width="20" height="4.2" rx="1.6" fill={barPrimary} />
-      {/* Architectural T-stem representing the focus column */}
-      <rect x="15.8" y="13" width="4.4" height="14" rx="1.6" fill={barPrimary} />
-      {/* Left progress rule */}
-      <rect x="8" y="17.2" width="5.2" height="2.4" rx="1.2" fill={barMuted} />
-      <rect x="8" y="22.1" width="5.2" height="2.4" rx="1.2" fill={barMuted} fillOpacity="0.6" />
-      {/* Right copper-ember completion notch */}
-      <path
-        d="M22.8 17.2C22.8 16.5373 23.3373 16 24 16H27C27.5523 16 28 16.4477 28 17V24.95C28 25.391 27.4926 25.6383 27.1459 25.3666L25.4 24L23.6541 25.3666C23.3074 25.6383 22.8 25.391 22.8 24.95V17.2Z"
-        fill={emberAccent}
-      />
+      <rect x="8" y="8.5" width="20" height="4.2" rx="1.2" fill="#F1F3ED" />
+      {/* Architectural T-stem */}
+      <rect x="15.8" y="12.5" width="4.4" height="15" rx="1.2" fill="#F1F3ED" />
+      {/* Steel guide ticks */}
+      <rect x="8" y="16.8" width="5.2" height="2.4" rx="1" fill="#69757F" />
+      <rect x="8" y="21.8" width="5.2" height="2.4" rx="1" fill="#69757F" fillOpacity="0.6" />
+      {/* Voltage focus block */}
+      <rect x="22.8" y="16.2" width="5.2" height="11.3" rx="1.2" fill="#D6F25A" />
     </svg>
   );
 }
 
 export function BrandMark({
   size = 30,
-  tone = 'on-forest',
+  tone = 'auto',
   showWordmark = true,
   subtitle,
   className,
 }: BrandMarkProps) {
   const wordmarkColor =
-    tone === 'on-forest'
-      ? 'text-[#FCFAF5]'
-      : tone === 'on-paper'
-        ? 'text-[var(--ink)]'
+    tone === 'on-dark'
+      ? 'text-[#F1F3ED]'
+      : tone === 'on-light'
+        ? 'text-[#111418]'
         : 'text-[var(--ink)]';
   const subColor =
-    tone === 'on-forest'
-      ? 'text-[#A3B29E]'
-      : tone === 'on-paper'
-        ? 'text-[var(--ink-muted)]'
+    tone === 'on-dark'
+      ? 'text-[#8E9AA4]'
+      : tone === 'on-light'
+        ? 'text-[#525D67]'
         : 'text-[var(--ink-muted)]';
 
   return (
@@ -96,7 +89,7 @@ export function BrandMark({
         <span className="flex flex-col leading-none">
           <span
             className={cn(
-              'font-brand text-[14.5px] font-bold tracking-[0.14em] uppercase',
+              'font-brand text-[16px] font-bold tracking-[0px] uppercase',
               wordmarkColor,
             )}
           >
@@ -105,7 +98,7 @@ export function BrandMark({
           {subtitle && (
             <span
               className={cn(
-                'mt-1 font-mono-tech text-[9.5px] font-medium tracking-[0.16em] uppercase',
+                'mt-1 font-mono-tech text-[9.5px] font-medium tracking-[0.12em] uppercase',
                 subColor,
               )}
             >

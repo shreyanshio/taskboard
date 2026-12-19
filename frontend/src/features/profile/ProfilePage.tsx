@@ -235,9 +235,9 @@ export function ProfilePage() {
     });
 
     const priorities = [
-      { id: 'high', label: 'High', color: 'var(--ember)' },
-      { id: 'normal', label: 'Normal', color: 'var(--moss)' },
-      { id: 'low', label: 'Low', color: 'var(--sage)' },
+      { id: 'high', label: 'High', color: 'var(--voltage)' },
+      { id: 'normal', label: 'Normal', color: 'var(--steel)' },
+      { id: 'low', label: 'Low', color: 'var(--border-strong)' },
     ].map((p) => {
       const subset = tasks.filter((t) => t.priority === p.id);
       return {
@@ -353,7 +353,7 @@ export function ProfilePage() {
           eyebrow="Personal Learning Portfolio"
           title={
             <>
-              Profile <em className="italic">&amp; Record.</em>
+              Profile <span className="text-[var(--ink-secondary)]">&amp; Record.</span>
             </>
           }
           subtitle="Your daily, weekly, subject-wise, and lifetime study record grounded in real activity."
@@ -385,22 +385,14 @@ export function ProfilePage() {
 
         {/* ═══ PROFILE HERO CARD ═══ */}
         <Card
-          variant="forest"
+          variant="carbon"
           className="relative overflow-hidden p-6 sm:p-7"
         >
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-forest-grid opacity-45" />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(ellipse 55% 60% at 92% 18%, rgba(206, 132, 95, 0.16) 0%, transparent 70%)',
-            }}
-          />
+          <div aria-hidden="true" className="bg-carbon-grid pointer-events-none absolute inset-0 opacity-70" />
 
           <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-center gap-4 sm:gap-5">
-              <div className="flex h-18 w-18 shrink-0 items-center justify-center overflow-hidden rounded-[16px] border border-[#A3B29E]/30 bg-[#213D30] font-editorial text-2xl text-[#FCFAF5] shadow-[var(--shadow-card)] sm:h-20 sm:w-20">
+              <div className="flex h-18 w-18 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-[#3C4650] bg-[#252C33] font-display text-2xl font-semibold text-[#D6F25A] shadow-[var(--shadow-card)] sm:h-20 sm:w-20">
                 {safeAvatar ? (
                   <img src={safeAvatar} alt="" className="h-full w-full object-cover" />
                 ) : (
@@ -410,26 +402,26 @@ export function ProfilePage() {
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="truncate font-editorial text-2xl font-normal text-[#FCFAF5] sm:text-[28px]">
+                  <h2 className="truncate font-display text-2xl font-semibold text-[#F1F3ED] sm:text-[28px]">
                     {profile?.name || 'Workspace'}
                   </h2>
                   {levelInfo.totalDone > 0 && (
-                    <span className="inline-flex items-center rounded-[7px] border border-[#D4AB60]/45 bg-[#D4AB60]/18 px-2 py-0.5 font-mono-tech text-[11px] font-medium text-[#E9C885]">
+                    <span className="inline-flex items-center rounded-[5px] bg-[#D6F25A] px-2 py-0.5 font-mono-tech text-[11px] font-semibold text-[#111418]">
                       Lv.{levelInfo.level}
                     </span>
                   )}
                 </div>
 
                 {profile?.status_message && (
-                  <p className="mt-1 truncate text-sm text-[#D0D8CE]">
+                  <p className="mt-1 truncate text-sm text-[#B8C2CB]">
                     {profile.status_message}
                   </p>
                 )}
 
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-tech text-[10.5px] tracking-[0.08em] text-[#A3B29E] uppercase">
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-tech text-[10.5px] tracking-[0.08em] text-[#8E9AA4] uppercase">
                   {memberSince && <span>Member since {memberSince}</span>}
                   {levelInfo.totalDone > 0 && (
-                    <span className="text-[#D4AB60]">
+                    <span className="text-[#D6F25A]">
                       {levelInfo.into}/{levelInfo.need} tasks to Lv.{levelInfo.level + 1}
                     </span>
                   )}
@@ -439,9 +431,9 @@ export function ProfilePage() {
                   <div className="mt-2.5 max-w-[220px]">
                     <ProgressIndicator
                       value={xpPct}
-                      customColor="#D4AB60"
+                      customColor="#D6F25A"
                       height="thin"
-                      className="bg-[#294839]"
+                      className="bg-[#252C33]"
                     />
                   </div>
                 )}
@@ -450,18 +442,18 @@ export function ProfilePage() {
 
             <div className="grid grid-cols-3 gap-3 sm:gap-4 lg:shrink-0">
               {[
-                { label: 'Study Hours', value: formatDuration(lifetimeStudySeconds), accent: 'text-[#E3A586]' },
-                { label: 'Completed', value: String(taskStats.done), accent: 'text-[#FCFAF5]' },
-                { label: 'Streak', value: `${streak}d`, accent: 'text-[#D4AB60]' },
+                { label: 'Study Hours', value: formatDuration(lifetimeStudySeconds), accent: 'text-[#D6F25A]' },
+                { label: 'Completed', value: String(taskStats.done), accent: 'text-[#F1F3ED]' },
+                { label: 'Streak', value: `${streak}d`, accent: 'text-[#F1F3ED]' },
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-[12px] border border-[#A3B29E]/20 bg-[#1F3B2E]/85 px-3.5 py-3 text-center sm:min-w-[116px]"
+                  className="rounded-[9px] border border-[#2C353E] bg-[#171C21] px-3.5 py-3 text-center sm:min-w-[116px]"
                 >
                   <div className={cn('font-mono-tech text-lg font-semibold tabular-nums sm:text-xl', stat.accent)}>
                     {stat.value}
                   </div>
-                  <div className="mt-0.5 font-mono-tech text-[9.5px] tracking-[0.12em] text-[#A3B29E] uppercase">
+                  <div className="mt-0.5 font-mono-tech text-[9.5px] tracking-[0.1em] text-[#8E9AA4] uppercase">
                     {stat.label}
                   </div>
                 </div>
@@ -475,7 +467,7 @@ export function ProfilePage() {
             {/* Period Selector */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="font-editorial text-xl font-normal text-[var(--ink)]">
+                <h3 className="font-display text-xl font-semibold text-[var(--ink)]">
                   Academic &amp; Study Record
                 </h3>
                 <p className="text-xs text-[var(--ink-secondary)]">
@@ -523,21 +515,21 @@ export function ProfilePage() {
                           ? `${dayDeltaPct >= 0 ? '+' : ''}${dayDeltaPct}% vs. yesterday`
                           : `${activeStudyDays} active study ${activeStudyDays === 1 ? 'day' : 'days'} total`
                     }
-                    tone="ember"
+                    tone="carbon"
                     icon={<Clock className="h-4 w-4" />}
                   />
                   <StatCard
                     label={`Completed (${periodLabel})`}
                     value={periodDoneTasks}
                     sublabel={`${taskStats.total} created · ${taskStats.rate}% overall`}
-                    tone="moss"
+                    tone="voltage"
                     icon={<CheckCircle2 className="h-4 w-4" />}
                   />
                   <StatCard
                     label="Streak Record"
                     value={`${streak}d`}
                     sublabel={longestStreak > 0 ? `Longest recorded: ${longestStreak}d` : 'Complete a task today'}
-                    tone="ochre"
+                    tone="steel"
                     icon={<Flame className="h-4 w-4" />}
                   />
                   <StatCard
@@ -558,11 +550,11 @@ export function ProfilePage() {
                           Daily Study Overview
                         </p>
                         <div className="mt-1.5 flex flex-wrap items-baseline gap-2.5">
-                          <span className="font-editorial text-3xl font-normal tabular-nums text-[var(--ink)]">
+                          <span className="font-display text-3xl font-semibold tabular-nums text-[var(--ink)]">
                             {formatDuration(todayStudySecs)}
                           </span>
                           {dayDeltaPct !== null && (
-                            <Badge variant={dayDeltaPct >= 0 ? 'moss' : 'ember'}>
+                            <Badge variant={dayDeltaPct >= 0 ? 'voltage' : 'steel'}>
                               {dayDeltaPct >= 0 ? '+' : ''}{dayDeltaPct}% vs. yesterday
                             </Badge>
                           )}
@@ -612,11 +604,11 @@ export function ProfilePage() {
                           Weekly Study Overview (7 Days)
                         </p>
                         <div className="mt-1.5 flex flex-wrap items-baseline gap-2.5">
-                          <span className="font-editorial text-3xl font-normal tabular-nums text-[var(--ink)]">
+                          <span className="font-display text-3xl font-semibold tabular-nums text-[var(--ink)]">
                             {formatDuration(weekStudySecs)}
                           </span>
                           {weekDeltaPct !== null && (
-                            <Badge variant={weekDeltaPct >= 0 ? 'moss' : 'ember'}>
+                            <Badge variant={weekDeltaPct >= 0 ? 'voltage' : 'steel'}>
                               {weekDeltaPct >= 0 ? '+' : ''}{weekDeltaPct}% WoW
                             </Badge>
                           )}
@@ -625,7 +617,7 @@ export function ProfilePage() {
                       <div className="text-right font-mono-tech text-[10.5px] text-[var(--ink-secondary)]">
                         <div>Avg {formatDuration(Math.round(weekStudySecs / 7))}/day</div>
                         {weeklyBestDay && (
-                          <div className="text-[var(--moss)]">
+                          <div className="text-[var(--ink)] font-medium">
                             Best {weeklyBestDay.label} ({formatDuration(weeklyBestDay.seconds)})
                           </div>
                         )}
@@ -644,7 +636,7 @@ export function ProfilePage() {
                             <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
                             <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
                             <Tooltip contentStyle={EDITORIAL_TOOLTIP_STYLE} />
-                            <Bar dataKey="minutes" name="Minutes" fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="minutes" name="Minutes" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
                           </BarChart>
                         </ResponsiveContainer>
                       </div>
@@ -656,7 +648,7 @@ export function ProfilePage() {
                 <Card className="p-5 sm:p-6">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="font-editorial text-xl font-normal text-[var(--ink)]">
+                      <h3 className="font-display text-xl font-semibold text-[var(--ink)]">
                         Subject Showcase
                       </h3>
                       <p className="text-xs text-[var(--ink-secondary)]">
@@ -727,14 +719,14 @@ export function ProfilePage() {
                   <Card className="p-5 sm:p-6">
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <h3 className="font-editorial text-xl font-normal text-[var(--ink)]">
+                        <h3 className="font-display text-xl font-semibold text-[var(--ink)]">
                           Task Productivity
                         </h3>
                         <p className="text-xs text-[var(--ink-secondary)]">
                           Completion counts strictly use actual completion timestamps
                         </p>
                       </div>
-                      <TrendingUp className="h-4 w-4 text-[var(--moss)]" />
+                      <TrendingUp className="h-4 w-4 text-[var(--ink-secondary)]" />
                     </div>
 
                     <div className="mt-4 grid grid-cols-3 gap-2.5 text-center">
@@ -747,7 +739,7 @@ export function ProfilePage() {
                         </div>
                       </Card>
                       <Card variant="inset" className="p-3">
-                        <div className="font-mono-tech text-lg font-semibold tabular-nums text-[var(--moss)]">
+                        <div className="font-mono-tech text-lg font-semibold tabular-nums text-[var(--ink)]">
                           {taskStats.doneThisWeek}
                         </div>
                         <div className="font-mono-tech text-[9.5px] text-[var(--ink-muted)] uppercase">
@@ -755,7 +747,7 @@ export function ProfilePage() {
                         </div>
                       </Card>
                       <Card variant="inset" className="p-3">
-                        <div className="font-mono-tech text-lg font-semibold tabular-nums text-[var(--ember)]">
+                        <div className="font-mono-tech text-lg font-semibold tabular-nums text-[var(--ink-secondary)]">
                           {taskStats.pending}
                         </div>
                         <div className="font-mono-tech text-[9.5px] text-[var(--ink-muted)] uppercase">
@@ -816,14 +808,14 @@ export function ProfilePage() {
                   <Card className="flex flex-col p-5 sm:p-6">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <h3 className="font-editorial text-xl font-normal text-[var(--ink)]">
+                        <h3 className="font-display text-xl font-semibold text-[var(--ink)]">
                           8-Week Activity Record
                         </h3>
                         <p className="text-xs text-[var(--ink-secondary)]">
                           Daily intensity from recorded completions and study time
                         </p>
                       </div>
-                      <CalendarDays className="h-4 w-4 text-[var(--ember)]" />
+                      <CalendarDays className="h-4 w-4 text-[var(--ink-secondary)]" />
                     </div>
 
                     <div className="mt-5 grid grid-cols-14 gap-1.5">
@@ -833,7 +825,7 @@ export function ProfilePage() {
                           title={`${cell.label}: ${cell.tasksCompleted} completed, ${formatDuration(cell.studySeconds)} studied`}
                           className={cn(
                             'aspect-square rounded-[4px] border border-transparent transition-transform hover:scale-110',
-                            cell.date === today && 'border-[var(--ember)]',
+                            cell.date === today && 'border-[var(--primary)]',
                           )}
                           style={{ backgroundColor: `var(--heat-${cell.level})` }}
                         />
@@ -865,7 +857,7 @@ export function ProfilePage() {
                         <div className="font-mono-tech text-[10px] text-[var(--ink-muted)] uppercase">
                           Lifetime Tasks
                         </div>
-                        <div className="mt-0.5 font-mono-tech text-lg font-semibold text-[var(--moss)]">
+                        <div className="mt-0.5 font-mono-tech text-lg font-semibold text-[var(--ink)]">
                           {taskStats.done}/{taskStats.total}
                         </div>
                       </div>
@@ -877,14 +869,14 @@ export function ProfilePage() {
                 <Card className="p-5 sm:p-6">
                   <div className="mb-4 flex items-center justify-between gap-2">
                     <div>
-                      <h3 className="font-editorial text-xl font-normal text-[var(--ink)]">
+                      <h3 className="font-display text-xl font-semibold text-[var(--ink)]">
                         Milestones
                       </h3>
                       <p className="text-xs text-[var(--ink-secondary)]">
                         Unlocked automatically from verified tasks, streaks, and recorded study hours
                       </p>
                     </div>
-                    <Badge variant="ochre">
+                    <Badge variant="voltage">
                       {milestones.filter((m) => m.earned).length}/{milestones.length} earned
                     </Badge>
                   </div>
@@ -895,17 +887,17 @@ export function ProfilePage() {
                         <div
                           key={ach.name}
                           className={cn(
-                            'flex items-center gap-3 rounded-[11px] border p-3.5 transition-colors',
+                            'flex items-center gap-3 rounded-[9px] border p-3.5 transition-colors',
                             ach.earned
-                              ? 'border-[var(--ochre)]/50 bg-[var(--ochre-soft)]'
+                              ? 'border-[var(--accent-border)] bg-[var(--accent-soft)]'
                               : 'border-[var(--border)] bg-[var(--surface-secondary)]/35 opacity-60',
                           )}
                         >
                           <div
                             className={cn(
-                              'flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border',
+                              'flex h-9 w-9 shrink-0 items-center justify-center rounded-[7px] border',
                               ach.earned
-                                ? 'border-[var(--ochre)]/45 bg-[var(--surface)] text-[var(--ochre)]'
+                                ? 'border-[#111418]/15 bg-[var(--voltage)] text-[#111418]'
                                 : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)]',
                             )}
                           >
@@ -928,8 +920,8 @@ export function ProfilePage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card className="p-6">
               <div className="mb-4 flex items-center gap-2">
-                <Layers className="h-4 w-4 text-[var(--moss)]" />
-                <h3 className="font-editorial text-xl font-normal">Profile Details</h3>
+                <Layers className="h-4 w-4 text-[var(--ink-secondary)]" />
+                <h3 className="font-display text-xl font-semibold">Profile Details</h3>
               </div>
               <form onSubmit={handleSaveProfile} className="space-y-4">
                 <FormField label="Display name" htmlFor="prof-name">
@@ -965,9 +957,9 @@ export function ProfilePage() {
 
             <div className="space-y-6">
               <Card className="p-6">
-                <h3 className="font-editorial text-xl font-normal">Appearance</h3>
+                <h3 className="font-display text-xl font-semibold">Appearance</h3>
                 <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-                  Warm paper light mode, deep forest dark mode, or follow your system preference
+                  Carbon dark mode, Soft Ivory light mode, or follow your system preference
                 </p>
                 <SegmentedTabs
                   options={[
@@ -986,15 +978,15 @@ export function ProfilePage() {
               <Card className="p-6">
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-[var(--moss)]" />
-                    <h3 className="font-editorial text-xl font-normal">Account &amp; Security</h3>
+                    <ShieldCheck className="h-4 w-4 text-[var(--ink)]" />
+                    <h3 className="font-display text-xl font-semibold">Account &amp; Security</h3>
                   </div>
-                  <Badge variant="moss">Google OAuth</Badge>
+                  <Badge variant="voltage">Google Sign-In</Badge>
                 </div>
                 <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
                   Signed in as{' '}
                   <strong className="text-[var(--ink)]">{profile?.email || 'your Google account'}</strong>.
-                  Authentication uses Google OAuth and Supabase PKCE sessions.
+                  Your account uses passwordless Google sign-in.
                 </p>
 
                 <div className="mt-6 border-t border-[var(--border-subtle)] pt-5">

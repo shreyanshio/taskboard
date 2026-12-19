@@ -53,7 +53,7 @@ export function Dialog({ open, onClose, title, description, children, className 
             animate="animate"
             exit="exit"
             onClick={onClose}
-            className="fixed inset-0 bg-[#0B120F]/70"
+            className="fixed inset-0 bg-[#080A0D]/72"
           />
           <motion.div
             ref={panelRef}
@@ -69,7 +69,7 @@ export function Dialog({ open, onClose, title, description, children, className 
             <div className="mb-4 flex items-start justify-between gap-4">
               <div>
                 {title && (
-                  <h3 id={titleId} className="font-editorial text-xl font-normal text-[var(--ink)]">
+                  <h3 id={titleId} className="font-display text-xl font-semibold text-[var(--ink)]">
                     {title}
                   </h3>
                 )}
