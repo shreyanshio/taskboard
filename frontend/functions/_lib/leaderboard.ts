@@ -2,12 +2,21 @@ import { HttpError } from './errors';
 import { getAppTimezone, todayKey } from './profiles';
 import { sbRequest } from './supabase';
 import type { Env } from './types';
-import { validateIsoDate } from './validation';
+import { sanitizeSafeUrl, validateIsoDate, validateResourceId } from './validation';
+
+function sanitizeAvatar(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  try {
+    return sanitizeSafeUrl(raw, 'avatar_url', { httpsOnly: true });
+  } catch {
+    return null;
+  }
+}
 
 export async function getLeaderboard(env: Env, dateParam: string | null) {
   if (dateParam === 'all') {
     try {
-      return await sbRequest<Array<Record<string, unknown>>>(env, 'GET', 'leaderboard_view', {
+      const rows = await sbRequest<Array<Record<string, unknown>>>(env, 'GET', 'leaderboard_view', {
         params: [
           [
             'select',
@@ -17,6 +26,18 @@ export async function getLeaderboard(env: Env, dateParam: string | null) {
           ['limit', '50'],
         ],
       });
+      return rows
+        .filter((row) => typeof row.name === 'string' && row.name.trim().length > 0)
+        .map((row) => ({
+          id: row.id,
+          name: row.name,
+          avatar_url: sanitizeAvatar(typeof row.avatar_url === 'string' ? row.avatar_url : null),
+          total_study_seconds: Math.max(0, Math.trunc(Number(row.total_study_seconds ?? 0))),
+          today_study_seconds: Math.max(0, Math.trunc(Number(row.today_study_seconds ?? 0))),
+          study_date: typeof row.study_date === 'string' ? row.study_date : null,
+          xp_total: Math.max(0, Math.trunc(Number(row.xp_total ?? 0))),
+          current_level: Math.max(1, Math.trunc(Number(row.current_level ?? 1))),
+        }));
     } catch {
       throw new HttpError(500, 'Could not load leaderboard. Please try again.');
     }
@@ -31,7 +52,7 @@ export async function getLeaderboard(env: Env, dateParam: string | null) {
     histRows = await sbRequest(env, 'GET', 'study_history', {
       params: [
         ['date', `eq.${targetDate}`],
-        ['select', 'user_id,total_secs,updated_at'],
+        ['select', 'user_id,total_secs'],
         ['order', 'total_secs.desc'],
         ['limit', '50'],
       ],
@@ -44,7 +65,23 @@ export async function getLeaderboard(env: Env, dateParam: string | null) {
     return [];
   }
 
-  const userIds = [...new Set(histRows.map((r) => String(r.user_id)))];
+  const userIds: string[] = [];
+  const seenIds = new Set<string>();
+  for (const row of histRows) {
+    try {
+      const safeId = validateResourceId(String(row.user_id), 'user ID');
+      if (!seenIds.has(safeId)) {
+        seenIds.add(safeId);
+        userIds.push(safeId);
+      }
+    } catch {
+      // skip unexpected identifier values defensively
+    }
+  }
+  if (userIds.length === 0) {
+    return [];
+  }
+
   let usersRows: Array<{ id: string | number; name?: string | null; avatar_url?: string | null }>;
   try {
     usersRows = await sbRequest(env, 'GET', 'users', {
@@ -58,20 +95,18 @@ export async function getLeaderboard(env: Env, dateParam: string | null) {
   }
 
   const usersById = new Map(usersRows.map((u) => [String(u.id), u]));
-  const result = histRows
+  return histRows
     .map((row) => {
       const user = usersById.get(String(row.user_id));
       if (!user || !user.name) return null;
       return {
         id: user.id,
         name: user.name,
-        avatar_url: user.avatar_url ?? null,
-        today_study_seconds: row.total_secs ?? 0,
+        avatar_url: sanitizeAvatar(user.avatar_url),
+        today_study_seconds: Math.max(0, Math.trunc(Number(row.total_secs ?? 0))),
         study_date: targetDate,
       };
     })
     .filter((item): item is NonNullable<typeof item> => item !== null)
     .sort((a, b) => b.today_study_seconds - a.today_study_seconds);
-
-  return result;
 }

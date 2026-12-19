@@ -1,39 +1,128 @@
 import { requireAuthenticatedContext } from '../_lib/auth';
 import { HttpError, toErrorResponse } from '../_lib/errors';
 import { getLeaderboard } from '../_lib/leaderboard';
-import { sanitizeProfileResponse, syncStudySession } from '../_lib/profiles';
+import { sanitizeProfileResponse } from '../_lib/profiles';
+import { enforcePreAuthLimits, enforceRateLimit, getTrustedClientIp } from '../_lib/rateLimit';
 import { jsonResponse, noContentResponse } from '../_lib/responses';
 import { computeRoutineAnalytics } from '../_lib/routines';
+import {
+  heartbeatStudySession,
+  resetStudyDay,
+  startStudySession,
+  stopStudySession,
+  syncStudyMetadata,
+} from '../_lib/study';
 import { checkDatabaseReadiness, sbRequest } from '../_lib/supabase';
 import type { Env } from '../_lib/types';
 import {
   ALLOWED_REST_TABLES,
-  cleanPayload,
-  PROFILE_EDIT_FIELDS,
-  REST_PATCH_FIELDS,
-  REST_POST_FIELDS,
+  MAX_REST_BATCH_ITEMS,
   restrictedParams,
-  validatePayloadFields,
   validateProfilePatch,
+  validateQuickNotePayload,
   validateResourceId,
+  validateRoutineCreate,
+  validateRoutineLogCreate,
+  validateRoutineLogPatch,
+  validateRoutinePatch,
   validateTaskCreate,
   validateTaskPatch,
 } from '../_lib/validation';
 
 const MAX_JSON_BODY_BYTES = 64 * 1024;
 
-async function parseJsonBody(request: Request): Promise<unknown> {
+function decodeSegmentSafe(rawSegment: string, label: string): string {
+  if (!rawSegment) {
+    throw new HttpError(404, `${label} route not found`);
+  }
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(rawSegment);
+  } catch {
+    throw new HttpError(400, `Malformed ${label} path encoding`);
+  }
+  if (!decoded || decoded.includes('/') || decoded.includes('\\') || decoded.includes('..') || decoded.includes('\0')) {
+    throw new HttpError(400, `Invalid ${label} path`);
+  }
+  return decoded;
+}
+
+function canonicalizePathname(rawPath: string): string {
+  if (/%2f|%5c/i.test(rawPath)) {
+    throw new HttpError(400, 'Encoded path separators are not allowed');
+  }
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(rawPath);
+  } catch {
+    throw new HttpError(400, 'Malformed request path encoding');
+  }
+  if (decoded.includes('\0') || decoded.includes('\\') || decoded.split('/').includes('..')) {
+    throw new HttpError(400, 'Invalid request path');
+  }
+  // Collapse consecutive slashes and strip trailing slashes for consistent policy matching
+  const collapsed = decoded.replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+  return collapsed || '/';
+}
+
+/**
+ * Reads and parses a JSON request body with a strict streaming UTF-8 byte cap.
+ * Does not rely solely on client-supplied Content-Length headers.
+ */
+export async function parseJsonBody(
+  request: Request,
+  maxBytes = MAX_JSON_BODY_BYTES,
+): Promise<unknown> {
+  const contentType = (request.headers.get('content-type') || '').toLowerCase();
+  if (contentType && !contentType.includes('application/json') && !contentType.includes('+json')) {
+    throw new HttpError(415, 'Content-Type must be application/json');
+  }
+
   const contentLengthHeader = request.headers.get('content-length');
-  if (contentLengthHeader) {
+  if (contentLengthHeader !== null) {
     const len = Number(contentLengthHeader);
-    if (Number.isFinite(len) && len > MAX_JSON_BODY_BYTES) {
+    if (!Number.isFinite(len) || len < 0 || len > maxBytes) {
       throw new HttpError(413, 'Request payload exceeds maximum allowed size');
     }
   }
-  const text = await request.text();
-  if (text.length > MAX_JSON_BODY_BYTES) {
-    throw new HttpError(413, 'Request payload exceeds maximum allowed size');
+
+  if (!request.body) {
+    throw new HttpError(400, 'Request body is required');
   }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    totalBytes += value.byteLength;
+    if (totalBytes > maxBytes) {
+      await reader.cancel('Payload exceeded maximum allowed size');
+      throw new HttpError(413, 'Request payload exceeds maximum allowed size');
+    }
+    chunks.push(value);
+  }
+
+  if (totalBytes === 0) {
+    throw new HttpError(400, 'Request body is required');
+  }
+
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(merged);
+  } catch {
+    throw new HttpError(400, 'Request body must be valid UTF-8');
+  }
+
   try {
     return JSON.parse(text);
   } catch {
@@ -44,16 +133,17 @@ async function parseJsonBody(request: Request): Promise<unknown> {
 async function assertRoutineOwnership(
   env: Env,
   profileId: string | number,
-  payload: unknown,
+  items: Array<Record<string, unknown>>,
 ): Promise<void> {
-  const items = Array.isArray(payload) ? payload : [payload];
   const routineIds = new Set<string>();
   for (const item of items) {
-    const rawId = (item as Record<string, unknown>).routine_id;
-    if (rawId === undefined || rawId === null || rawId === '') {
+    if (typeof item.routine_id !== 'string') {
       throw new HttpError(422, 'routine_id is required');
     }
-    routineIds.add(validateResourceId(String(rawId), 'routine_id'));
+    routineIds.add(validateResourceId(item.routine_id, 'routine_id'));
+  }
+  if (routineIds.size === 0) {
+    throw new HttpError(422, 'routine_id is required');
   }
 
   const ownedRows = await sbRequest<Array<{ id: string | number }>>(env, 'GET', 'routines', {
@@ -71,42 +161,138 @@ async function assertRoutineOwnership(
   }
 }
 
+function batchWeight(itemCount: number): number {
+  return Math.max(1, Math.min(10, Math.ceil(itemCount / 5)));
+}
+
+function validateRestBatchPost(table: string, raw: unknown): Array<Record<string, unknown>> {
+  const items = Array.isArray(raw) ? raw : [raw];
+  if (items.length === 0 || items.length > MAX_REST_BATCH_ITEMS) {
+    throw new HttpError(422, `${table} payload count must be between 1 and ${MAX_REST_BATCH_ITEMS}`);
+  }
+  switch (table) {
+    case 'tasks':
+      return items.map((item) => validateTaskCreate(item));
+    case 'quick_notes':
+      return items.map((item) => validateQuickNotePayload(item));
+    case 'routines':
+      return items.map((item) => validateRoutineCreate(item));
+    case 'routine_logs':
+      return items.map((item) => validateRoutineLogCreate(item));
+    default:
+      throw new HttpError(405, `POST is not supported for ${table}`);
+  }
+}
+
+function validateRestPatch(table: string, raw: unknown): Record<string, unknown> {
+  switch (table) {
+    case 'tasks':
+      return validateTaskPatch(raw);
+    case 'quick_notes':
+      return validateQuickNotePayload(raw);
+    case 'routines':
+      return validateRoutinePatch(raw);
+    case 'routine_logs':
+      return validateRoutineLogPatch(raw);
+    default:
+      throw new HttpError(405, `PATCH is not supported for ${table}`);
+  }
+}
+
 export async function handleApiRequest(request: Request, env: Env): Promise<Response> {
   try {
     const url = new URL(request.url);
     const method = request.method.toUpperCase();
-    const pathname = url.pathname.replace(/\/+$/, '') || '/';
+
+    // Pre-authentication IP rate limits run before any expensive parsing or auth work
+    const rawPathPart = request.url.replace(/^[a-z]+:\/\/[^/?#]*/i, '').split(/[?#]/)[0] || url.pathname;
+    let rawPathname: string;
+    try {
+      rawPathname = canonicalizePathname(rawPathPart);
+    } catch (err) {
+      await enforceRateLimit(env, {
+        policy: 'abuse',
+        identity: getTrustedClientIp(request),
+        category: 'malformed_path',
+      });
+      throw err;
+    }
+
+    const clientIp = await enforcePreAuthLimits(
+      request,
+      env,
+      rawPathname.startsWith('/api/leaderboard')
+        ? 'leaderboard'
+        : rawPathname === '/api/ready'
+          ? 'ready'
+          : rawPathname === '/api/health'
+            ? 'health'
+            : 'api',
+    );
 
     if (method === 'OPTIONS') {
       return noContentResponse();
     }
 
-    // 1. Public liveness & readiness
-    if (pathname === '/api/health') {
+    // 1. Public liveness (never touches DB)
+    if (rawPathname === '/api/health') {
       if (method !== 'GET') throw new HttpError(405, 'Method not allowed');
       return jsonResponse({ ok: true, status: 'alive' });
     }
 
-    if (pathname === '/api/ready') {
+    // 2. Public readiness (strictly rate-limited + short-lived isolate cache)
+    if (rawPathname === '/api/ready') {
       if (method !== 'GET') throw new HttpError(405, 'Method not allowed');
+      await enforceRateLimit(env, { policy: 'ready', identity: clientIp, category: 'ready' });
       const connected = await checkDatabaseReadiness(env);
       return jsonResponse(
-        connected
-          ? { ok: true, status: 'ready', database: 'connected' }
-          : { ok: false, status: 'degraded', database: 'unavailable' },
+        connected ? { ok: true, status: 'ready' } : { ok: false, status: 'unavailable' },
         connected ? 200 : 503,
       );
     }
 
-    // 2. All remaining routes require a verified Supabase session
+    // 3. Reject unknown routes under abuse limiter before calling Supabase Auth
+    const isKnownRoute =
+      rawPathname === '/api/me' ||
+      rawPathname === '/api/bootstrap' ||
+      rawPathname === '/api/tasks' ||
+      rawPathname.startsWith('/api/tasks/') ||
+      rawPathname === '/api/study/sync' ||
+      rawPathname === '/api/study/sessions/start' ||
+      rawPathname === '/api/study/sessions/heartbeat' ||
+      rawPathname === '/api/study/sessions/stop' ||
+      rawPathname === '/api/study/reset' ||
+      rawPathname === '/api/routines/analytics' ||
+      rawPathname === '/api/leaderboard' ||
+      rawPathname.startsWith('/api/rest/');
+
+    if (!isKnownRoute) {
+      await enforceRateLimit(env, { policy: 'abuse', identity: clientIp, category: 'unknown_route' });
+      throw new HttpError(404, 'API route not found');
+    }
+
+    // 4. Protect Supabase Auth verification and profile initialization against token-spam
+    await enforceRateLimit(env, { policy: 'auth_verify', identity: clientIp, category: 'auth' });
+    if (rawPathname === '/api/leaderboard') {
+      await enforceRateLimit(env, {
+        policy: 'leaderboard',
+        identity: clientIp,
+        category: 'leaderboard_ip',
+      });
+    }
+
+    // 5. All remaining routes require a verified Supabase session
     const { profile } = await requireAuthenticatedContext(request, env);
+    const userIdKey = String(profile.id);
 
     // Profile endpoints
-    if (pathname === '/api/me') {
+    if (rawPathname === '/api/me') {
       if (method === 'GET') {
+        await enforceRateLimit(env, { policy: 'read', identity: userIdKey, category: 'me' });
         return jsonResponse(profile);
       }
       if (method === 'PATCH') {
+        await enforceRateLimit(env, { policy: 'write', identity: userIdKey, category: 'me' });
         const raw = await parseJsonBody(request);
         const patch = validateProfilePatch(raw);
         if (Object.keys(patch).length === 0) {
@@ -117,20 +303,28 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
           headers: { prefer: 'return=representation' },
           body: patch,
         });
-        return jsonResponse(rows.length > 0 ? sanitizeProfileResponse(rows[0]) : { ...profile, ...patch });
+        return jsonResponse(
+          rows.length > 0 ? sanitizeProfileResponse(rows[0]) : { ...profile, ...patch },
+        );
       }
       throw new HttpError(405, 'Method not allowed');
     }
 
-    // Bootstrap
-    if (pathname === '/api/bootstrap') {
+    // Bootstrap (triggers 3 parallel queries)
+    if (rawPathname === '/api/bootstrap') {
       if (method !== 'GET') throw new HttpError(405, 'Method not allowed');
+      await enforceRateLimit(env, {
+        policy: 'bootstrap',
+        identity: userIdKey,
+        category: 'bootstrap',
+      });
       const [tasks, quickNotes, history] = await Promise.all([
         sbRequest<unknown[]>(env, 'GET', 'tasks', {
           params: [
             ['user_id', `eq.${profile.id}`],
             ['select', '*'],
             ['order', 'created_at.desc'],
+            ['limit', '200'],
           ],
         }),
         sbRequest<Array<{ id: string | number; content: string }>>(env, 'GET', 'quick_notes', {
@@ -143,7 +337,8 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
         sbRequest<unknown[]>(env, 'GET', 'study_history', {
           params: [
             ['user_id', `eq.${profile.id}`],
-            ['select', 'date,subjects'],
+            ['select', 'date,subjects,total_secs'],
+            ['limit', '365'],
           ],
         }),
       ]);
@@ -155,19 +350,22 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
       });
     }
 
-    // Tasks collection
-    if (pathname === '/api/tasks') {
+    // Tasks collection (shares 'tasks' category with /api/rest/tasks)
+    if (rawPathname === '/api/tasks') {
       if (method === 'GET') {
+        await enforceRateLimit(env, { policy: 'read', identity: userIdKey, category: 'tasks' });
         const tasks = await sbRequest<unknown[]>(env, 'GET', 'tasks', {
           params: [
             ['user_id', `eq.${profile.id}`],
             ['select', '*'],
             ['order', 'created_at.desc'],
+            ['limit', '200'],
           ],
         });
         return jsonResponse(tasks);
       }
       if (method === 'POST') {
+        await enforceRateLimit(env, { policy: 'write', identity: userIdKey, category: 'tasks' });
         const raw = await parseJsonBody(request);
         const taskPayload = validateTaskCreate(raw);
         const rows = await sbRequest<unknown[]>(env, 'POST', 'tasks', {
@@ -180,15 +378,16 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
     }
 
     // Single task item (/api/tasks/:taskId)
-    if (pathname.startsWith('/api/tasks/')) {
-      const rawTaskId = decodeURIComponent(pathname.slice('/api/tasks/'.length));
-      if (!rawTaskId || rawTaskId.includes('/')) {
-        throw new HttpError(404, 'Task route not found');
-      }
+    if (rawPathname.startsWith('/api/tasks/')) {
+      const rawTaskId = decodeSegmentSafe(rawPathname.slice('/api/tasks/'.length), 'task');
       const taskId = validateResourceId(rawTaskId, 'task ID');
       if (method === 'PATCH') {
+        await enforceRateLimit(env, { policy: 'write', identity: userIdKey, category: 'tasks' });
         const raw = await parseJsonBody(request);
         const patch = validateTaskPatch(raw);
+        if (Object.keys(patch).length === 0) {
+          throw new HttpError(422, 'At least one field must be provided for update');
+        }
         const rows = await sbRequest<unknown[]>(env, 'PATCH', 'tasks', {
           params: [
             ['id', `eq.${taskId}`],
@@ -203,6 +402,7 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
         return jsonResponse(rows[0]);
       }
       if (method === 'DELETE') {
+        await enforceRateLimit(env, { policy: 'write', identity: userIdKey, category: 'tasks' });
         await sbRequest(env, 'DELETE', 'tasks', {
           params: [
             ['id', `eq.${taskId}`],
@@ -215,17 +415,51 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
       throw new HttpError(405, 'Method not allowed');
     }
 
-    // Study sync
-    if (pathname === '/api/study/sync') {
+    // Server-authoritative study endpoints
+    if (rawPathname === '/api/study/sessions/start') {
       if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
+      await enforceRateLimit(env, { policy: 'study_sync', identity: userIdKey, category: 'study' });
       const raw = await parseJsonBody(request);
-      const updated = await syncStudySession(env, profile, raw);
-      return jsonResponse(updated);
+      return jsonResponse(await startStudySession(env, profile, raw));
+    }
+
+    if (rawPathname === '/api/study/sessions/heartbeat') {
+      if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
+      await enforceRateLimit(env, { policy: 'study_sync', identity: userIdKey, category: 'study' });
+      const raw = await parseJsonBody(request);
+      return jsonResponse(await heartbeatStudySession(env, profile, raw));
+    }
+
+    if (rawPathname === '/api/study/sessions/stop') {
+      if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
+      await enforceRateLimit(env, { policy: 'study_sync', identity: userIdKey, category: 'study' });
+      const raw = await parseJsonBody(request);
+      return jsonResponse(await stopStudySession(env, profile, raw));
+    }
+
+    if (rawPathname === '/api/study/reset') {
+      if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
+      await enforceRateLimit(env, { policy: 'study_sync', identity: userIdKey, category: 'study' });
+      const raw = await parseJsonBody(request);
+      return jsonResponse(await resetStudyDay(env, profile, raw));
+    }
+
+    // Subject metadata sync (never trusts client secs or started_at)
+    if (rawPathname === '/api/study/sync') {
+      if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
+      await enforceRateLimit(env, { policy: 'study_sync', identity: userIdKey, category: 'study' });
+      const raw = await parseJsonBody(request);
+      return jsonResponse(await syncStudyMetadata(env, profile, raw));
     }
 
     // Routines analytics
-    if (pathname === '/api/routines/analytics') {
+    if (rawPathname === '/api/routines/analytics') {
       if (method !== 'GET') throw new HttpError(405, 'Method not allowed');
+      await enforceRateLimit(env, {
+        policy: 'expensive',
+        identity: userIdKey,
+        category: 'routine_analytics',
+      });
       const result = await computeRoutineAnalytics(
         env,
         profile.id,
@@ -235,70 +469,87 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
       return jsonResponse(result);
     }
 
-    // Leaderboard
-    if (pathname === '/api/leaderboard') {
+    // Leaderboard (authenticated, explicit safe projection, private short cache)
+    if (rawPathname === '/api/leaderboard') {
       if (method !== 'GET') throw new HttpError(405, 'Method not allowed');
+      await enforceRateLimit(env, {
+        policy: 'leaderboard',
+        identity: userIdKey,
+        category: 'leaderboard_user',
+      });
       const rows = await getLeaderboard(env, url.searchParams.get('date'));
-      return jsonResponse(rows);
+      return jsonResponse(rows, 200, { 'cache-control': 'private, max-age=15' });
     }
 
     // Scoped REST proxy (/api/rest/:table)
-    if (pathname.startsWith('/api/rest/')) {
-      const table = decodeURIComponent(pathname.slice('/api/rest/'.length));
-      if (!table || table.includes('/')) {
-        throw new HttpError(404, 'REST route not found');
-      }
+    if (rawPathname.startsWith('/api/rest/')) {
+      const table = decodeSegmentSafe(rawPathname.slice('/api/rest/'.length), 'REST');
       if (!ALLOWED_REST_TABLES.has(table)) {
+        await enforceRateLimit(env, { policy: 'abuse', identity: clientIp, category: 'rest_table' });
         throw new HttpError(403, 'Table is not allowed');
       }
       if (table === 'leaderboard_view' && method !== 'GET') {
         throw new HttpError(405, 'Leaderboard is read-only');
       }
+      if (table === 'study_history' && method !== 'GET') {
+        throw new HttpError(
+          405,
+          'Study history is managed by server-verified study sessions and cannot be written directly.',
+        );
+      }
+      if (table === 'users' && (method === 'POST' || method === 'DELETE')) {
+        throw new HttpError(405, `${method} is not allowed on users`);
+      }
 
       const params = restrictedParams(table, url.searchParams, profile);
 
       if (method === 'GET') {
+        const readPolicy =
+          table === 'leaderboard_view'
+            ? 'leaderboard'
+            : table === 'study_history'
+              ? 'study_history'
+              : table === 'tasks'
+                ? 'read'
+                : 'rest_read';
+        await enforceRateLimit(env, { policy: readPolicy, identity: userIdKey, category: table });
         const rows = await sbRequest<unknown>(env, 'GET', table, { params });
         if (table === 'users' && Array.isArray(rows)) {
-          return jsonResponse(rows.map((r) => sanitizeProfileResponse(r as Record<string, unknown>)));
+          return jsonResponse(
+            rows.map((r) => sanitizeProfileResponse(r as Record<string, unknown>)),
+          );
         }
-        return jsonResponse(rows);
+        return jsonResponse(
+          rows,
+          200,
+          table === 'leaderboard_view' ? { 'cache-control': 'private, max-age=15' } : {},
+        );
       }
 
       if (method === 'POST') {
         const raw = await parseJsonBody(request);
-        if (table === 'users') {
-          validatePayloadFields(
-            raw,
-            new Set([...PROFILE_EDIT_FIELDS, 'email', 'auth_id']),
-            'users',
-          );
-          return jsonResponse([profile]);
-        }
-        const allowedPost = REST_POST_FIELDS[table];
-        if (!allowedPost) {
-          throw new HttpError(405, `POST is not supported for ${table}`);
-        }
-        validatePayloadFields(raw, allowedPost, table);
-        let cleaned = cleanPayload(raw);
+        const validatedItems = validateRestBatchPost(table, raw);
+        const weight = batchWeight(validatedItems.length);
+        // Share the 'write' bucket for equivalent routes (e.g. /api/tasks and /api/rest/tasks)
+        const writePolicy = table === 'tasks' ? 'write' : 'rest_write';
+        await enforceRateLimit(env, {
+          policy: writePolicy,
+          identity: userIdKey,
+          category: table,
+          weight,
+        });
 
-        if (new Set(['tasks', 'quick_notes', 'routines', 'routine_logs']).has(table)) {
-          cleaned = Array.isArray(cleaned)
-            ? cleaned.map((item) => ({ ...(item as Record<string, unknown>), user_id: profile.id }))
-            : { ...(cleaned as Record<string, unknown>), user_id: profile.id };
-        }
-        if (table === 'study_history') {
-          cleaned = Array.isArray(cleaned)
-            ? cleaned.map((item) => ({ ...(item as Record<string, unknown>), user_id: String(profile.id) }))
-            : { ...(cleaned as Record<string, unknown>), user_id: String(profile.id) };
-        }
+        const cleaned = validatedItems.map((item) => ({
+          ...item,
+          user_id: profile.id,
+        }));
+
         if (table === 'routine_logs') {
           await assertRoutineOwnership(env, profile.id, cleaned);
         }
 
         const allowUpsert =
-          (table === 'study_history' || table === 'routine_logs') &&
-          request.headers.get('x-upsert') === 'true';
+          table === 'routine_logs' && request.headers.get('x-upsert') === 'true';
         const prefer = allowUpsert
           ? 'resolution=merge-duplicates,return=representation'
           : 'return=representation';
@@ -306,12 +557,18 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
         const created = await sbRequest<unknown>(env, 'POST', table, {
           params,
           headers: { prefer },
-          body: cleaned,
+          body: Array.isArray(raw) ? cleaned : cleaned[0],
         });
         return jsonResponse(created);
       }
 
       if (method === 'PATCH') {
+        const patchPolicy = table === 'tasks' || table === 'users' ? 'write' : 'rest_write';
+        await enforceRateLimit(env, {
+          policy: patchPolicy,
+          identity: userIdKey,
+          category: table === 'users' ? 'me' : table,
+        });
         const raw = await parseJsonBody(request);
         if (table === 'users') {
           const patch = validateProfilePatch(raw);
@@ -325,23 +582,29 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
           });
           return jsonResponse(updated.map((r) => sanitizeProfileResponse(r)));
         }
-        const allowedPatch = REST_PATCH_FIELDS[table];
-        if (!allowedPatch) {
-          throw new HttpError(405, `PATCH is not supported for ${table}`);
+
+        const validatedPatch = validateRestPatch(table, raw);
+        if (Object.keys(validatedPatch).length === 0) {
+          throw new HttpError(422, 'At least one field must be provided for update');
         }
-        validatePayloadFields(raw, allowedPatch, table);
         const updated = await sbRequest<unknown>(env, 'PATCH', table, {
           params,
           headers: { prefer: 'return=representation' },
-          body: raw,
+          body: validatedPatch,
         });
         return jsonResponse(updated);
       }
 
       if (method === 'DELETE') {
-        if (table === 'users') {
-          throw new HttpError(405, 'Deleting users is disabled');
+        const hasIdFilter = url.searchParams.has('id');
+        if ((table === 'routines' || table === 'routine_logs') && !hasIdFilter) {
+          throw new HttpError(400, `An id filter is required to delete from ${table}`);
         }
+        await enforceRateLimit(env, {
+          policy: table === 'tasks' && !hasIdFilter ? 'expensive' : 'rest_write',
+          identity: userIdKey,
+          category: table,
+        });
         await sbRequest(env, 'DELETE', table, {
           params,
           headers: { prefer: 'return=minimal' },

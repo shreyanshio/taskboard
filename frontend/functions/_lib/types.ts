@@ -3,6 +3,7 @@ export interface Env {
   SUPABASE_ANON_KEY: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
   APP_TIMEZONE?: string;
+  RATE_LIMITER?: Fetcher;
 }
 
 export interface AuthUserMetadata {
@@ -26,6 +27,7 @@ export interface StudySubject {
 }
 
 export interface StudyTimer {
+  session_id?: string;
   subject_id: string | number;
   started_at: number;
   subject_name: string;
