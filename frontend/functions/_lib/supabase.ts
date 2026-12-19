@@ -16,7 +16,7 @@ function requireSupabaseEnv(env: Env): { url: string; anonKey: string; serviceKe
 }
 
 /**
- * Verifies a Supabase access token via Supabase Auth (`auth.getUser`) rather
+ * Verifies a Supabase access token via Supabase Auth (auth.getUser) rather
  * than trusting an unverified JWT payload or client-supplied user ID.
  */
 export async function verifyAccessToken(env: Env, token: string): Promise<VerifiedAuthUser> {
@@ -53,8 +53,9 @@ export interface SbRequestOptions {
 }
 
 /**
- * Executes a scoped PostgREST request using the backend-only service-role key.
- * All caller identity checks and user_id scoping happen prior to calling this helper.
+ * Executes a scoped PostgREST request using the backend-only Supabase secret key.
+ * The secret key is an API key, not a user JWT: send it in the apikey header only.
+ * All caller identity checks and user_id scoping happen before this helper is called.
  */
 export async function sbRequest<T>(
   env: Env,
@@ -72,7 +73,6 @@ export async function sbRequest<T>(
 
   const headers = new Headers({
     apikey: serviceKey,
-    authorization: `Bearer ${serviceKey}`,
     'content-type': 'application/json',
     ...options.headers,
   });
