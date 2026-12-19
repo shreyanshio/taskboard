@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
+import { ApiError } from '@/lib/api';
 import { todayDateKey } from '@/lib/date';
 import { studyService } from '@/services/study.service';
 import type { StudySubject, StudyTimer, UserProfile } from '@/types';
@@ -22,9 +23,11 @@ interface StudyState {
   subjects: StudySubject[];
   activeTimer: StudyTimer | null;
   baseSecsOnStart: number;
+  liveAnchorEpoch: number;
   nowEpoch: number;
   syncing: boolean;
-  hydrateFromProfile: (profile: UserProfile) => void;
+  rateLimitUntilMs: number;
+  hydrateFromProfile: (profile: UserProfile, anchorAtNow?: boolean) => void;
   addSubject: (name: string) => Promise<void>;
   renameSubject: (id: string | number, name: string) => Promise<void>;
   deleteSubject: (id: string | number) => Promise<void>;
@@ -40,6 +43,7 @@ interface StudyState {
 
 let _tickHandle: number | null = null;
 let _syncHandle: number | null = null;
+let _syncInFlight = false;
 
 function ensureTimersRunning(start: () => void, sync: () => void, active: boolean) {
   if (_tickHandle !== null) {
@@ -66,16 +70,38 @@ function saveLocal(userId: string | number | null, subjects: StudySubject[]) {
   }
 }
 
+function handleStudyError(
+  err: unknown,
+  set: (partial: Partial<StudyState>) => void,
+  fallbackMessage: string,
+  silentIfBackground = false,
+): void {
+  if (err instanceof ApiError && err.status === 429) {
+    const waitSecs = Math.max(1, err.retryAfterSeconds ?? 10);
+    set({ rateLimitUntilMs: Date.now() + waitSecs * 1000 });
+    toast.error(`Too many study requests. Pausing sync for ${waitSecs}s.`, {
+      id: 'study-rate-limit',
+    });
+    return;
+  }
+  if (!silentIfBackground) {
+    toast.error(err instanceof Error ? err.message : fallbackMessage);
+  }
+}
+
 export const useStudyStore = create<StudyState>((set, get) => ({
   userId: null,
   subjects: [],
   activeTimer: null,
   baseSecsOnStart: 0,
+  liveAnchorEpoch: Math.floor(Date.now() / 1000),
   nowEpoch: Math.floor(Date.now() / 1000),
   syncing: false,
+  rateLimitUntilMs: 0,
 
-  hydrateFromProfile: (profile) => {
+  hydrateFromProfile: (profile, anchorAtNow = false) => {
     const today = todayDateKey();
+    const nowSec = Math.floor(Date.now() / 1000);
     const uid = profile.id;
     let subjects: StudySubject[] = [];
 
@@ -83,11 +109,10 @@ export const useStudyStore = create<StudyState>((set, get) => ({
       subjects = profile.study_subjects.map((s) => ({
         id: s.id,
         name: s.name || 'Subject',
-        secs: Number(s.secs || 0),
+        secs: Math.max(0, Number(s.secs || 0)),
         color: s.color || '#D6F25A',
       }));
     } else if (Array.isArray(profile.study_subjects)) {
-      // New day: preserve configured subjects with 0 seconds
       subjects = profile.study_subjects.map((s) => ({
         id: s.id,
         name: s.name || 'Subject',
@@ -98,11 +123,22 @@ export const useStudyStore = create<StudyState>((set, get) => ({
 
     let activeTimer: StudyTimer | null = null;
     let baseSecsOnStart = 0;
+    let liveAnchorEpoch = nowSec;
     if (profile.study_timer && profile.study_timer.subject_id) {
       const match = subjects.find((s) => String(s.id) === String(profile.study_timer?.subject_id));
       if (match) {
         activeTimer = profile.study_timer;
         baseSecsOnStart = match.secs;
+        const prev = get();
+        const sameSession =
+          prev.activeTimer &&
+          profile.study_timer.session_id &&
+          prev.activeTimer.session_id === profile.study_timer.session_id;
+        liveAnchorEpoch = anchorAtNow
+          ? nowSec
+          : sameSession
+            ? prev.liveAnchorEpoch
+            : profile.study_timer.started_at;
       }
     }
 
@@ -112,7 +148,8 @@ export const useStudyStore = create<StudyState>((set, get) => ({
       subjects,
       activeTimer,
       baseSecsOnStart,
-      nowEpoch: Math.floor(Date.now() / 1000),
+      liveAnchorEpoch,
+      nowEpoch: nowSec,
     });
 
     ensureTimersRunning(
@@ -127,9 +164,9 @@ export const useStudyStore = create<StudyState>((set, get) => ({
   },
 
   getLiveSubjectSeconds: (subject) => {
-    const { activeTimer, baseSecsOnStart, nowEpoch } = get();
+    const { activeTimer, baseSecsOnStart, liveAnchorEpoch, nowEpoch } = get();
     if (activeTimer && String(activeTimer.subject_id) === String(subject.id)) {
-      const elapsed = Math.max(0, nowEpoch - activeTimer.started_at);
+      const elapsed = Math.max(0, nowEpoch - liveAnchorEpoch);
       return baseSecsOnStart + elapsed;
     }
     return subject.secs;
@@ -140,36 +177,24 @@ export const useStudyStore = create<StudyState>((set, get) => ({
     return subjects.reduce((acc, s) => acc + getLiveSubjectSeconds(s), 0);
   },
 
+  /**
+   * Periodic server-verified heartbeat when a timer is active.
+   * Honors HTTP 429 Retry-After cooldowns and never overlaps in-flight requests.
+   */
   syncToCloud: async () => {
-    const { userId, subjects, activeTimer, getLiveSubjectSeconds } = get();
-    if (!userId) return;
-    const payloadSubjects = subjects.map((s) => ({
-      ...s,
-      secs: getLiveSubjectSeconds(s),
-    }));
-    const today = todayDateKey();
-    const totalSecs = payloadSubjects.reduce((acc, s) => acc + s.secs, 0);
+    const { userId, activeTimer, rateLimitUntilMs } = get();
+    if (!userId || !activeTimer || _syncInFlight) return;
+    if (Date.now() < rateLimitUntilMs) return;
+
+    _syncInFlight = true;
     set({ syncing: true });
     try {
-      await studyService.sync({
-        study_subjects: payloadSubjects,
-        study_timer: activeTimer,
-      });
-      if (totalSecs > 0) {
-        const snap: Record<string, { name: string; secs: number; color: string }> = {};
-        for (const s of payloadSubjects) {
-          if (s.secs > 0) snap[String(s.id)] = { name: s.name, secs: s.secs, color: s.color };
-        }
-        await studyService.upsertHistory({
-          date: today,
-          subjects: snap,
-          total_secs: totalSecs,
-          updated_at: new Date().toISOString(),
-        });
-      }
-    } catch {
-      // non-fatal background sync
+      const updatedProfile = await studyService.heartbeatSession(activeTimer.session_id);
+      get().hydrateFromProfile(updatedProfile, true);
+    } catch (err) {
+      handleStudyError(err, set, 'Could not sync study session', true);
     } finally {
+      _syncInFlight = false;
       set({ syncing: false });
     }
   },
@@ -177,7 +202,13 @@ export const useStudyStore = create<StudyState>((set, get) => ({
   addSubject: async (rawName) => {
     const name = rawName.trim();
     if (!name) return;
-    const { subjects, userId } = get();
+    const { subjects, userId, rateLimitUntilMs } = get();
+    if (!userId || Date.now() < rateLimitUntilMs) {
+      if (Date.now() < rateLimitUntilMs) {
+        toast.error('Please wait a moment before updating subjects.');
+      }
+      return;
+    }
     if (subjects.length >= 10) {
       toast.error('Maximum 10 subjects allowed');
       return;
@@ -188,100 +219,160 @@ export const useStudyStore = create<StudyState>((set, get) => ({
       secs: 0,
       color: SUBJECT_COLORS[subjects.length % SUBJECT_COLORS.length],
     };
+    const previous = subjects;
     const updated = [...subjects, next];
     saveLocal(userId, updated);
-    set({ subjects: updated });
-    await get().syncToCloud();
-    toast.success(`Added ${name}`);
+    set({ subjects: updated, syncing: true });
+    try {
+      const profile = await studyService.syncMetadata({
+        study_subjects: updated.map(({ id, name: sName, color }) => ({ id, name: sName, color })),
+      });
+      get().hydrateFromProfile(profile, true);
+      toast.success(`Added ${name}`);
+    } catch (err) {
+      saveLocal(userId, previous);
+      set({ subjects: previous });
+      handleStudyError(err, set, 'Could not add subject');
+    } finally {
+      set({ syncing: false });
+    }
   },
 
   renameSubject: async (id, rawName) => {
     const name = rawName.trim();
     if (!name) return;
-    const { subjects, activeTimer, userId } = get();
+    const { subjects, activeTimer, userId, rateLimitUntilMs } = get();
+    if (!userId || Date.now() < rateLimitUntilMs) return;
+    const previousSubjects = subjects;
+    const previousTimer = activeTimer;
     const updated = subjects.map((s) => (String(s.id) === String(id) ? { ...s, name } : s));
     const nextTimer =
       activeTimer && String(activeTimer.subject_id) === String(id)
         ? { ...activeTimer, subject_name: name }
         : activeTimer;
     saveLocal(userId, updated);
-    set({ subjects: updated, activeTimer: nextTimer });
-    await get().syncToCloud();
+    set({ subjects: updated, activeTimer: nextTimer, syncing: true });
+    try {
+      const profile = await studyService.syncMetadata({
+        study_subjects: updated.map(({ id: sId, name: sName, color }) => ({
+          id: sId,
+          name: sName,
+          color,
+        })),
+      });
+      get().hydrateFromProfile(profile, true);
+    } catch (err) {
+      saveLocal(userId, previousSubjects);
+      set({ subjects: previousSubjects, activeTimer: previousTimer });
+      handleStudyError(err, set, 'Could not rename subject');
+    } finally {
+      set({ syncing: false });
+    }
   },
 
   deleteSubject: async (id) => {
-    const { subjects, activeTimer, userId } = get();
+    const { subjects, activeTimer, userId, rateLimitUntilMs } = get();
+    if (!userId || Date.now() < rateLimitUntilMs) return;
+    const previousSubjects = subjects;
+    const previousTimer = activeTimer;
     const isActive = activeTimer && String(activeTimer.subject_id) === String(id);
     const updated = subjects.filter((s) => String(s.id) !== String(id));
     const nextTimer = isActive ? null : activeTimer;
     saveLocal(userId, updated);
-    set({ subjects: updated, activeTimer: nextTimer });
+    set({ subjects: updated, activeTimer: nextTimer, syncing: true });
     if (isActive) ensureTimersRunning(() => get().tick(), () => void get().syncToCloud(), false);
-    await get().syncToCloud();
-    toast.success('Subject removed');
+    try {
+      const profile = await studyService.syncMetadata({
+        study_subjects: updated.map(({ id: sId, name: sName, color }) => ({
+          id: sId,
+          name: sName,
+          color,
+        })),
+      });
+      get().hydrateFromProfile(profile, true);
+      toast.success('Subject removed');
+    } catch (err) {
+      saveLocal(userId, previousSubjects);
+      set({ subjects: previousSubjects, activeTimer: previousTimer });
+      ensureTimersRunning(
+        () => get().tick(),
+        () => void get().syncToCloud(),
+        Boolean(previousTimer),
+      );
+      handleStudyError(err, set, 'Could not remove subject');
+    } finally {
+      set({ syncing: false });
+    }
   },
 
   resetSubject: async (id) => {
-    const { subjects, activeTimer, userId } = get();
-    const isActive = activeTimer && String(activeTimer.subject_id) === String(id);
-    const updated = subjects.map((s) => (String(s.id) === String(id) ? { ...s, secs: 0 } : s));
-    const nextTimer = isActive ? null : activeTimer;
-    saveLocal(userId, updated);
-    set({ subjects: updated, activeTimer: nextTimer, baseSecsOnStart: 0 });
-    if (isActive) ensureTimersRunning(() => get().tick(), () => void get().syncToCloud(), false);
-    await get().syncToCloud();
+    const { userId, rateLimitUntilMs } = get();
+    if (!userId || Date.now() < rateLimitUntilMs) return;
+    set({ syncing: true });
+    try {
+      const profile = await studyService.resetDay(id);
+      get().hydrateFromProfile(profile);
+    } catch (err) {
+      handleStudyError(err, set, 'Could not reset subject timer');
+    } finally {
+      set({ syncing: false });
+    }
   },
 
   resetAll: async () => {
-    const { subjects, userId } = get();
-    const updated = subjects.map((s) => ({ ...s, secs: 0 }));
-    saveLocal(userId, updated);
-    set({ subjects: updated, activeTimer: null, baseSecsOnStart: 0 });
-    ensureTimersRunning(() => get().tick(), () => void get().syncToCloud(), false);
-    await get().syncToCloud();
-    toast.info('All study timers reset');
+    const { userId, rateLimitUntilMs } = get();
+    if (!userId || Date.now() < rateLimitUntilMs) return;
+    set({ syncing: true });
+    try {
+      const profile = await studyService.resetDay(null);
+      get().hydrateFromProfile(profile);
+      toast.info('All study timers reset');
+    } catch (err) {
+      handleStudyError(err, set, 'Could not reset study timers');
+    } finally {
+      set({ syncing: false });
+    }
   },
 
   toggleSubject: async (id) => {
-    const { subjects, activeTimer, userId, getLiveSubjectSeconds } = get();
-    const now = Math.floor(Date.now() / 1000);
+    const { subjects, activeTimer, userId, rateLimitUntilMs } = get();
+    if (!userId || Date.now() < rateLimitUntilMs) {
+      if (Date.now() < rateLimitUntilMs) {
+        toast.error('Please wait a moment before toggling the timer.');
+      }
+      return;
+    }
     const target = subjects.find((s) => String(s.id) === String(id));
     if (!target) return;
 
-    // Commit any currently active subject's elapsed seconds first
-    const committed = subjects.map((s) => ({
-      ...s,
-      secs: activeTimer && String(activeTimer.subject_id) === String(s.id) ? getLiveSubjectSeconds(s) : s.secs,
-    }));
-
     const isStoppingSame = activeTimer && String(activeTimer.subject_id) === String(id);
-    if (isStoppingSame) {
-      saveLocal(userId, committed);
-      set({ subjects: committed, activeTimer: null, baseSecsOnStart: 0, nowEpoch: now });
-      ensureTimersRunning(() => get().tick(), () => void get().syncToCloud(), false);
-      await get().syncToCloud();
-      return;
+    set({ syncing: true });
+    try {
+      const profile = isStoppingSame
+        ? await studyService.stopSession(activeTimer.session_id)
+        : await studyService.startSession({
+            subject_id: target.id,
+            subject_name: target.name,
+            subject_color: target.color,
+          });
+      get().hydrateFromProfile(profile);
+    } catch (err) {
+      handleStudyError(err, set, 'Could not update study timer');
+    } finally {
+      set({ syncing: false });
     }
-
-    const updatedTarget = committed.find((s) => String(s.id) === String(id))!;
-    const nextTimer: StudyTimer = {
-      subject_id: updatedTarget.id,
-      started_at: now,
-      subject_name: updatedTarget.name,
-    };
-    saveLocal(userId, committed);
-    set({
-      subjects: committed,
-      activeTimer: nextTimer,
-      baseSecsOnStart: updatedTarget.secs,
-      nowEpoch: now,
-    });
-    ensureTimersRunning(() => get().tick(), () => void get().syncToCloud(), true);
-    await get().syncToCloud();
   },
 
   clearOnLogout: () => {
     ensureTimersRunning(() => {}, () => {}, false);
-    set({ userId: null, subjects: [], activeTimer: null, baseSecsOnStart: 0 });
+    _syncInFlight = false;
+    set({
+      userId: null,
+      subjects: [],
+      activeTimer: null,
+      baseSecsOnStart: 0,
+      syncing: false,
+      rateLimitUntilMs: 0,
+    });
   },
 }));

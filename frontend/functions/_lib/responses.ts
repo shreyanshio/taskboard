@@ -17,8 +17,10 @@ export function jsonResponse(
     'cache-control': 'no-store, no-cache, must-revalidate',
     pragma: 'no-cache',
     ...SECURITY_HEADERS,
-    ...extraHeaders,
   });
+  for (const [k, v] of Object.entries(extraHeaders)) {
+    headers.set(k, v);
+  }
   return new Response(JSON.stringify(data), { status, headers });
 }
 
@@ -26,7 +28,9 @@ export function noContentResponse(extraHeaders: Record<string, string> = {}): Re
   const headers = new Headers({
     'cache-control': 'no-store',
     ...SECURITY_HEADERS,
-    ...extraHeaders,
   });
+  for (const [k, v] of Object.entries(extraHeaders)) {
+    headers.set(k, v);
+  }
   return new Response(null, { status: 204, headers });
 }

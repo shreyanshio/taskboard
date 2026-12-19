@@ -80,6 +80,7 @@ export function ProfilePage() {
   const subjects = useStudyStore((s) => s.subjects);
   const activeTimer = useStudyStore((s) => s.activeTimer);
   const baseSecsOnStart = useStudyStore((s) => s.baseSecsOnStart);
+  const liveAnchorEpoch = useStudyStore((s) => s.liveAnchorEpoch);
 
   const {
     data: tasks = [],
@@ -120,10 +121,10 @@ export function ProfilePage() {
       ...s,
       liveSecs:
         activeTimer && String(activeTimer.subject_id) === String(s.id)
-          ? baseSecsOnStart + Math.max(0, nowSec - activeTimer.started_at)
+          ? baseSecsOnStart + Math.max(0, nowSec - liveAnchorEpoch)
           : s.secs,
     }));
-  }, [subjects, activeTimer, baseSecsOnStart]);
+  }, [subjects, activeTimer, baseSecsOnStart, liveAnchorEpoch]);
 
   const todayStudySecs = React.useMemo(
     () => liveSubjects.reduce((acc, s) => acc + s.liveSecs, 0),
@@ -309,7 +310,7 @@ export function ProfilePage() {
     e.preventDefault();
     const trimmedAvatar = avatarUrl.trim();
     if (trimmedAvatar && !sanitizeImageUrl(trimmedAvatar)) {
-      toast.error('Avatar URL must start with https:// or http://');
+      toast.error('Avatar URL must start with https://');
       return;
     }
     setSavingProfile(true);

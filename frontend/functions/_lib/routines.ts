@@ -58,7 +58,8 @@ export async function computeRoutineAnalytics(
     sbRequest<RoutineLogRow[]>(env, 'GET', 'routine_logs', {
       params: [
         ['user_id', `eq.${profileId}`],
-        ['date', `and(gte.${start},lte.${end})`],
+        ['date', `gte.${start}`],
+        ['date', `lte.${end}`],
         ['select', 'routine_id,date,done'],
       ],
     }),

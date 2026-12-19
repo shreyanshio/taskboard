@@ -2,11 +2,42 @@ import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  retryAfterSeconds: number | null;
+
+  constructor(message: string, status: number, retryAfterSeconds: number | null = null) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
+}
+
+export function parseRetryAfterHeader(headerValue: string | null): number | null {
+  if (!headerValue) return null;
+  const trimmed = headerValue.trim();
+  if (!trimmed) return null;
+  if (/^\d+$/.test(trimmed)) {
+    const secs = Number(trimmed);
+    return Number.isFinite(secs) && secs >= 0 ? Math.min(secs, 3600) : null;
+  }
+  const dateMs = Date.parse(trimmed);
+  if (Number.isFinite(dateMs)) {
+    const diffSecs = Math.ceil((dateMs - Date.now()) / 1000);
+    return Math.max(0, Math.min(diffSecs, 3600));
+  }
+  return null;
+}
+
+export function shouldRetryApiError(failureCount: number, error: unknown): boolean {
+  if (failureCount >= 1) return false;
+  if (error instanceof ApiError) {
+    // Never automatically retry client, auth, validation, or rate-limit errors.
+    if (error.status >= 400 && error.status < 500) {
+      return false;
+    }
+    return error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504;
+  }
+  return false;
 }
 
 export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -47,14 +78,32 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   }
 
   if (!response.ok) {
-    const detail =
+    const retryAfterSeconds = parseRetryAfterHeader(response.headers.get('retry-after'));
+    const serverDetail =
       typeof data === 'object' &&
       data !== null &&
       'detail' in data &&
       typeof (data as { detail: unknown }).detail === 'string'
         ? (data as { detail: string }).detail
-        : response.statusText || 'Request failed';
-    throw new ApiError(detail, response.status);
+        : null;
+
+    if (response.status === 429) {
+      const waitHint =
+        retryAfterSeconds && retryAfterSeconds > 0
+          ? ` Please wait ${retryAfterSeconds}s and try again.`
+          : ' Please wait a moment and try again.';
+      throw new ApiError(
+        serverDetail || `Too many requests.${waitHint}`,
+        429,
+        retryAfterSeconds ?? 10,
+      );
+    }
+
+    throw new ApiError(
+      serverDetail || response.statusText || 'Request failed',
+      response.status,
+      retryAfterSeconds,
+    );
   }
 
   return data as T;

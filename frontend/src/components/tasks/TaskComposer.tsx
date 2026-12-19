@@ -11,11 +11,11 @@ import { cn } from '@/lib/utils';
 import type { CreateTaskPayload } from '@/services/tasks.service';
 
 const composerSchema = z.object({
-  title: z.string().min(1, 'Enter a task title').max(300),
-  category: z.string(),
-  priority: z.string(),
+  title: z.string().trim().min(1, 'Enter a task title').max(300),
+  category: z.enum(['study', 'work', 'personal', 'health', 'other']),
+  priority: z.enum(['low', 'normal', 'high']),
   description: z.string().max(5000).optional(),
-  date: z.string().min(1, 'Select a date'),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Select a valid date'),
   time: z.string().optional(),
   pinned: z.boolean().optional(),
 });

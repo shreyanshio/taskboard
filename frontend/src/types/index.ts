@@ -30,6 +30,7 @@ export interface StudySubject {
 }
 
 export interface StudyTimer {
+  session_id?: string;
   subject_id: string | number;
   started_at: number;
   subject_name: string;
