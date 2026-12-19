@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "node ../../frontend/node_modules/typescript/bin/tsc -p tsconfig.json --noEmit",
-    "validate": "node ../../frontend/node_modules/wrangler/bin/wrangler.js deploy --dry-run --outdir dist"
+    "validate": "node ../../frontend/node_modules/wrangler/bin/wrangler.js deploy --config wrangler.jsonc --dry-run --outdir dist",
+    "deploy": "node ../../frontend/node_modules/wrangler/bin/wrangler.js deploy --config wrangler.jsonc"
   }
 }

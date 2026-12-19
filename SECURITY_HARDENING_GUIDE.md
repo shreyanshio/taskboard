@@ -1,112 +1,157 @@
-# TASKBOARD — Security Hardening Deployment & Manual Operations Guide
+# TASKBOARD — Security Hardening & Deployment Recovery Guide
 
-This guide documents the manual Cloudflare, Supabase, and secret-rotation steps that cannot be safely executed from repository code alone.
+This guide reflects the current post-hardening architecture, database migration sequence, public leaderboard security model, and exact recovery steps for the Cloudflare Pages deployment failure (`6f724054-746d-4fbb-9463-c6164de1de33`).
 
-> **Do not deploy the updated Pages application until Steps 1–3 below are completed.**
-
----
-
-## Deployment Sequence
-
-### Step 1 — Apply the Supabase SQL Migration (BEFORE deploying frontend/Pages)
-
-1. Open your Supabase project → **SQL Editor**.
-2. Paste and review the full contents of:
-   `supabase/migrations/20261220000100_security_hardening_study_integrity.sql`
-3. Confirm:
-   - It is wrapped in `BEGIN ... COMMIT` (non-destructive).
-   - It dynamically detects `public.users.id`'s actual column type.
-   - It locks down `public.leaderboard_view` (revokes direct `anon`/`authenticated` `SELECT`, grants `SELECT` only to `service_role`).
-   - It marks existing `public.study_history` rows as `source = 'legacy_unverified'` without modifying or deleting any historical durations.
-   - It creates/aligns `public.study_sessions` with a unique active-session index and locked `SECURITY DEFINER` RPC functions (`service_role` only).
-4. Execute the migration once.
-5. Verify in SQL Editor:
-   ```sql
-   -- Confirm direct access to leaderboard_view is revoked from anon/authenticated
-   select grantee, privilege_type
-   from information_schema.role_table_grants
-   where table_schema = 'public' and table_name = 'leaderboard_view';
-
-   -- Confirm RPC functions exist
-   select routine_name
-   from information_schema.routines
-   where routine_schema = 'public' and routine_name like 'tb_study_%';
-   ```
-   Expected: `leaderboard_view` shows `service_role` (NOT `anon` or `authenticated`), and all 5 `tb_study_*` functions exist.
+> **Why commit `ff7ee0de` failed to publish on Cloudflare Pages:**  
+> `Service binding 'RATE_LIMITER' references Worker 'taskboard-rate-limiter' which was not found.`  
+> The correct fix is to deploy `taskboard-rate-limiter` first — **never** remove the `RATE_LIMITER` binding or add fail-open bypasses.
 
 ---
 
-### Step 2 — Check Namespace IDs & Deploy the Rate Limiter Worker
+## 1. Exact Deployment Recovery Sequence
 
-1. Verify in Cloudflare Dashboard (**Workers & Pages**) that namespace IDs `41001`–`41014` in `workers/rate-limiter/wrangler.jsonc` do not conflict with any existing Rate Limiting binding in your Cloudflare account. If any conflict exists, change only those integer strings before deploying.
-2. From `workers/rate-limiter/`, deploy the internal-only Worker:
+### Step 1 — Apply Supabase SQL Migrations (in exact order)
+
+Open your Supabase project → **SQL Editor** and run both migrations in order:
+
+1. `supabase/migrations/20261220000100_security_hardening_study_integrity.sql` *(skip if already applied — verify first)*
+2. `supabase/migrations/20261220000200_study_accounting_public_leaderboard.sql` *(additive follow-up: midnight interval splitting, `last_heartbeat_at` timer metadata, safe rollover/reset, active session subject sync, strict unknown-subject rejection, `leaderboard_verified_view`)*
+
+Verify in SQL Editor after applying both migrations:
+
+```sql
+-- 1. Both leaderboard views must be restricted to service_role only (NO anon/authenticated)
+select table_name, grantee, privilege_type
+from information_schema.role_table_grants
+where table_schema = 'public'
+  and table_name in ('leaderboard_view', 'leaderboard_verified_view')
+order by table_name, grantee;
+
+-- 2. All 5 study RPC functions exist with expected signatures
+select routine_name, specific_name
+from information_schema.routines
+where routine_schema = 'public'
+  and routine_name like 'tb_study_%'
+order by routine_name;
+
+-- 3. Confirm internal helper functions are NOT executable by anon/authenticated/service_role
+select routine_name, grantee, privilege_type
+from information_schema.routine_privileges
+where routine_schema = 'public'
+  and routine_name like '_tb_%';
+
+-- 4. Verify legacy rows remain intact and source column is NOT NULL
+select source, count(*) as row_count
+from public.study_history
+group by source;
+```
+
+---
+
+### Step 2 — Deploy `taskboard-rate-limiter` Worker (Using Pinned Wrangler)
+
+Do **not** run unpinned `npx wrangler deploy` inside `workers/rate-limiter/`. Use the repository's lockfile-pinned Wrangler binary under `frontend/node_modules`:
+
+1. Confirm in Cloudflare Dashboard (**Workers & Pages**) that namespace IDs `41001`–`41014` in `workers/rate-limiter/wrangler.jsonc` do not conflict with existing bindings in your account.
+2. Ensure dependencies are installed once in `frontend/`:
    ```bash
-   npx wrangler deploy
+   cd frontend && npm ci
    ```
-3. Confirm in Cloudflare Dashboard that `taskboard-rate-limiter`:
-   - Has **`workers.dev` disabled** (`workers_dev: false`).
-   - Has **Preview URLs disabled** (`preview_urls: false`).
-   - Has **no public routes** or custom domains attached.
-   - Is reachable **only** via the internal Service Binding from Pages.
+3. Authenticate Wrangler locally (if deploying manually) or configure GitHub Actions secrets (`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`) for `.github/workflows/deploy-rate-limiter.yml`:
+   ```bash
+   cd workers/rate-limiter
+   npm run typecheck
+   npm run validate
+   npm run deploy
+   ```
+   *(The `deploy` script runs `node ../../frontend/node_modules/wrangler/bin/wrangler.js deploy --config wrangler.jsonc`.)*
+4. Verify `taskboard-rate-limiter` actually exists in **Cloudflare Dashboard → Workers & Pages**:
+   - Script name is exactly `taskboard-rate-limiter`.
+   - `workers.dev` is **Disabled** (`workers_dev: false`).
+   - Preview URLs are **Disabled** (`preview_urls: false`).
+   - **No public routes** or custom domains are attached.
+   - All 14 `RL_*` native Rate Limit bindings appear under **Settings → Bindings**.
 
-> **Important note on Cloudflare Rate Limiting semantics:** Cloudflare's native Workers Rate Limiting API counters are eventually consistent and scoped per edge data-center location. They provide fast, approximate abuse protection rather than strict globally synchronized counting.
-
----
-
-### Step 3 — Configure Cloudflare Pages Service Binding & Environment Variables
-
-In Cloudflare Dashboard → **Workers & Pages → `taskboard` → Settings**:
-
-1. **Bindings** → Add **Service binding** for **Production** (and separately for **Preview** if previews are enabled):
-   - Variable name: `RATE_LIMITER`
-   - Service: `taskboard-rate-limiter`
-2. **Environment variables** — confirm strict separation:
-   - **Frontend / Build-time (`VITE_*`)**: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable/anon key **only**).
-   - **Pages Functions runtime (encrypted secrets)**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (secret key — **never** prefixed with `VITE_`).
-   - Do **not** copy Production secrets into the Preview environment; configure a separate staging/non-production Supabase project for Preview if needed.
-3. Because Pages Functions fail safely (`HTTP 503`, `Retry-After: 5`) if `RATE_LIMITER` is missing or unreachable, verify the binding exists **before** merging/deploying the PR.
+> Cloudflare's Workers Rate Limiting API counters are eventually consistent per edge location (approximate protection, not strict global locking).
 
 ---
 
-### Step 4 — Deploy TASKBOARD Pages Application & Verify
+### Step 3 — Verify Pages Service Binding & Environment Separation
 
-1. Merge the PR (only after explicit review and Steps 1–3 are complete) so Cloudflare Pages builds `frontend/` (`npm run build` → `dist/`).
-2. Verify live behavior:
-   - `GET https://taskboard-5w6.pages.dev/api/health` → `200 {"ok":true,"status":"alive"}`
-   - `GET https://taskboard-5w6.pages.dev/api/ready` → `200 {"ok":true,"status":"ready"}` (and sending >10 requests/min from one IP returns `429` with `Retry-After`)
-   - `GET https://taskboard-5w6.pages.dev/api/leaderboard` without a Bearer token → `401`
-   - `POST https://taskboard-5w6.pages.dev/api/rest/study_history` with a valid Bearer token → `405`
-   - `POST https://taskboard-5w6.pages.dev/api/rest/users` with a valid Bearer token → `405`
-   - Starting/stopping a study timer updates server-verified elapsed time cleanly.
-   - Verify deployed response headers on `/` include `Content-Security-Policy`, `Content-Security-Policy-Report-Only`, `Strict-Transport-Security`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy`.
+In **Cloudflare Dashboard → Workers & Pages → `taskboard` → Settings**:
+
+1. **Bindings (Production):** Confirm Service binding `RATE_LIMITER` points to `taskboard-rate-limiter`.
+2. **Bindings (Preview, if enabled):** Configure a separate Preview binding (and separate staging Supabase project — **never** copy Production secrets into Preview).
+3. **Environment Variables:**
+   - Build-time (`VITE_*`): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable/anon only).
+   - Runtime secrets (encrypted, non-`VITE_`): `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, optional `APP_TIMEZONE` (default `Asia/Kolkata`, must match an IANA timezone in `pg_catalog.pg_timezone_names`).
 
 ---
 
-### Step 5 — Cloudflare WAF & Rate Limiting (Custom Domain Note)
+### Step 4 — Retry Pages Deployment & Smoke Test
 
-- Cloudflare zone-level WAF / Rate Limiting rules apply only to a **custom domain** on a Cloudflare zone — they do **not** automatically protect the default `taskboard-5w6.pages.dev` hostname.
-- If you attach a custom domain later, add free-tier/available WAF Rate Limiting rules (start in **Log** mode before switching to **Block**):
-  - `/api/ready`: max 10 req / 1 min per IP
-  - `/api/leaderboard`: max 30 req / 1 min per IP
-  - `/api/*`: max 120 req / 1 min per IP (excluding static assets)
+Only **after Steps 1–3 are verified**, trigger a deployment for the merged `main` commit and verify the deployment reaches **Success** (Functions published — not just asset upload).
 
----
-
-### Step 6 — Secret Rotation & Git History Follow-Up
-
-1. **Historical `.env` commits found in Git history** (no secret values printed or retained in this repository):
-   - Commit `18ccf1d` committed a `.env` file (24 bytes; non-KV content), removed by `57fcd28`.
-   - Commit `c4d46f3` (and earlier legacy HTML commits) contained an embedded Supabase JWT with `role: "anon"` (public anon key, not `service_role`).
-2. **Manual rotation checklist**:
-   - In **Supabase Dashboard → Project Settings → API Keys**: confirm any previously shared secret key (`sb_secret_...` or legacy `service_role`) has been **revoked and replaced**. Update `SUPABASE_SERVICE_ROLE_KEY` in Cloudflare Pages Production settings only.
-   - In **Supabase Dashboard → Authentication → URL Configuration**: verify **Site URL** is `https://taskboard-5w6.pages.dev` and **Redirect URLs** includes only `https://taskboard-5w6.pages.dev/auth` (and explicit local dev/preview origins if intentionally needed).
-   - In **Supabase Dashboard → Authentication → Rate Limits**: confirm Google OAuth / Auth endpoint rate limits remain enabled (Pages Functions rate limits do not cover direct Supabase Auth calls).
-   - Rewriting Git history (`git filter-repo`) is destructive and was **not** performed automatically; consider it only with explicit coordination if the repository stays public.
+Smoke test:
+- `GET https://taskboard-5w6.pages.dev/api/health` → `200 {"ok":true,"status":"alive"}`
+- `GET https://taskboard-5w6.pages.dev/api/ready` → `200 {"ok":true,"status":"ready"}`
+- `GET https://taskboard-5w6.pages.dev/api/leaderboard?date=all` (no Bearer token) → `200` with safe public fields only (no `email`/`auth_id`)
+- `GET https://taskboard-5w6.pages.dev/leaderboard` (logged out) → renders public read-only leaderboard page
+- `GET https://taskboard-5w6.pages.dev/api/me` (no Bearer token) → `401`
+- `GET https://taskboard-5w6.pages.dev/api/tasks` (no Bearer token) → `401`
+- `GET https://taskboard-5w6.pages.dev/api/rest/users` (no Bearer token) → `401`
+- `GET https://taskboard-5w6.pages.dev/api/rest/leaderboard_view` (authenticated) → `403`
+- `POST https://taskboard-5w6.pages.dev/api/rest/study_history` (authenticated) → `405`
+- Start study timer → wait for heartbeat → reload browser → confirm elapsed clock matches server time without jumping forward.
+- Inspect response headers on `/`: confirm `Content-Security-Policy` contains `img-src 'self' https://*.googleusercontent.com data:` (no broad `https:`).
 
 ---
 
-### Step 7 — CSP Report-Only Tightening Follow-Up
+## 2. Study-Time Accounting & Legacy Provenance Model
 
-`frontend/public/_headers` currently:
-- Enforces `script-src 'self'`, `object-src 'none'`, `frame-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`, `upgrade-insecure-requests`, and `style-src 'self' 'unsafe-inline'` (required for React/Motion/Recharts/Sonner inline style attributes).
-- Adds `Content-Security-Policy-Report-Only` restricting `img-src` to `'self' https://*.googleusercontent.com data:` so you can monitor whether users rely on custom non-Google HTTPS avatar hosts before enforcing a narrower `img-src`.
+- **Server-verified sessions (`source = 'server_verified'`):**
+  - Elapsed intervals are calculated exclusively with PostgreSQL `now()`.
+  - Intervals crossing local midnight in `APP_TIMEZONE` are split cleanly across calendar dates in `public.study_history` without mutating current-day `users.study_subjects` backwards.
+  - Global cap: **86,400 seconds (24h) per user per calendar day across all subjects combined**; single continuous interval cap: **43,200 seconds (12h)**.
+  - Timer metadata returned to the frontend includes `session_id`, `subject_id`, `subject_name`, `subject_color`, `started_at`, and `last_heartbeat_at`. The UI anchors to `last_heartbeat_at` so reloads never double-count credited seconds.
+  - Partial/full resets discard the uncredited trailing interval of matching active session(s) and touch only today's `server_verified` row — previous dates and legacy history stay intact.
+  - Renaming/recoloring a subject updates active `study_sessions` metadata atomically; deleting an active subject finalizes & credits its elapsed interval before completing the session; starting an unknown subject is rejected (`422` / `22023`).
+- **Legacy pre-migration history (`source = 'legacy_unverified'`):**
+  - Preserved untouched for personal continuity and historical analytics.
+  - Strictly excluded from both daily and all-time public verified leaderboards (`public.leaderboard_verified_view` + `source = 'server_verified'` filter).
+
+---
+
+## 3. Public Leaderboard Security Model
+
+- `GET /api/leaderboard` and frontend route `/leaderboard` are intentionally **public and read-only** (no login required).
+- Protected by `preauth_burst` (30/10s), `preauth_sustained` (120/60s), and dedicated `leaderboard` (30/60s per IP) rate limits before hitting Supabase.
+- Accepts **only** `?date=all` or `?date=YYYY-MM-DD`; rejects unknown/duplicate parameters (`400`).
+- Returns explicit safe fields only (`id`, `name`, `avatar_url`, `today_study_seconds` or `total_study_seconds`, `study_date`, `xp_total`, `current_level`). Never returns `email`, `auth_id`, or private profile fields.
+- Uses `Cache-Control: public, max-age=30, stale-while-revalidate=30`. All authenticated routes keep `Cache-Control: no-store`.
+- All other routes (`/`, `/calendar`, `/study`, `/routines`, `/analytics`, `/insights`, `/profile`) and APIs (`/api/me`, `/api/tasks`, `/api/rest/*`, etc.) remain strictly authenticated.
+
+---
+
+## 4. CSP & External Image Policy
+
+- Enforced `Content-Security-Policy` in `frontend/public/_headers`:
+  - `img-src 'self' https://*.googleusercontent.com data:` — restricts external images strictly to Google OAuth avatars (the only external image provider used by TASKBOARD).
+  - `style-src 'self' 'unsafe-inline'` — retained because React, Motion, Recharts, and Sonner apply inline `style=""` attributes at runtime.
+  - `script-src 'self'`, `object-src 'none'`, `frame-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'`, `upgrade-insecure-requests`.
+
+---
+
+## 5. Manual Secret-Rotation & Cloudflare WAF Checklist
+
+- **Supabase API Keys:** Confirm any previously shared secret key (`sb_secret_...` or legacy `service_role`) is revoked/rotated in **Supabase Dashboard → Project Settings → API Keys**, and updated only in Cloudflare Pages runtime secrets.
+- **Supabase Auth:** Verify Site URL (`https://taskboard-5w6.pages.dev`), Redirect URLs (`https://taskboard-5w6.pages.dev/auth`), and Auth rate limits remain enabled.
+- **Git history:** Commit `18ccf1d` previously committed `.env` (removed in `57fcd28`); legacy HTML commits contained a public `anon`-role JWT. History was not rewritten automatically.
+- **Custom Domain WAF (optional):** Zone-level Cloudflare WAF rate-limiting rules apply only to a custom domain, not `*.pages.dev`.
+
+---
+
+## 6. Rollback Guidance
+
+- To revert **application code**, redeploy the previous known-good Pages deployment from Cloudflare Dashboard (e.g., `63b2d8c3`).
+- To revert **SQL migration `20261220000200`**, see the non-destructive rollback block at the bottom of `supabase/migrations/20261220000200_study_accounting_public_leaderboard.sql` — never drop `study_history` or `study_sessions` tables.
