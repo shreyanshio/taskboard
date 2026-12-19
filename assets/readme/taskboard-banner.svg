@@ -1,97 +1,130 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1800" height="600" viewBox="0 0 1800 600" role="img" aria-labelledby="title desc">
-  <title id="title">TASKBOARD — Plan clearly. Focus deeply. Make progress visible.</title>
-  <desc id="desc">A deep forest-green TASKBOARD hero with its open folio identity and one integrated ivory workspace illustrating tasks, calendar planning, focus timing, study progress and activity.</desc>
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1800" y2="600" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#192F25"/><stop offset=".72" stop-color="#192F25"/><stop offset="1" stop-color="#213C30"/>
-    </linearGradient>
-    <radialGradient id="ambient" cx="1310" cy="300" r="560" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#A5B29F" stop-opacity=".10"/><stop offset="1" stop-color="#A5B29F" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="paper" x1="900" y1="90" x2="1640" y2="520" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FFFEFA"/><stop offset="1" stop-color="#FCFAF5"/>
-    </linearGradient>
-    <filter id="cardShadow" x="820" y="35" width="900" height="560" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="19"/><feOffset dx="1" dy="17"/><feComponentTransfer><feFuncA type="linear" slope=".25"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-    <filter id="smallShadow" x="-30%" y="-30%" width="160%" height="170%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="4"/><feComponentTransfer><feFuncA type="linear" slope=".14"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-    <clipPath id="panelClip"><rect x="865" y="80" width="800" height="440" rx="28"/></clipPath>
-  </defs>
-
-  <rect width="1800" height="600" fill="url(#bg)"/>
-  <rect width="1800" height="600" fill="url(#ambient)"/>
-  <path d="M0 556H1800" stroke="#A5B29F" stroke-opacity=".055"/>
-
-  <!-- Approved open-folio mark from assets/taskboard-logo.svg -->
-  <g transform="translate(130 160) scale(.86)">
-    <path d="M5 19.2C18.2 12 34.2 12.3 48.5 20V82.5C34 75.2 18.2 75.1 5 82V19.2Z" fill="#FCFAF5"/>
-    <path d="M51.5 20C65.8 12.3 81.8 12 95 19.2V82C81.8 75.1 66 75.2 51.5 82.5V20Z" fill="#A5B29F"/>
-    <path d="M50 19.5V86" stroke="#718774" stroke-width="3" stroke-linecap="round"/>
-    <path d="M16 35H39M16 48H39M62 35H85M62 48H81" stroke="#192F25" stroke-width="3.2" stroke-linecap="round"/>
-    <path d="M72 1H88V28L80 22.5L72 28V1Z" fill="#B87554"/>
-    <path d="M5 19.2C18.2 12 34.2 12.3 48.5 20M51.5 20C65.8 12.3 81.8 12 95 19.2" fill="none" stroke="#304038" stroke-width="2"/>
+<title id="title">TASKBOARD — Plan clearly. Focus deeply. Make progress visible.</title>
+<desc id="desc">A vivid midnight-indigo TASKBOARD banner with geometric grid, orbital and halftone patterns around a clean productivity workspace illustration.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1800" y2="600" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#10152E"/><stop offset=".52" stop-color="#191D49"/><stop offset="1" stop-color="#28276D"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="1460" cy="270" r="570" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#7368FF" stop-opacity=".34"/><stop offset=".58" stop-color="#5148C9" stop-opacity=".12"/><stop offset="1" stop-color="#5148C9" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1">
+    <stop stop-color="#A28CFF"/><stop offset="1" stop-color="#685BFF"/>
+  </linearGradient>
+  <linearGradient id="paper" x1="940" y1="68" x2="1650" y2="550" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#F0F2FB"/>
+  </linearGradient>
+  <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="0">
+    <stop stop-color="#61E6F0"/><stop offset="1" stop-color="#58BFFF"/>
+  </linearGradient>
+  <pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse">
+    <path d="M42 0H0V42" fill="none" stroke="#A3ACFF" stroke-opacity=".12" stroke-width="1"/>
+  </pattern>
+  <pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="1.4" fill="#B3B9FF" fill-opacity=".52"/>
+  </pattern>
+  <pattern id="diag" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(42)">
+    <path d="M0 0V14" stroke="#A8AFFF" stroke-opacity=".17" stroke-width="2"/>
+  </pattern>
+  <filter id="shadow" x="820" y="25" width="980" height="620" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="22"/>
+    <feOffset dy="16"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer>
+    <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="softShadow" x="-30%" y="-30%" width="160%" height="170%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="6"/><feOffset dy="4"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".13"/></feComponentTransfer>
+    <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <clipPath id="panel"><rect x="902" y="76" width="790" height="448" rx="28"/></clipPath>
+</defs>
+<rect width="1800" height="600" fill="url(#bg)"/>
+<rect width="1800" height="600" fill="url(#glow)"/>
+<rect width="1800" height="600" fill="url(#grid)"/>
+<g fill="none" stroke="#938AFF" stroke-opacity=".27">
+  <circle cx="1586" cy="305" r="370" stroke-width="1.5"/>
+  <circle cx="1586" cy="305" r="320" stroke-dasharray="3 9"/>
+  <circle cx="1586" cy="305" r="270" stroke-width="1.2"/>
+  <circle cx="1586" cy="305" r="220" stroke-dasharray="2 8"/>
+  <path d="M1185 0C1240 110 1250 198 1190 300S1140 490 1205 600" stroke="#55D9ED" stroke-opacity=".26"/>
+  <path d="M1240 0C1295 110 1302 200 1244 300S1192 490 1260 600" stroke="#55D9ED" stroke-opacity=".16"/>
+</g>
+<path d="M0 0H510L340 600H0Z" fill="url(#diag)" opacity=".38"/>
+<rect x="64" y="420" width="176" height="128" fill="url(#dots)" opacity=".72"/>
+<rect x="1625" y="20" width="145" height="110" fill="url(#dots)" opacity=".65"/>
+<path d="M70 92H325" stroke="#5FE1EC" stroke-width="2" stroke-opacity=".7"/>
+<path d="M70 92H124" stroke="#D5F56B" stroke-width="4"/>
+<path d="M795 70L820 95L795 120L770 95Z" fill="#D7F56C"/>
+<path d="M828 455L846 473L828 491L810 473Z" fill="none" stroke="#64DCEB" stroke-width="2"/>
+<path d="M1744 450L1760 466L1744 482L1728 466Z" fill="#796DFF"/>
+<g transform="translate(124 176) scale(.96)">
+  <path d="M5 19.2C18.2 12 34.2 12.3 48.5 20V82.5C34 75.2 18.2 75.1 5 82V19.2Z" fill="#F3F4FF"/>
+  <path d="M51.5 20C65.8 12.3 81.8 12 95 19.2V82C81.8 75.1 66 75.2 51.5 82.5V20Z" fill="#67DCEB"/>
+  <path d="M50 19.5V86" stroke="#7569FF" stroke-width="3" stroke-linecap="round"/>
+  <path d="M16 35H39M16 48H39M62 35H85M62 48H81" stroke="#272A66" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M72 1H88V28L80 22.5L72 28V1Z" fill="#D7F56C"/>
+  <path d="M5 19.2C18.2 12 34.2 12.3 48.5 20M51.5 20C65.8 12.3 81.8 12 95 19.2" fill="none" stroke="#A5AEFF" stroke-width="2"/>
+</g>
+<text x="252" y="252" font-family="Syne, Arial, sans-serif" font-size="76" font-weight="800" letter-spacing="-3.5">
+  <tspan fill="#F7F7FF">TASK</tspan><tspan fill="#6CE1EF">BOARD</tspan><tspan fill="#D7F56C">.</tspan>
+</text>
+<rect x="258" y="274" width="80" height="5" rx="2.5" fill="url(#cyan)"/>
+<text x="138" y="348" fill="#D8DBFF" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="600" letter-spacing="3.2">YOUR DAY. IN CLEAR VIEW.</text>
+<g fill="#FFFFFF" font-family="DM Sans, Arial, sans-serif" font-size="43" font-weight="500" letter-spacing="-1.2">
+  <text x="138" y="411">Plan clearly.</text>
+  <text x="138" y="464">Focus deeply.</text>
+  <text x="138" y="517" fill="#C9C7FF">Make progress visible.</text>
+</g>
+<g filter="url(#shadow)">
+  <rect x="916" y="91" width="790" height="448" rx="28" fill="#090D22" opacity=".45"/>
+  <rect x="902" y="76" width="790" height="448" rx="28" fill="url(#paper)" stroke="#FFFFFF" stroke-width="1.8"/>
+  <g clip-path="url(#panel)">
+    <rect x="902" y="76" width="790" height="54" fill="#F7F8FD"/>
+    <circle cx="930" cy="103" r="5" fill="#796DFF"/>
+    <circle cx="948" cy="103" r="5" fill="#60DCEB"/>
+    <circle cx="966" cy="103" r="5" fill="#D7F56C"/>
+    <text x="1002" y="108" fill="#33365D" font-family="DM Sans, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing=".8">TASKBOARD</text>
+    <rect x="1510" y="96" width="142" height="14" rx="7" fill="#E5E7F2"/>
+    <rect x="1510" y="96" width="82" height="14" rx="7" fill="#786BFF" opacity=".8"/>
+    <path d="M902 130H1692" stroke="#E4E6F0" stroke-width="1.3"/>
+    <text x="950" y="169" fill="#25294E" font-family="DM Sans, Arial, sans-serif" font-size="17" font-weight="700">TODAY'S PLAN</text>
+    <text x="950" y="191" fill="#8B90AC" font-family="DM Sans, Arial, sans-serif" font-size="11" letter-spacing="1.2">TASKS &amp; PRIORITIES</text>
+    <rect x="950" y="213" width="330" height="66" rx="12" fill="#F0F0FF"/>
+    <circle cx="975" cy="245" r="10" fill="#796DFF"/>
+    <path d="M970 245L974 249L981 240" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="998" y="236" width="208" height="7" rx="3.5" fill="#565B83"/>
+    <rect x="998" y="251" width="140" height="5" rx="2.5" fill="#B2B6D2"/>
+    <path d="M950 297H1280" stroke="#E5E7F0"/>
+    <circle cx="975" cy="329" r="10" fill="none" stroke="#796DFF" stroke-width="2.5"/>
+    <rect x="998" y="322" width="220" height="7" rx="3.5" fill="#737997"/>
+    <rect x="998" y="337" width="152" height="5" rx="2.5" fill="#C1C4D8"/>
+    <path d="M950 363H1280" stroke="#E5E7F0"/>
+    <circle cx="975" cy="395" r="10" fill="none" stroke="#796DFF" stroke-width="2.5"/>
+    <rect x="998" y="388" width="190" height="7" rx="3.5" fill="#737997"/>
+    <rect x="998" y="403" width="166" height="5" rx="2.5" fill="#C1C4D8"/>
+    <path d="M950 429H1280" stroke="#E5E7F0"/>
+    <circle cx="975" cy="461" r="10" fill="none" stroke="#796DFF" stroke-width="2.5"/>
+    <rect x="998" y="454" width="210" height="7" rx="3.5" fill="#737997"/>
+    <rect x="998" y="469" width="136" height="5" rx="2.5" fill="#C1C4D8"/>
+    <path d="M1310 154V493" stroke="#E4E6F0" stroke-width="1.5"/>
+    <rect x="1340" y="153" width="305" height="193" rx="18" fill="#171B4A"/>
+    <circle cx="1492" cy="246" r="69" fill="none" stroke="#3A3F78" stroke-width="10"/>
+    <circle cx="1492" cy="246" r="69" fill="none" stroke="url(#cyan)" stroke-width="10" stroke-linecap="round" stroke-dasharray="305 129" transform="rotate(-90 1492 246)"/>
+    <circle cx="1492" cy="246" r="49" fill="#20265E"/>
+    <path d="M1492 215V246L1512 260" stroke="#F4F5FF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="1492" cy="246" r="4.5" fill="#D7F56C"/>
+    <text x="1492" y="178" text-anchor="middle" fill="#AEB5FF" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="1.8">FOCUS SESSION</text>
+    <rect x="1340" y="367" width="305" height="126" rx="16" fill="#FFFFFF" stroke="#E5E7F0"/>
+    <text x="1364" y="396" fill="#383C65" font-family="DM Sans, Arial, sans-serif" font-size="13" font-weight="700">STUDY PROGRESS</text>
+    <rect x="1364" y="415" width="248" height="8" rx="4" fill="#E9EAF3"/>
+    <rect x="1364" y="415" width="178" height="8" rx="4" fill="#796DFF"/>
+    <rect x="1364" y="439" width="248" height="8" rx="4" fill="#E9EAF3"/>
+    <rect x="1364" y="439" width="144" height="8" rx="4" fill="#5CD7E8"/>
+    <rect x="1364" y="463" width="248" height="8" rx="4" fill="#E9EAF3"/>
+    <rect x="1364" y="463" width="208" height="8" rx="4" fill="#B9D84E"/>
   </g>
-
-  <text x="244" y="244" font-family="Inter Display, Arial, sans-serif" font-size="70" font-weight="800" letter-spacing="1.4"><tspan fill="#FCFAF5">TASK</tspan><tspan fill="#B87554">BOARD</tspan><tspan fill="#A5B29F">.</tspan></text>
-  <rect x="246" y="272" width="76" height="4" rx="2" fill="#B87554"/>
-  <g fill="#FCFAF5" font-family="Noto Serif Display, Georgia, serif" font-size="47" font-style="italic" font-weight="400" letter-spacing=".05">
-    <text x="140" y="350">Plan clearly.</text>
-    <text x="140" y="414">Focus deeply.</text>
-    <text x="140" y="478">Make progress visible.</text>
-  </g>
-
-  <g transform="translate(-227.7 -54) scale(1.18)" filter="url(#cardShadow)">
-    <rect x="878" y="94" width="800" height="440" rx="30" fill="#10231B" opacity=".54"/>
-    <rect x="865" y="80" width="800" height="440" rx="28" fill="url(#paper)" stroke="#E1E3D9" stroke-width="1.5"/>
-    <g clip-path="url(#panelClip)">
-      <path d="M865 108C1054 70 1422 75 1665 112V80H865V108Z" fill="#FFFFFF" opacity=".43"/>
-      <circle cx="912" cy="120" r="5" fill="#B87554"/><circle cx="930" cy="120" r="5" fill="#A5B29F"/><circle cx="948" cy="120" r="5" fill="#D8DDD4"/>
-      <rect x="1502" y="114" width="112" height="8" rx="4" fill="#E8E9E1"/><rect x="1502" y="114" width="67" height="8" rx="4" fill="#A5B29F"/>
-      <path d="M910 145H1620" stroke="#E4E5DC" stroke-width="1.4"/>
-
-      <!-- Task list -->
-      <rect x="914" y="170" width="336" height="9" rx="4.5" fill="#35493C" opacity=".82"/>
-      <rect x="914" y="188" width="154" height="5" rx="2.5" fill="#A9B3A5" opacity=".64"/>
-      <circle cx="929" cy="231" r="10" fill="#B87554"/><path d="M924.5 231L928 234.5L934 227.5" stroke="#FCFAF5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="952" y="225" width="235" height="8" rx="4" fill="#405346" opacity=".86"/><rect x="952" y="240" width="146" height="5" rx="2.5" fill="#B6BEB2" opacity=".72"/>
-      <path d="M914 263H1248" stroke="#EAEBE4"/>
-      <circle cx="929" cy="290" r="10" fill="none" stroke="#95A58F" stroke-width="2.5"/><rect x="952" y="284" width="215" height="8" rx="4" fill="#405346" opacity=".74"/><rect x="952" y="299" width="170" height="5" rx="2.5" fill="#B6BEB2" opacity=".58"/>
-      <path d="M914 322H1248" stroke="#EAEBE4"/>
-      <circle cx="929" cy="349" r="10" fill="none" stroke="#95A58F" stroke-width="2.5"/><rect x="952" y="343" width="189" height="8" rx="4" fill="#405346" opacity=".74"/><rect x="952" y="358" width="126" height="5" rx="2.5" fill="#B6BEB2" opacity=".58"/>
-      <path d="M914 381H1248" stroke="#EAEBE4"/>
-      <circle cx="929" cy="408" r="10" fill="none" stroke="#95A58F" stroke-width="2.5"/><rect x="952" y="402" width="226" height="8" rx="4" fill="#405346" opacity=".74"/><rect x="952" y="417" width="157" height="5" rx="2.5" fill="#B6BEB2" opacity=".58"/>
-
-      <!-- Compact calendar -->
-      <rect x="914" y="449" width="334" height="53" rx="10" fill="#F2F0E8"/>
-      <rect x="930" y="461" width="74" height="5" rx="2.5" fill="#607466" opacity=".72"/><path d="M930 478H1230" stroke="#E1E3D9"/>
-      <g fill="#A5B29F"><rect x="974" y="486" width="7" height="4" rx="2"/><rect x="1012" y="486" width="7" height="4" rx="2"/><rect x="1050" y="486" width="7" height="4" rx="2" opacity=".65"/><rect x="1126" y="486" width="7" height="4" rx="2"/><rect x="1164" y="486" width="7" height="4" rx="2" opacity=".65"/><rect x="936" y="493" width="7" height="4" rx="2"/><rect x="974" y="493" width="7" height="4" rx="2"/><rect x="1012" y="493" width="7" height="4" rx="2" opacity=".65"/><rect x="1088" y="493" width="7" height="4" rx="2"/><rect x="1126" y="493" width="7" height="4" rx="2" opacity=".65"/><rect x="1164" y="493" width="7" height="4" rx="2"/></g>
-      <g fill="#B87554"><rect x="936" y="486" width="7" height="4" rx="2"/><rect x="1088" y="486" width="7" height="4" rx="2"/><rect x="1050" y="493" width="7" height="4" rx="2"/></g>
-
-      <path d="M1280 164V482" stroke="#E2E4DB" stroke-width="1.5"/>
-
-      <!-- Focus timer -->
-      <g filter="url(#smallShadow)">
-        <circle cx="1469" cy="256" r="99" fill="#F6F4ED" stroke="#EAEAE2" stroke-width="1.4"/>
-        <circle cx="1469" cy="256" r="75" fill="none" stroke="#DCE3D9" stroke-width="10"/>
-        <circle cx="1469" cy="256" r="75" fill="none" stroke="#A5B29F" stroke-width="10" stroke-linecap="round" stroke-dasharray="333 138" transform="rotate(-90 1469 256)"/>
-        <circle cx="1469" cy="256" r="75" fill="none" stroke="#B87554" stroke-width="10" stroke-linecap="round" stroke-dasharray="38 433" transform="rotate(158 1469 256)"/>
-        <circle cx="1469" cy="256" r="51" fill="#FCFAF5"/><path d="M1469 224V256L1490 270" stroke="#526A59" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1469" cy="256" r="5" fill="#B87554"/>
-      </g>
-
-      <!-- Subject progress -->
-      <rect x="1343" y="382" width="249" height="7" rx="3.5" fill="#E5E8E0"/><rect x="1343" y="382" width="187" height="7" rx="3.5" fill="#82977F"/>
-      <rect x="1343" y="403" width="249" height="7" rx="3.5" fill="#E5E8E0"/><rect x="1343" y="403" width="144" height="7" rx="3.5" fill="#A5B29F"/>
-      <rect x="1343" y="424" width="249" height="7" rx="3.5" fill="#E5E8E0"/><rect x="1343" y="424" width="211" height="7" rx="3.5" fill="#718A75"/>
-
-      <!-- Activity heatmap -->
-      <g>
-        <rect x="1344" y="455" width="11" height="8" rx="2.2" fill="#E4E8E0"/><rect x="1363" y="455" width="11" height="8" rx="2.2" fill="#A5B29F"/><rect x="1382" y="455" width="11" height="8" rx="2.2" fill="#B87554"/><rect x="1401" y="455" width="11" height="8" rx="2.2" fill="#C8D2C5"/><rect x="1420" y="455" width="11" height="8" rx="2.2" fill="#82977F"/><rect x="1439" y="455" width="11" height="8" rx="2.2" fill="#E4E8E0"/><rect x="1458" y="455" width="11" height="8" rx="2.2" fill="#A5B29F"/><rect x="1477" y="455" width="11" height="8" rx="2.2" fill="#B87554"/><rect x="1496" y="455" width="11" height="8" rx="2.2" fill="#C8D2C5"/><rect x="1515" y="455" width="11" height="8" rx="2.2" fill="#82977F"/><rect x="1534" y="455" width="11" height="8" rx="2.2" fill="#E4E8E0"/><rect x="1553" y="455" width="11" height="8" rx="2.2" fill="#A5B29F"/>
-        <rect x="1344" y="469" width="11" height="8" rx="2.2" fill="#82977F"/><rect x="1363" y="469" width="11" height="8" rx="2.2" fill="#E4E8E0"/><rect x="1382" y="469" width="11" height="8" rx="2.2" fill="#A5B29F"/><rect x="1401" y="469" width="11" height="8" rx="2.2" fill="#B87554"/><rect x="1420" y="469" width="11" height="8" rx="2.2" fill="#C8D2C5"/><rect x="1439" y="469" width="11" height="8" rx="2.2" fill="#82977F"/><rect x="1458" y="469" width="11" height="8" rx="2.2" fill="#E4E8E0"/><rect x="1477" y="469" width="11" height="8" rx="2.2" fill="#A5B29F"/><rect x="1496" y="469" width="11" height="8" rx="2.2" fill="#B87554"/><rect x="1515" y="469" width="11" height="8" rx="2.2" fill="#C8D2C5"/><rect x="1534" y="469" width="11" height="8" rx="2.2" fill="#82977F"/><rect x="1553" y="469" width="11" height="8" rx="2.2" fill="#E4E8E0"/>
-        <rect x="1344" y="483" width="11" height="8" rx="2.2" fill="#C8D2C5"/><rect x="1363" y="483" width="11" height="8" rx="2.2" fill="#82977F"/><rect x="1382" y="483" width="11" height="8" rx="2.2" fill="#E4E8E0"/><rect x="1401" y="483" width="11" height="8" rx="2.2" fill="#A5B29F"/><rect x="1420" y="483" width="11" height="8" rx="2.2" fill="#B87554"/><rect x="1439" y="483" width="11" height="8" rx="2.2" fill="#C8D2C5"/><rect x="1458" y="483" width="11" height="8" rx="2.2" fill="#82977F"/><rect x="1477" y="483" width="11" height="8" rx="2.2" fill="#E4E8E0"/><rect x="1496" y="483" width="11" height="8" rx="2.2" fill="#A5B29F"/><rect x="1515" y="483" width="11" height="8" rx="2.2" fill="#B87554"/><rect x="1534" y="483" width="11" height="8" rx="2.2" fill="#C8D2C5"/><rect x="1553" y="483" width="11" height="8" rx="2.2" fill="#82977F"/>
-      </g>
-      <path d="M1609 80H1638V133L1623.5 123L1609 133V80Z" fill="#B87554" opacity=".92"/>
-    </g>
-  </g>
+</g>
+<path d="M870 64H898V92" fill="none" stroke="#D7F56C" stroke-width="3" stroke-linecap="round"/>
+<path d="M1696 507H1726V537" fill="none" stroke="#62DCEB" stroke-width="3" stroke-linecap="round"/>
 </svg>
