@@ -1,130 +1,131 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1800" height="600" viewBox="0 0 1800 600" role="img" aria-labelledby="title desc">
-<title id="title">TASKBOARD — Plan clearly. Focus deeply. Make progress visible.</title>
-<desc id="desc">A vivid midnight-indigo TASKBOARD banner with geometric grid, orbital and halftone patterns around a clean productivity workspace illustration.</desc>
-<defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="1800" y2="600" gradientUnits="userSpaceOnUse">
-    <stop stop-color="#10152E"/><stop offset=".52" stop-color="#191D49"/><stop offset="1" stop-color="#28276D"/>
-  </linearGradient>
-  <radialGradient id="glow" cx="1460" cy="270" r="570" gradientUnits="userSpaceOnUse">
-    <stop stop-color="#7368FF" stop-opacity=".34"/><stop offset=".58" stop-color="#5148C9" stop-opacity=".12"/><stop offset="1" stop-color="#5148C9" stop-opacity="0"/>
-  </radialGradient>
-  <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1">
-    <stop stop-color="#A28CFF"/><stop offset="1" stop-color="#685BFF"/>
-  </linearGradient>
-  <linearGradient id="paper" x1="940" y1="68" x2="1650" y2="550" gradientUnits="userSpaceOnUse">
-    <stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#F0F2FB"/>
-  </linearGradient>
-  <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="0">
-    <stop stop-color="#61E6F0"/><stop offset="1" stop-color="#58BFFF"/>
-  </linearGradient>
-  <pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse">
-    <path d="M42 0H0V42" fill="none" stroke="#A3ACFF" stroke-opacity=".12" stroke-width="1"/>
-  </pattern>
-  <pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse">
-    <circle cx="2" cy="2" r="1.4" fill="#B3B9FF" fill-opacity=".52"/>
-  </pattern>
-  <pattern id="diag" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(42)">
-    <path d="M0 0V14" stroke="#A8AFFF" stroke-opacity=".17" stroke-width="2"/>
-  </pattern>
-  <filter id="shadow" x="820" y="25" width="980" height="620" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
-    <feGaussianBlur in="SourceAlpha" stdDeviation="22"/>
-    <feOffset dy="16"/>
-    <feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer>
-    <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
-  </filter>
-  <filter id="softShadow" x="-30%" y="-30%" width="160%" height="170%">
-    <feGaussianBlur in="SourceAlpha" stdDeviation="6"/><feOffset dy="4"/>
-    <feComponentTransfer><feFuncA type="linear" slope=".13"/></feComponentTransfer>
-    <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
-  </filter>
-  <clipPath id="panel"><rect x="902" y="76" width="790" height="448" rx="28"/></clipPath>
-</defs>
-<rect width="1800" height="600" fill="url(#bg)"/>
-<rect width="1800" height="600" fill="url(#glow)"/>
-<rect width="1800" height="600" fill="url(#grid)"/>
-<g fill="none" stroke="#938AFF" stroke-opacity=".27">
-  <circle cx="1586" cy="305" r="370" stroke-width="1.5"/>
-  <circle cx="1586" cy="305" r="320" stroke-dasharray="3 9"/>
-  <circle cx="1586" cy="305" r="270" stroke-width="1.2"/>
-  <circle cx="1586" cy="305" r="220" stroke-dasharray="2 8"/>
-  <path d="M1185 0C1240 110 1250 198 1190 300S1140 490 1205 600" stroke="#55D9ED" stroke-opacity=".26"/>
-  <path d="M1240 0C1295 110 1302 200 1244 300S1192 490 1260 600" stroke="#55D9ED" stroke-opacity=".16"/>
-</g>
-<path d="M0 0H510L340 600H0Z" fill="url(#diag)" opacity=".38"/>
-<rect x="64" y="420" width="176" height="128" fill="url(#dots)" opacity=".72"/>
-<rect x="1625" y="20" width="145" height="110" fill="url(#dots)" opacity=".65"/>
-<path d="M70 92H325" stroke="#5FE1EC" stroke-width="2" stroke-opacity=".7"/>
-<path d="M70 92H124" stroke="#D5F56B" stroke-width="4"/>
-<path d="M795 70L820 95L795 120L770 95Z" fill="#D7F56C"/>
-<path d="M828 455L846 473L828 491L810 473Z" fill="none" stroke="#64DCEB" stroke-width="2"/>
-<path d="M1744 450L1760 466L1744 482L1728 466Z" fill="#796DFF"/>
-<g transform="translate(124 176) scale(.96)">
-  <path d="M5 19.2C18.2 12 34.2 12.3 48.5 20V82.5C34 75.2 18.2 75.1 5 82V19.2Z" fill="#F3F4FF"/>
-  <path d="M51.5 20C65.8 12.3 81.8 12 95 19.2V82C81.8 75.1 66 75.2 51.5 82.5V20Z" fill="#67DCEB"/>
-  <path d="M50 19.5V86" stroke="#7569FF" stroke-width="3" stroke-linecap="round"/>
-  <path d="M16 35H39M16 48H39M62 35H85M62 48H81" stroke="#272A66" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M72 1H88V28L80 22.5L72 28V1Z" fill="#D7F56C"/>
-  <path d="M5 19.2C18.2 12 34.2 12.3 48.5 20M51.5 20C65.8 12.3 81.8 12 95 19.2" fill="none" stroke="#A5AEFF" stroke-width="2"/>
-</g>
-<text x="252" y="252" font-family="Syne, Arial, sans-serif" font-size="76" font-weight="800" letter-spacing="-3.5">
-  <tspan fill="#F7F7FF">TASK</tspan><tspan fill="#6CE1EF">BOARD</tspan><tspan fill="#D7F56C">.</tspan>
-</text>
-<rect x="258" y="274" width="80" height="5" rx="2.5" fill="url(#cyan)"/>
-<text x="138" y="348" fill="#D8DBFF" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="600" letter-spacing="3.2">YOUR DAY. IN CLEAR VIEW.</text>
-<g fill="#FFFFFF" font-family="DM Sans, Arial, sans-serif" font-size="43" font-weight="500" letter-spacing="-1.2">
-  <text x="138" y="411">Plan clearly.</text>
-  <text x="138" y="464">Focus deeply.</text>
-  <text x="138" y="517" fill="#C9C7FF">Make progress visible.</text>
-</g>
-<g filter="url(#shadow)">
-  <rect x="916" y="91" width="790" height="448" rx="28" fill="#090D22" opacity=".45"/>
-  <rect x="902" y="76" width="790" height="448" rx="28" fill="url(#paper)" stroke="#FFFFFF" stroke-width="1.8"/>
-  <g clip-path="url(#panel)">
-    <rect x="902" y="76" width="790" height="54" fill="#F7F8FD"/>
-    <circle cx="930" cy="103" r="5" fill="#796DFF"/>
-    <circle cx="948" cy="103" r="5" fill="#60DCEB"/>
-    <circle cx="966" cy="103" r="5" fill="#D7F56C"/>
-    <text x="1002" y="108" fill="#33365D" font-family="DM Sans, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing=".8">TASKBOARD</text>
-    <rect x="1510" y="96" width="142" height="14" rx="7" fill="#E5E7F2"/>
-    <rect x="1510" y="96" width="82" height="14" rx="7" fill="#786BFF" opacity=".8"/>
-    <path d="M902 130H1692" stroke="#E4E6F0" stroke-width="1.3"/>
-    <text x="950" y="169" fill="#25294E" font-family="DM Sans, Arial, sans-serif" font-size="17" font-weight="700">TODAY'S PLAN</text>
-    <text x="950" y="191" fill="#8B90AC" font-family="DM Sans, Arial, sans-serif" font-size="11" letter-spacing="1.2">TASKS &amp; PRIORITIES</text>
-    <rect x="950" y="213" width="330" height="66" rx="12" fill="#F0F0FF"/>
-    <circle cx="975" cy="245" r="10" fill="#796DFF"/>
-    <path d="M970 245L974 249L981 240" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="998" y="236" width="208" height="7" rx="3.5" fill="#565B83"/>
-    <rect x="998" y="251" width="140" height="5" rx="2.5" fill="#B2B6D2"/>
-    <path d="M950 297H1280" stroke="#E5E7F0"/>
-    <circle cx="975" cy="329" r="10" fill="none" stroke="#796DFF" stroke-width="2.5"/>
-    <rect x="998" y="322" width="220" height="7" rx="3.5" fill="#737997"/>
-    <rect x="998" y="337" width="152" height="5" rx="2.5" fill="#C1C4D8"/>
-    <path d="M950 363H1280" stroke="#E5E7F0"/>
-    <circle cx="975" cy="395" r="10" fill="none" stroke="#796DFF" stroke-width="2.5"/>
-    <rect x="998" y="388" width="190" height="7" rx="3.5" fill="#737997"/>
-    <rect x="998" y="403" width="166" height="5" rx="2.5" fill="#C1C4D8"/>
-    <path d="M950 429H1280" stroke="#E5E7F0"/>
-    <circle cx="975" cy="461" r="10" fill="none" stroke="#796DFF" stroke-width="2.5"/>
-    <rect x="998" y="454" width="210" height="7" rx="3.5" fill="#737997"/>
-    <rect x="998" y="469" width="136" height="5" rx="2.5" fill="#C1C4D8"/>
-    <path d="M1310 154V493" stroke="#E4E6F0" stroke-width="1.5"/>
-    <rect x="1340" y="153" width="305" height="193" rx="18" fill="#171B4A"/>
-    <circle cx="1492" cy="246" r="69" fill="none" stroke="#3A3F78" stroke-width="10"/>
-    <circle cx="1492" cy="246" r="69" fill="none" stroke="url(#cyan)" stroke-width="10" stroke-linecap="round" stroke-dasharray="305 129" transform="rotate(-90 1492 246)"/>
-    <circle cx="1492" cy="246" r="49" fill="#20265E"/>
-    <path d="M1492 215V246L1512 260" stroke="#F4F5FF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="1492" cy="246" r="4.5" fill="#D7F56C"/>
-    <text x="1492" y="178" text-anchor="middle" fill="#AEB5FF" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="1.8">FOCUS SESSION</text>
-    <rect x="1340" y="367" width="305" height="126" rx="16" fill="#FFFFFF" stroke="#E5E7F0"/>
-    <text x="1364" y="396" fill="#383C65" font-family="DM Sans, Arial, sans-serif" font-size="13" font-weight="700">STUDY PROGRESS</text>
-    <rect x="1364" y="415" width="248" height="8" rx="4" fill="#E9EAF3"/>
-    <rect x="1364" y="415" width="178" height="8" rx="4" fill="#796DFF"/>
-    <rect x="1364" y="439" width="248" height="8" rx="4" fill="#E9EAF3"/>
-    <rect x="1364" y="439" width="144" height="8" rx="4" fill="#5CD7E8"/>
-    <rect x="1364" y="463" width="248" height="8" rx="4" fill="#E9EAF3"/>
-    <rect x="1364" y="463" width="208" height="8" rx="4" fill="#B9D84E"/>
+  <title id="title">TASKBOARD — Plan clearly. Focus deeply. Make progress visible.</title>
+  <desc id="desc">An editorial TASKBOARD banner in chalk, ink, cobalt and vermilion, pairing a classic serif with a modern sans-serif and precise monospaced labels. A structured productivity workspace sits within a geometric print-inspired composition.</desc>
+  <defs>
+    <pattern id="fine-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#252936" stroke-opacity=".055" stroke-width="1"/>
+    </pattern>
+    <pattern id="micro-dots" width="13" height="13" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.15" fill="#3349D8" fill-opacity=".36"/>
+    </pattern>
+    <pattern id="red-hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <path d="M0 0V12" stroke="#EF654B" stroke-opacity=".48" stroke-width="2"/>
+    </pattern>
+    <clipPath id="workspace-clip"><rect x="906" y="68" width="800" height="464" rx="12"/></clipPath>
+    <filter id="panel-shadow" x="860" y="28" width="900" height="550" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="15"/>
+      <feOffset dx="0" dy="12"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".13"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Chalk stock and disciplined print grid -->
+  <rect width="1800" height="600" fill="#F3F0E8"/>
+  <rect width="1800" height="600" fill="url(#fine-grid)"/>
+  <path d="M70 54V546M858 54V546M1730 54V546" stroke="#222633" stroke-opacity=".14" stroke-width="1"/>
+  <path d="M70 54H1730" stroke="#222633" stroke-opacity=".18" stroke-width="1"/>
+  <path d="M70 546H1730" stroke="#222633" stroke-opacity=".18" stroke-width="1"/>
+
+  <!-- Quiet, precise graphic motifs -->
+  <rect x="70" y="420" width="154" height="126" fill="url(#micro-dots)" opacity=".8"/>
+  <rect x="780" y="55" width="78" height="78" fill="url(#red-hatch)" opacity=".85"/>
+  <circle cx="778" cy="467" r="84" fill="none" stroke="#3349D8" stroke-opacity=".24" stroke-width="1.2"/>
+  <circle cx="778" cy="467" r="62" fill="none" stroke="#3349D8" stroke-opacity=".24" stroke-width="1.2" stroke-dasharray="2 6"/>
+  <path d="M778 367V387M778 547V567M678 467H698M858 467H878" stroke="#3349D8" stroke-opacity=".45" stroke-width="1.3"/>
+  <path d="M70 84H110" stroke="#EF654B" stroke-width="4"/>
+  <text x="124" y="89" fill="#5E6270" font-family="'Courier New', monospace" font-size="12" letter-spacing="2.2">A CLEARER WAY TO WORK</text>
+
+  <!-- TASKBOARD folio mark, recoloured without changing its silhouette -->
+  <g transform="translate(122 145) scale(.88)">
+    <path d="M5 19.2C18.2 12 34.2 12.3 48.5 20V82.5C34 75.2 18.2 75.1 5 82V19.2Z" fill="#FFFFFF" stroke="#222633" stroke-width="1.8"/>
+    <path d="M51.5 20C65.8 12.3 81.8 12 95 19.2V82C81.8 75.1 66 75.2 51.5 82.5V20Z" fill="#C9D1F1" stroke="#222633" stroke-width="1.8"/>
+    <path d="M50 19.5V86" stroke="#3349D8" stroke-width="3" stroke-linecap="round"/>
+    <path d="M16 35H39M16 48H39M62 35H85M62 48H81" stroke="#222633" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M72 1H88V28L80 22.5L72 28V1Z" fill="#EF654B"/>
   </g>
-</g>
-<path d="M870 64H898V92" fill="none" stroke="#D7F56C" stroke-width="3" stroke-linecap="round"/>
-<path d="M1696 507H1726V537" fill="none" stroke="#62DCEB" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Editorial wordmark and serif tagline -->
+  <text x="238" y="216" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="800" letter-spacing="-3.3">
+    <tspan fill="#1D2029">TASK</tspan><tspan fill="#3349D8">BOARD</tspan><tspan fill="#EF654B">.</tspan>
+  </text>
+  <path d="M240 242H322" stroke="#EF654B" stroke-width="4"/>
+  <text x="124" y="327" fill="#222633" font-family="Georgia, 'Times New Roman', serif" font-size="42" font-style="italic" letter-spacing="-.8">Plan clearly.</text>
+  <text x="124" y="380" fill="#222633" font-family="Georgia, 'Times New Roman', serif" font-size="42" font-style="italic" letter-spacing-=".8">Focus deeply.</text>
+  <text x="124" y="433" fill="#3349D8">Make progress visible.</text>
+  <!-- Small typographic index, not decorative feature badges -->
+  <text x="124" y="507" fill="#666A75" font-family="'Courier New', monospace" font-size="12" letter-spacing="1.5">PLAN  /  FOCUS  /  TRACK  /  REFLECT</text>
+  <path d="M124 523H475" stroke="#222633" stroke-opacity=".24" stroke-width="1"/>
+  <circle cx="488" cy="523" r="3" fill="#EF654B"/>
+
+  <!-- Product interface: one aligned, quiet workspace rather than floating cards -->
+  <g filter="url(#panel-shadow)">
+    <rect x="906" y="68" width="800" height="464" rx="12" fill="#FBFAF6" stroke="#252936" stroke-opacity=".22" stroke-width="1.2"/>
+    <g clip-path="url(#workspace-clip)">
+      <rect x="906" y="68" width="800" height="53" fill="#E9E7E7"/>
+      <rect x="906" y="68" width="9" height="464" fill="#3349D8"/>
+      <circle cx="940" cy="94" r="4" fill="#EF654B"/>
+      <circle cx="955" cy="94" r="4" fill="#3349D8"/>
+      <circle cx="970" cy="94" r="4" fill="#BAB7AF"/>
+      <text x="1000" y="99" fill="#252936" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2">TASKBOARD</text>
+      <text x="1624" y="99" text-anchor="end" fill="#676B76" font-family="'Courier New', monospace" font-size="10" letter-spacing="1.1">PERSONAL WORKSPACE</text>
+      <path d="M915 121H1706" stroke="#252936" stroke-opacity=".14"/>
+
+      <!-- Main task column -->
+      <text x="950" y="164" fill="#252936" font-family="'Courier New', monospace" font-size="11" letter-spacing="1.8">01 / TASKS</text>
+      <text x="950" y="196" fill="#20232D" font-family="Georgia, 'Times New Roman', serif" font-size="25">Today's plan</text>
+      <path d="M950 213H1288" stroke="#252936" stroke-opacity=".2"/>
+      <rect x="950" y="232" width="338" height="56" rx="5" fill="#E9ECF8"/>
+      <rect x="950" y="232" width="4" height="56" fill="#3349D8"/>
+      <rect x="972" y="251" width="14" height="14" rx="2" fill="#3349D8"/>
+      <path d="M975 258L979 262L985 254" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="1002" y="249" width="194" height="7" rx="3.5" fill="#3D4251"/>
+      <rect x="1002" y="264" width="128" height="4" rx="2" fill="#AAAAB3"/>
+      <path d="M950 306H1288" stroke="#D6D4CE"/>
+      <rect x="972" y="327" width="14" height="14" rx="2" fill="none" stroke="#3349D8" stroke-width="1.7"/>
+      <rect x="1002" y="329" width="220" height="7" rx="3.5" fill="#575B68"/>
+      <rect x="1002" y="344" width="146" height="4" rx="2" fill="#B4B5BC"/>
+      <path d="M950 370H1288" stroke="#D6D4CE"/>
+      <rect x="972" y="391" width="14" height="14" rx="2" fill="none" stroke="#3349D8" stroke-width="1.7"/>
+      <rect x="1002" y="393" width="176" height="7" rx="3.5" fill="#575B68"/>
+      <rect x="1002" y="408" width="164" height="4" rx="2" fill="#A4B5BC"/>
+      <path d="M950 434H1288" stroke="#D6D4CE"/>
+      <rect x="972" y="455" width="14" height="14" rx="2" fill="none" stroke="#3349D8" stroke-width="1.7"/>
+      <rect x="1002" y="457" width="205" height="7" rx="3.5" fill="#575B68"/>
+      <rect x="1002" y="472" width="132" height="4" rx="2" fill="#B4B5BC"/>
+
+      <!-- Divider -->
+      <path d="M1316 143V500" stroke="#252936" stroke-opacity=".16"/>
+
+      <!-- Focus timer, strong ink panel with a single vermilion accent -->
+      <rect x="1342" y="145" width="324" height="207" rx="7" fill="#20232D"/>
+      <text x="1365" y="174" fill="#D6D8E1" font-family="'Courier New', monospace" font-size="10" letter-spacing="1.7">02 / FOCUS SESSION</text>
+      <circle cx="1504" cy="257" r="67" fill="none" stroke="#454956" stroke-width="7"/>
+      <circle cx="1504" cy="257" r="67" fill="none" stroke="#EF654B" stroke-width="7" stroke-linecap="butt" stroke-dasharray="270 151" transform="rotate(-90 1504 257)"/>
+      <text x="1504" y="264" text-anchor="middle" fill="#FBFAF6" font-family="Georgia, 'Times New Roman', serif" font-size="34">25:00</text>
+      <text x="1504" y="292" text-anchor="middle" fill="#B8BBC6" font-family="'Courier New', monospace" font-size="9" letter-spacing="1.3">FOCUS</text>
+
+      <!-- Study progress -->
+      <text x="1342" y="389" fill="#252936" font-family="'Courier New', monospace" font-size="11" letter-spacing"="1.8">03 / STUDY PROGRESS</text>
+      <text x="1342" y="420" fill="#252936" font-family="Georgia, 'Times New Roman', serif" font-size="21">Keep your rhythm.</text>
+      <text x="1342" y="449" rill="#6A6D77" font-family="Arial, Helvetica, sans-serif" font-size="10">SUBJECT A</text>
+      <rect x="1426" y="442" width="240" height="7" rx="3.5" fill="#E0DED8"/>
+      <rect x="1426" y="442" width="164" height="7" rx="3.5" fill="#3349D8"/>
+      <text x="1342" y="476" fill="#6A6D77" font-family="Arial, Helvetica, sans-serif" font-size="10">SUBJECT B</text>
+      <rect x="1426" y="469" width="240" height="7" rx="3.5" fill="#E0DED8"/>
+      <rect x="1426" y="469" width="116" height="7" rx="3.5" fill="#EF654B"/>
+
+      <!-- Footer rule and quiet micro-grid -->
+      <path d="M915 500H1706" stroke="#252936" stroke-opacity=".14"/>
+      <text x="950" y="519" fill="#777A83" font-family="'Courier New', monospace" font-size="9" letter-spacing="1.2">A SINGLE SPACE FOR THE DAY'S WORK</text>
+      <g fill="#3349D8" opacity=".55">
+        <rect x="1644" y="511" width="5" height="5"/><rect x="1654" y="511" width="5" height="5"/><rect x="1664" y="511" width="5" height="5"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- Registration marks -->
+  <path d="M890 68H900M906 54V64M1712 68H1722M1706 54V64M890 532H900M906 536V546M1712 532H1722M1706 536V546" stroke="#252936" stroke-opacity=".56" stroke-width="1.2"/>
+  <rect x="1750" y="68" width="12" height="12" fill="#EF654B"/>
+  <rect x="1750" y="86" width="12" height="12" fill="#3349D8"/>
 </svg>
