@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { AppProviders } from '@/app/providers';
 import { AppRouter } from '@/app/router';
+import { PwaLifecycle } from '@/components/pwa/PwaLifecycle';
 import { useAuthStore } from '@/stores/auth.store';
 import { useStudyStore } from '@/stores/study.store';
 import { useThemeStore } from '@/stores/theme.store';
@@ -24,6 +25,7 @@ export function App() {
   return (
     <AppProviders>
       <AppRouter />
+      <PwaLifecycle />
     </AppProviders>
   );
 }

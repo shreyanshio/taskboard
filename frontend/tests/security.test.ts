@@ -1083,3 +1083,91 @@ describe('Frontend 429 Handling, URL Sanitizer & Zod v4', () => {
     );
   });
 });
+
+describe('PWA Manifest, Service Worker, Security Headers & Native Install Eligibility', () => {
+  it('does not intercept beforeinstallprompt or add custom in-app install UI', () => {
+    const srcRoot = path.resolve(process.cwd(), 'src');
+    const walk = (dir: string): string[] => {
+      const results: string[] = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) results.push(...walk(full));
+        else if (/\.(ts|tsx)$/.test(entry.name)) results.push(full);
+      }
+      return results;
+    };
+
+    for (const file of walk(srcRoot)) {
+      const content = fs.readFileSync(file, 'utf8');
+      assert.doesNotMatch(content, /addEventListener\s*\(\s*['"]beforeinstallprompt['"]/, `Unexpected beforeinstallprompt listener in ${file}`);
+      assert.doesNotMatch(content, /<install\b/i, `Unexpected <install> element in ${file}`);
+      assert.doesNotMatch(content, /\bdeferredPrompt\b/, `Unexpected deferredPrompt state in ${file}`);
+      assert.doesNotMatch(content, /Install TASKBOARD/, `Unexpected custom install UI copy in ${file}`);
+    }
+  });
+
+  it('keeps strict CSP directives for service worker/manifest and prevents caching /sw.js', () => {
+    const headersFile = fs.readFileSync(path.resolve(process.cwd(), 'public', '_headers'), 'utf8');
+    assert.match(headersFile, /worker-src 'self'/);
+    assert.match(headersFile, /manifest-src 'self'/);
+    assert.match(headersFile, /script-src 'self'/);
+    assert.match(headersFile, /\/sw\.js[\s\S]*Cache-Control:\s*no-cache, no-store, must-revalidate/i);
+    assert.match(headersFile, /\/manifest\.webmanifest[\s\S]*application\/manifest\+json/i);
+
+    const offlineHtml = fs.readFileSync(path.resolve(process.cwd(), 'public', 'offline.html'), 'utf8');
+    assert.doesNotMatch(offlineHtml, /<script/i);
+    assert.match(offlineHtml, /internet connection/i);
+  });
+
+  it('validates generated PWA icons, manifest fields, and conservative service worker rules when dist exists', () => {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    const manifestPath = path.join(distDir, 'manifest.webmanifest');
+    const swPath = path.join(distDir, 'sw.js');
+
+    for (const icon of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) {
+      assert.ok(fs.existsSync(path.resolve(process.cwd(), 'public', 'icons', icon)), `Missing public icon ${icon}`);
+    }
+
+    if (fs.existsSync(manifestPath)) {
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
+        name: string;
+        short_name: string;
+        start_url: string;
+        scope: string;
+        display: string;
+        theme_color: string;
+        background_color: string;
+        icons: Array<{ src: string; sizes: string; type: string; purpose?: string }>;
+        shortcuts?: Array<{ url: string; icons?: Array<{ src: string }> }>;
+      };
+      assert.equal(manifest.name, 'TASKBOARD');
+      assert.equal(manifest.short_name, 'TASKBOARD');
+      assert.equal(manifest.start_url, '/');
+      assert.equal(manifest.scope, '/');
+      assert.equal(manifest.display, 'standalone');
+      assert.equal(manifest.theme_color, '#111418');
+      assert.equal(manifest.background_color, '#111418');
+      assert.ok(manifest.icons.some((i) => i.sizes === '192x192' && i.purpose === 'any'));
+      assert.ok(manifest.icons.some((i) => i.sizes === '512x512' && i.purpose === 'any'));
+      assert.ok(manifest.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'));
+      for (const icon of manifest.icons) {
+        const iconFile = path.join(distDir, icon.src.replace(/^\//, ''));
+        assert.ok(fs.existsSync(iconFile), `Manifest icon missing in dist/: ${icon.src}`);
+      }
+      for (const sc of manifest.shortcuts ?? []) {
+        assert.ok(['/', '/study', '/calendar', '/leaderboard'].includes(sc.url));
+      }
+    }
+
+    if (fs.existsSync(swPath)) {
+      const swCode = fs.readFileSync(swPath, 'utf8');
+      assert.match(swCode, /NetworkOnly/);
+      assert.match(swCode, /\/api\//);
+      assert.match(swCode, /supabase\.co/);
+      assert.match(swCode, /authorization/);
+      assert.match(swCode, /cleanupOutdatedCaches/);
+      assert.match(swCode, /auth/);
+      assert.doesNotMatch(swCode, /clientsClaim\(\)/);
+    }
+  });
+});

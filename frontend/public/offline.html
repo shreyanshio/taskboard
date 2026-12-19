@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#111418" />
+    <title>Offline — TASKBOARD</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #111418;
+        color: #f1f3ed;
+        font-family: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+          max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+      }
+      .card {
+        width: 100%;
+        max-width: 26rem;
+        background: #171c21;
+        border: 1px solid #2a323a;
+        border-radius: 12px;
+        padding: 2rem;
+        text-align: center;
+        box-shadow: 0 24px 56px rgba(0, 0, 0, 0.45);
+      }
+      .logo {
+        width: 48px;
+        height: 48px;
+        margin: 0 auto 1.25rem;
+        display: block;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.25rem 0.625rem;
+        border-radius: 999px;
+        background: rgba(214, 242, 90, 0.12);
+        border: 1px solid rgba(214, 242, 90, 0.35);
+        color: #d6f25a;
+        font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 1rem 0 0.625rem;
+        font-size: 1.375rem;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        color: #f1f3ed;
+      }
+      p {
+        margin: 0 0 1.5rem;
+        font-size: 0.875rem;
+        line-height: 1.6;
+        color: #9ca7b1;
+      }
+      .actions {
+        display: flex;
+        justify-content: center;
+      }
+      a.btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 42px;
+        padding: 0 1.25rem;
+        border-radius: 8px;
+        background: #d6f25a;
+        color: #111418;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      a.btn:focus-visible {
+        outline: 2px solid #f1f3ed;
+        outline-offset: 2px;
+      }
+      a.btn:hover {
+        background: #e1f875;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="card" role="status" aria-live="polite">
+        <svg
+          class="logo"
+          viewBox="0 0 36 36"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <rect x="1" y="1" width="34" height="34" rx="8" fill="#111418" stroke="#252C33" stroke-width="1.5" />
+          <rect x="8" y="8.5" width="20" height="4.2" rx="1.2" fill="#F1F3ED" />
+          <rect x="15.8" y="12.5" width="4.4" height="15" rx="1.2" fill="#F1F3ED" />
+          <rect x="8" y="16.8" width="5.2" height="2.4" rx="1" fill="#69757F" />
+          <rect x="8" y="21.8" width="5.2" height="2.4" rx="1" fill="#69757F" fill-opacity="0.6" />
+          <rect x="22.8" y="16.2" width="5.2" height="11.3" rx="1.2" fill="#D6F25A" />
+        </svg>
+        <span class="badge">Offline</span>
+        <h1>You are currently offline</h1>
+        <p>
+          TASKBOARD needs an active internet connection to load your live account data and sync tasks,
+          routines, or study sessions. Reconnect and try again.
+        </p>
+        <div class="actions">
+          <a class="btn" href="/">Try again</a>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
