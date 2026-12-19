@@ -13,28 +13,59 @@ function sanitizeAvatar(raw: string | null | undefined): string | null {
   }
 }
 
+export function validateLeaderboardQuery(searchParams: URLSearchParams): string | null {
+  let dateParam: string | null = null;
+  let seenDate = false;
+  searchParams.forEach((value, key) => {
+    if (key !== 'date') {
+      throw new HttpError(400, `Unsupported query parameter: ${key}`);
+    }
+    if (seenDate) {
+      throw new HttpError(400, 'Duplicate date parameter');
+    }
+    seenDate = true;
+    const trimmed = value.trim();
+    if (trimmed === 'all') {
+      dateParam = 'all';
+    } else {
+      dateParam = validateIsoDate(trimmed, 'date');
+    }
+  });
+  return dateParam;
+}
+
+/**
+ * Returns server-verified leaderboard standings ONLY.
+ * Legacy unverified study_history rows are preserved for personal history
+ * but strictly excluded from both daily and all-time public rankings.
+ */
 export async function getLeaderboard(env: Env, dateParam: string | null) {
   if (dateParam === 'all') {
     try {
-      const rows = await sbRequest<Array<Record<string, unknown>>>(env, 'GET', 'leaderboard_view', {
-        params: [
-          [
-            'select',
-            'id,name,total_study_seconds,today_study_seconds,study_date,xp_total,current_level,avatar_url',
+      const rows = await sbRequest<Array<Record<string, unknown>>>(
+        env,
+        'GET',
+        'leaderboard_verified_view',
+        {
+          params: [
+            ['select', 'id,name,avatar_url,total_study_seconds,xp_total,current_level'],
+            ['order', 'total_study_seconds.desc'],
+            ['limit', '50'],
           ],
-          ['order', 'total_study_seconds.desc'],
-          ['limit', '50'],
-        ],
-      });
+        },
+      );
       return rows
-        .filter((row) => typeof row.name === 'string' && row.name.trim().length > 0)
+        .filter(
+          (row) =>
+            typeof row.name === 'string' &&
+            row.name.trim().length > 0 &&
+            Math.max(0, Math.trunc(Number(row.total_study_seconds ?? 0))) > 0,
+        )
         .map((row) => ({
           id: row.id,
           name: row.name,
           avatar_url: sanitizeAvatar(typeof row.avatar_url === 'string' ? row.avatar_url : null),
           total_study_seconds: Math.max(0, Math.trunc(Number(row.total_study_seconds ?? 0))),
-          today_study_seconds: Math.max(0, Math.trunc(Number(row.today_study_seconds ?? 0))),
-          study_date: typeof row.study_date === 'string' ? row.study_date : null,
           xp_total: Math.max(0, Math.trunc(Number(row.xp_total ?? 0))),
           current_level: Math.max(1, Math.trunc(Number(row.current_level ?? 1))),
         }));
@@ -52,6 +83,8 @@ export async function getLeaderboard(env: Env, dateParam: string | null) {
     histRows = await sbRequest(env, 'GET', 'study_history', {
       params: [
         ['date', `eq.${targetDate}`],
+        ['source', 'eq.server_verified'],
+        ['total_secs', 'gt.0'],
         ['select', 'user_id,total_secs'],
         ['order', 'total_secs.desc'],
         ['limit', '50'],
@@ -98,12 +131,13 @@ export async function getLeaderboard(env: Env, dateParam: string | null) {
   return histRows
     .map((row) => {
       const user = usersById.get(String(row.user_id));
-      if (!user || !user.name) return null;
+      const secs = Math.max(0, Math.trunc(Number(row.total_secs ?? 0)));
+      if (!user || !user.name || secs <= 0) return null;
       return {
         id: user.id,
         name: user.name,
         avatar_url: sanitizeAvatar(user.avatar_url),
-        today_study_seconds: Math.max(0, Math.trunc(Number(row.total_secs ?? 0))),
+        today_study_seconds: secs,
         study_date: targetDate,
       };
     })

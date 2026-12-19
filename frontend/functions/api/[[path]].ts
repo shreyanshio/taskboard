@@ -1,6 +1,6 @@
 import { requireAuthenticatedContext } from '../_lib/auth';
 import { HttpError, toErrorResponse } from '../_lib/errors';
-import { getLeaderboard } from '../_lib/leaderboard';
+import { getLeaderboard, validateLeaderboardQuery } from '../_lib/leaderboard';
 import { sanitizeProfileResponse } from '../_lib/profiles';
 import { enforcePreAuthLimits, enforceRateLimit, getTrustedClientIp } from '../_lib/rateLimit';
 import { jsonResponse, noContentResponse } from '../_lib/responses';
@@ -251,7 +251,22 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
       );
     }
 
-    // 3. Reject unknown routes under abuse limiter before calling Supabase Auth
+    // 3. Public read-only verified leaderboard (no Bearer token required; IP rate-limited)
+    if (rawPathname === '/api/leaderboard') {
+      if (method !== 'GET') throw new HttpError(405, 'Method not allowed');
+      await enforceRateLimit(env, {
+        policy: 'leaderboard',
+        identity: clientIp,
+        category: 'leaderboard_ip',
+      });
+      const dateParam = validateLeaderboardQuery(url.searchParams);
+      const rows = await getLeaderboard(env, dateParam);
+      return jsonResponse(rows, 200, {
+        'cache-control': 'public, max-age=30, stale-while-revalidate=30',
+      });
+    }
+
+    // 4. Reject unknown routes under abuse limiter before calling Supabase Auth
     const isKnownRoute =
       rawPathname === '/api/me' ||
       rawPathname === '/api/bootstrap' ||
@@ -263,7 +278,6 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
       rawPathname === '/api/study/sessions/stop' ||
       rawPathname === '/api/study/reset' ||
       rawPathname === '/api/routines/analytics' ||
-      rawPathname === '/api/leaderboard' ||
       rawPathname.startsWith('/api/rest/');
 
     if (!isKnownRoute) {
@@ -271,17 +285,10 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
       throw new HttpError(404, 'API route not found');
     }
 
-    // 4. Protect Supabase Auth verification and profile initialization against token-spam
+    // 5. Protect Supabase Auth verification and profile initialization against token-spam
     await enforceRateLimit(env, { policy: 'auth_verify', identity: clientIp, category: 'auth' });
-    if (rawPathname === '/api/leaderboard') {
-      await enforceRateLimit(env, {
-        policy: 'leaderboard',
-        identity: clientIp,
-        category: 'leaderboard_ip',
-      });
-    }
 
-    // 5. All remaining routes require a verified Supabase session
+    // 6. All remaining routes require a verified Supabase session
     const { profile } = await requireAuthenticatedContext(request, env);
     const userIdKey = String(profile.id);
 
@@ -337,7 +344,7 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
         sbRequest<unknown[]>(env, 'GET', 'study_history', {
           params: [
             ['user_id', `eq.${profile.id}`],
-            ['select', 'date,subjects,total_secs'],
+            ['select', 'date,subjects,total_secs,source'],
             ['limit', '365'],
           ],
         }),
@@ -469,18 +476,6 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
       return jsonResponse(result);
     }
 
-    // Leaderboard (authenticated, explicit safe projection, private short cache)
-    if (rawPathname === '/api/leaderboard') {
-      if (method !== 'GET') throw new HttpError(405, 'Method not allowed');
-      await enforceRateLimit(env, {
-        policy: 'leaderboard',
-        identity: userIdKey,
-        category: 'leaderboard_user',
-      });
-      const rows = await getLeaderboard(env, url.searchParams.get('date'));
-      return jsonResponse(rows, 200, { 'cache-control': 'private, max-age=15' });
-    }
-
     // Scoped REST proxy (/api/rest/:table)
     if (rawPathname.startsWith('/api/rest/')) {
       const table = decodeSegmentSafe(rawPathname.slice('/api/rest/'.length), 'REST');
@@ -488,8 +483,11 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
         await enforceRateLimit(env, { policy: 'abuse', identity: clientIp, category: 'rest_table' });
         throw new HttpError(403, 'Table is not allowed');
       }
-      if (table === 'leaderboard_view' && method !== 'GET') {
-        throw new HttpError(405, 'Leaderboard is read-only');
+      if (table === 'leaderboard_view') {
+        throw new HttpError(
+          403,
+          'Use the dedicated /api/leaderboard endpoint for public verified rankings.',
+        );
       }
       if (table === 'study_history' && method !== 'GET') {
         throw new HttpError(

@@ -1,5 +1,5 @@
 import { HttpError } from './errors';
-import { getAppTimezone, sanitizeProfileResponse, todayKey } from './profiles';
+import { getAppTimezone, sanitizeProfileResponse } from './profiles';
 import { sbRpc } from './supabase';
 import type { Env, UserProfile } from './types';
 import {
@@ -18,7 +18,7 @@ export interface SubjectMetadata {
 }
 
 const ALLOWED_SUBJECT_KEYS = new Set(['id', 'name', 'color', 'secs']);
-const ALLOWED_START_KEYS = new Set(['subject_id', 'subject_name', 'subject_color']);
+const ALLOWED_START_KEYS = new Set(['subject_id']);
 const ALLOWED_SESSION_KEYS = new Set(['session_id']);
 const ALLOWED_RESET_KEYS = new Set(['subject_id']);
 const ALLOWED_SYNC_KEYS = new Set(['study_subjects', 'study_timer']);
@@ -95,29 +95,19 @@ export async function startStudySession(
     throw new HttpError(422, 'subject_id is required');
   }
   const subjectId = validateResourceId(String(rawBody.subject_id), 'subject_id');
+
+  // Strictly reject unknown subjects — new subjects must be created via metadata sync first
   const existingSubject = (profile.study_subjects ?? []).find(
     (s) => String(s.id) === subjectId,
   );
-  const subjectName =
-    rawBody.subject_name !== undefined
-      ? requireStrictString(rawBody.subject_name, 'subject_name', {
-          min: 1,
-          max: 80,
-          trim: true,
-          allowNewlines: false,
-        })
-      : existingSubject?.name || 'Subject';
-  const subjectColor =
-    rawBody.subject_color !== undefined
-      ? validateHexColor(rawBody.subject_color, '#D6F25A')
-      : existingSubject?.color || '#D6F25A';
+  if (!existingSubject) {
+    throw new HttpError(422, 'Selected study subject does not exist. Add the subject first.');
+  }
 
   const result = await sbRpc<unknown>(env, 'tb_study_start_session', {
     p_user_id: String(profile.id),
     p_subject_id: subjectId,
-    p_subject_name: subjectName,
-    p_subject_color: subjectColor,
-    p_study_date: todayKey(getAppTimezone(env)),
+    p_timezone: getAppTimezone(env),
   });
   return unwrapProfileResult(result);
 }
@@ -139,7 +129,7 @@ export async function heartbeatStudySession(
   const result = await sbRpc<unknown>(env, 'tb_study_heartbeat_session', {
     p_user_id: String(profile.id),
     p_session_id: sessionId,
-    p_study_date: todayKey(getAppTimezone(env)),
+    p_timezone: getAppTimezone(env),
   });
   return unwrapProfileResult(result);
 }
@@ -161,7 +151,7 @@ export async function stopStudySession(
   const result = await sbRpc<unknown>(env, 'tb_study_stop_session', {
     p_user_id: String(profile.id),
     p_session_id: sessionId,
-    p_study_date: todayKey(getAppTimezone(env)),
+    p_timezone: getAppTimezone(env),
   });
   return unwrapProfileResult(result);
 }
@@ -186,7 +176,7 @@ export async function resetStudyDay(
   const result = await sbRpc<unknown>(env, 'tb_study_reset_day', {
     p_user_id: String(profile.id),
     p_subject_id: subjectId,
-    p_study_date: todayKey(getAppTimezone(env)),
+    p_timezone: getAppTimezone(env),
   });
   return unwrapProfileResult(result);
 }
@@ -205,12 +195,11 @@ export async function syncStudyMetadata(
   }
   assertAllowedKeys(rawBody, ALLOWED_SYNC_KEYS, 'study sync');
   const subjects = sanitizeStudySubjectMetadata(rawBody.study_subjects ?? []);
-  const studyDate = todayKey(getAppTimezone(env));
 
   const synced = await sbRpc<unknown>(env, 'tb_study_sync_subjects', {
     p_user_id: String(profile.id),
     p_subjects: subjects,
-    p_study_date: studyDate,
+    p_timezone: getAppTimezone(env),
   });
   return unwrapProfileResult(synced);
 }

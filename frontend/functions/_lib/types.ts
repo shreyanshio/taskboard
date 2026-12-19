@@ -30,7 +30,9 @@ export interface StudyTimer {
   session_id?: string;
   subject_id: string | number;
   started_at: number;
+  last_heartbeat_at?: number;
   subject_name: string;
+  subject_color?: string;
 }
 
 export interface UserProfile {
