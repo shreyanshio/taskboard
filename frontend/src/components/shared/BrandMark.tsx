@@ -19,13 +19,13 @@ export function BrandLogoIcon({
 }: Pick<BrandMarkProps, 'size' | 'tone' | 'className'>) {
   const tileBg =
     tone === 'on-dark'
-      ? '#1A2026'
+      ? '#131B1F'
       : tone === 'on-light'
         ? '#111418'
         : 'var(--carbon)';
   const tileBorder =
     tone === 'on-dark'
-      ? '#303942'
+      ? '#2B383D'
       : tone === 'on-light'
         ? '#111418'
         : 'var(--border-strong)';
@@ -50,9 +50,9 @@ export function BrandLogoIcon({
         strokeWidth="1.25"
       />
       {/* Top structured planner bar */}
-      <rect x="8" y="8.5" width="20" height="4.2" rx="1.2" fill="#F1F3ED" />
+      <rect x="8" y="8.5" width="20" height="4.2" rx="1.2" fill="#EEF2E9" />
       {/* Architectural T-stem */}
-      <rect x="15.8" y="12.5" width="4.4" height="15" rx="1.2" fill="#F1F3ED" />
+      <rect x="15.8" y="12.5" width="4.4" height="15" rx="1.2" fill="#EEF2E9" />
       {/* Steel guide ticks */}
       <rect x="8" y="16.8" width="5.2" height="2.4" rx="1" fill="#69757F" />
       <rect x="8" y="21.8" width="5.2" height="2.4" rx="1" fill="#69757F" fillOpacity="0.6" />
@@ -71,13 +71,13 @@ export function BrandMark({
 }: BrandMarkProps) {
   const wordmarkColor =
     tone === 'on-dark'
-      ? 'text-[#F1F3ED]'
+      ? 'text-[#EEF2E9]'
       : tone === 'on-light'
         ? 'text-[#111418]'
         : 'text-[var(--ink)]';
   const subColor =
     tone === 'on-dark'
-      ? 'text-[#8E9AA4]'
+      ? 'text-[#9AA7A1]'
       : tone === 'on-light'
         ? 'text-[#525D67]'
         : 'text-[var(--ink-muted)]';

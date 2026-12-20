@@ -122,7 +122,7 @@ export function LeaderboardPage() {
                     #{rankStr}
                   </span>
 
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-[var(--border)] bg-[#252C33] font-mono-tech text-xs font-semibold text-[#D6F25A]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-[var(--border)] bg-[var(--panel-elevated)] font-mono-tech text-xs font-semibold text-[var(--voltage)]">
                     {safeAvatar ? (
                       <img src={safeAvatar} alt="" className="h-full w-full object-cover" />
                     ) : (

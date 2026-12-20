@@ -7,15 +7,15 @@ import type { StudySubject, StudyTimer, UserProfile } from '@/types';
 
 export const SUBJECT_COLORS = [
   '#D6F25A',
-  '#9CA7B1',
-  '#69757F',
-  '#E6E9E2',
-  '#B6CE43',
-  '#7D8A95',
-  '#54606A',
+  '#A8C4B4',
+  '#E7B96A',
+  '#B8A8DB',
+  '#82A9B2',
+  '#8FD6A0',
   '#C9DE67',
-  '#434E58',
-  '#ABB5BE',
+  '#9FB1C0',
+  '#D49C89',
+  '#94A89F',
 ];
 
 interface StudyState {

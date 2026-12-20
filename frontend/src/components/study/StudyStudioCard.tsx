@@ -41,19 +41,19 @@ export function StudyStudioCard({ selectedSubjectId }: StudyStudioCardProps) {
           className={cn(
             'inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-0.5 font-mono-tech text-[10px] tracking-[0.12em] uppercase',
             isFocusedRunning
-              ? 'border-[#D6F25A]/45 bg-[#D6F25A]/15 text-[#D6F25A]'
-              : 'border-[#333D47] bg-[#1D2329] text-[#9CA7B1]',
+              ? 'border-[var(--voltage)]/45 bg-[var(--voltage)]/15 text-[var(--voltage)]'
+              : 'border-[var(--panel-border-strong)] bg-[var(--panel-surface-alt)] text-[var(--panel-ink-secondary)]',
           )}
         >
           <span
             className={cn(
               'h-1.5 w-1.5 rounded-full',
-              isFocusedRunning ? 'bg-[#D6F25A]' : 'bg-[#69757F]',
+              isFocusedRunning ? 'bg-[var(--voltage)]' : 'bg-[var(--steel)]',
             )}
           />
           {isFocusedRunning ? 'Active Session' : focusedSubject ? 'Standby' : 'No Subject'}
         </span>
-        {syncing && <span className="font-mono-tech text-[10px] text-[#9CA7B1]">Syncing…</span>}
+        {syncing && <span className="font-mono-tech text-[10px] text-[var(--panel-ink-secondary)]">Syncing…</span>}
       </div>
 
       <div className="relative my-4 flex items-center justify-center">
@@ -63,7 +63,7 @@ export function StudyStudioCard({ selectedSubjectId }: StudyStudioCardProps) {
             cy="106"
             r={studyRingR}
             fill="none"
-            stroke="#252C33"
+            stroke="var(--panel-elevated)"
             strokeWidth="6.5"
           />
           <motion.circle
@@ -71,7 +71,7 @@ export function StudyStudioCard({ selectedSubjectId }: StudyStudioCardProps) {
             cy="106"
             r={studyRingR}
             fill="none"
-            stroke="#D6F25A"
+            stroke="var(--voltage)"
             strokeWidth="6.5"
             strokeLinecap="round"
             strokeDasharray={studyRingC}
@@ -81,10 +81,10 @@ export function StudyStudioCard({ selectedSubjectId }: StudyStudioCardProps) {
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center px-5">
-          <span className="font-mono-tech text-[38px] font-medium tracking-tight tabular-nums text-[#F1F3ED]">
+          <span className="font-mono-tech text-[38px] font-medium tracking-tight tabular-nums text-[var(--panel-ink)]">
             {formatTimerClock(focusedSecs)}
           </span>
-          <span className="mt-1 max-w-[160px] truncate text-xs text-[#9CA7B1]">
+          <span className="mt-1 max-w-[160px] truncate text-xs text-[var(--panel-ink-secondary)]">
             {focusedSubject ? focusedSubject.name : 'Add a subject below'}
           </span>
         </div>
@@ -98,8 +98,8 @@ export function StudyStudioCard({ selectedSubjectId }: StudyStudioCardProps) {
             className={cn(
               'inline-flex h-10.5 items-center gap-2 rounded-[var(--radius-control)] px-5 text-sm font-semibold transition-all active:scale-[0.98]',
               isFocusedRunning
-                ? 'bg-[#D6F25A] text-[#111418] hover:brightness-95'
-                : 'border border-[#3C4650] bg-[#252C33] text-[#F1F3ED] hover:border-[#D6F25A]/60',
+                ? 'bg-[var(--voltage)] text-[var(--accent-fg)] hover:brightness-95'
+                : 'border border-[var(--panel-border-strong)] bg-[var(--panel-elevated)] text-[var(--panel-ink)] hover:border-[var(--voltage)]/60',
             )}
           >
             {isFocusedRunning ? (

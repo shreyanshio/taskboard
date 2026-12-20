@@ -36,7 +36,7 @@ export const TaskCard = React.memo(function TaskCard({
 
   const priDotColor =
     task.priority === 'high'
-      ? 'bg-[var(--voltage)] ring-1 ring-[#111418]/25'
+      ? 'bg-[var(--voltage)] ring-1 ring-[var(--accent-fg)]/25'
       : task.priority === 'low'
         ? 'bg-[var(--steel)] opacity-60'
         : 'bg-[var(--steel)]';
@@ -82,7 +82,7 @@ export const TaskCard = React.memo(function TaskCard({
                 title={task.pinned ? 'Unpin task' : 'Pin task'}
                 className={cn(
                   'flex h-7.5 w-7.5 items-center justify-center rounded-[6px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-secondary)] hover:text-[var(--ink)] active:scale-95',
-                  task.pinned && 'bg-[var(--voltage)] text-[#111418] hover:bg-[var(--voltage)] hover:text-[#111418]',
+                  task.pinned && 'bg-[var(--voltage)] text-[var(--accent-fg)] hover:bg-[var(--voltage)] hover:text-[var(--accent-fg)]',
                 )}
               >
                 <Pin className="h-3.5 w-3.5" />

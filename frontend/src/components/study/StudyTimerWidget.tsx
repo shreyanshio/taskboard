@@ -19,31 +19,31 @@ export function StudyTimerWidget() {
     <Card variant="carbon" className="p-5">
       <div className="mb-3.5 flex items-center justify-between">
         <div>
-          <div className="font-mono-tech text-[10px] tracking-[0.12em] text-[#8E9AA4] uppercase">
+          <div className="font-mono-tech text-[10px] tracking-[0.12em] text-[var(--panel-ink-muted)] uppercase">
             Focus Timer
           </div>
-          <div className="mt-0.5 font-mono-tech text-xl font-medium tabular-nums text-[#F1F3ED]">
+          <div className="mt-0.5 font-mono-tech text-xl font-medium tabular-nums text-[var(--panel-ink)]">
             {formatDuration(studySecondsToday)}
           </div>
         </div>
         <Link
           to="/study"
-          className="font-mono-tech text-[11px] font-medium text-[#D6F25A] underline-offset-4 hover:underline"
+          className="font-mono-tech text-[11px] font-medium text-[var(--voltage)] underline-offset-4 hover:underline"
         >
           Open studio →
         </Link>
       </div>
 
       {subjects.length === 0 ? (
-        <div className="rounded-[8px] border border-[#2C353E] bg-[#171C21] p-4 text-xs leading-relaxed text-[#9CA7B1]">
+        <div className="rounded-[8px] border border-[var(--panel-border)] bg-[var(--panel-surface)] p-4 text-xs leading-relaxed text-[var(--panel-ink-secondary)]">
           No study subjects configured yet.{' '}
-          <Link to="/study" className="font-semibold text-[#D6F25A] hover:underline">
+          <Link to="/study" className="font-semibold text-[var(--voltage)] hover:underline">
             Add your first subject
           </Link>{' '}
           to track focus hours.
         </div>
       ) : (
-        <div className="divide-y divide-[#252C33] rounded-[8px] border border-[#252C33] bg-[#171C21]">
+        <div className="divide-y divide-[var(--panel-border-subtle)] rounded-[8px] border border-[var(--panel-border-subtle)] bg-[var(--panel-surface)]">
           {subjects.slice(0, 4).map((subj) => {
             const running = Boolean(
               activeTimer && String(activeTimer.subject_id) === String(subj.id),
@@ -59,14 +59,14 @@ export function StudyTimerWidget() {
                     className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: subj.color }}
                   />
-                  <span className="truncate text-xs font-medium text-[#F1F3ED]">
+                  <span className="truncate text-xs font-medium text-[var(--panel-ink)]">
                     {subj.name}
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <span
                     className={`font-mono-tech text-xs tabular-nums ${
-                      running ? 'text-[#D6F25A]' : 'text-[#9CA7B1]'
+                      running ? 'text-[var(--voltage)]' : 'text-[var(--panel-ink-secondary)]'
                     }`}
                   >
                     {formatTimerClock(liveSecs)}
@@ -77,8 +77,8 @@ export function StudyTimerWidget() {
                     aria-label={running ? `Pause ${subj.name}` : `Start ${subj.name}`}
                     className={`flex h-7 w-7 items-center justify-center rounded-[6px] border transition-colors active:scale-95 ${
                       running
-                        ? 'border-[#D6F25A] bg-[#D6F25A] text-[#111418]'
-                        : 'border-[#333D47] bg-[#252C33] text-[#F1F3ED] hover:border-[#D6F25A]/60'
+                        ? 'border-[var(--voltage)] bg-[var(--voltage)] text-[var(--accent-fg)]'
+                        : 'border-[var(--panel-border-strong)] bg-[var(--panel-elevated)] text-[var(--panel-ink)] hover:border-[var(--voltage)]/60'
                     }`}
                   >
                     {running ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}

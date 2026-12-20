@@ -112,14 +112,14 @@ export function CommandPalette() {
             animate="animate"
             exit="exit"
             onClick={() => setCommandPaletteOpen(false)}
-            className="fixed inset-0 bg-[#080A0D]/72"
+            className="fixed inset-0 bg-[var(--backdrop)]"
           />
           <motion.div
             variants={MODAL_PANEL_VARIANTS}
             initial="initial"
             animate="animate"
             exit="exit"
-            className="relative z-10 w-full max-w-lg overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-elevated)]"
+            className="relative z-10 w-full max-w-lg overflow-hidden rounded-[var(--radius-lg)] border border-[var(--modal-border)] bg-[var(--modal-bg)] shadow-[var(--shadow-elevated)]"
           >
             <div className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3.5">
               <Search className="h-4 w-4 text-[var(--ink-muted)]" />

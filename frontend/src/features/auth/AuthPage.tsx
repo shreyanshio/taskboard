@@ -40,11 +40,11 @@ const HEATMAP_CELLS = [
 ];
 
 const HEATMAP_COLORS: Record<number, string> = {
-  0: '#1D2329',
-  1: '#353F1D',
-  2: '#5D7024',
-  3: '#99B536',
-  4: '#D6F25A',
+  0: 'var(--panel-heat-0)',
+  1: 'var(--panel-heat-1)',
+  2: 'var(--panel-heat-2)',
+  3: 'var(--panel-heat-3)',
+  4: 'var(--panel-heat-4)',
 };
 
 export function AuthPage() {
@@ -72,7 +72,7 @@ export function AuthPage() {
       {/* ═══ LEFT PANEL — CARBON / GRAPHITE PRECISION WORKSPACE (56%) ═══ */}
       <section
         aria-label="TASKBOARD workspace overview"
-        className="relative hidden flex-col justify-between overflow-hidden bg-[#111418] px-10 py-9 text-[#F1F3ED] lg:flex lg:w-[56%] xl:px-14 xl:py-10"
+        className="relative hidden flex-col justify-between overflow-hidden bg-[var(--panel-deep)] px-10 py-9 text-[var(--panel-ink)] lg:flex lg:w-[56%] xl:px-14 xl:py-10"
       >
         <div aria-hidden="true" className="bg-carbon-grid pointer-events-none absolute inset-0" />
 
@@ -85,13 +85,13 @@ export function AuthPage() {
             transition={{ duration: 0.3, ease: MOTION_EASE }}
             className="mt-9"
           >
-            <h1 className="font-display text-[40px] leading-[1.06] font-semibold tracking-[-0.025em] text-[#F1F3ED] xl:text-[48px]">
+            <h1 className="font-display text-[40px] leading-[1.06] font-semibold tracking-[-0.025em] text-[var(--panel-ink)] xl:text-[48px]">
               Plan clearly.
               <br />
               Execute with{' '}
-              <span className="text-[#D6F25A]">precision.</span>
+              <span className="text-[var(--voltage)]">precision.</span>
             </h1>
-            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[#9CA7B1]">
+            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--panel-ink-secondary)]">
               One structured workspace for daily tasks, scheduled deadlines, subject timers, focus sessions, and real progress analytics.
             </p>
           </motion.div>
@@ -104,16 +104,16 @@ export function AuthPage() {
           transition={{ duration: 0.4, delay: 0.08, ease: MOTION_EASE }}
           className="relative z-10 my-auto w-full max-w-[560px] py-8"
         >
-          <div className="overflow-hidden rounded-[12px] border border-[#2C353E] bg-[#171C21] shadow-[0_24px_54px_rgba(0,0,0,0.48)]">
+          <div className="overflow-hidden rounded-[12px] border border-[var(--panel-border)] bg-[var(--panel-surface)] shadow-[0_24px_54px_rgba(0,0,0,0.48)]">
             {/* Top window bar */}
-            <div className="flex items-center justify-between border-b border-[#252C33] bg-[#1D2329] px-4 py-2.5">
+            <div className="flex items-center justify-between border-b border-[var(--panel-border-subtle)] bg-[var(--panel-surface-alt)] px-4 py-2.5">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-[2px] bg-[#D6F25A]" />
-                <span className="font-mono-tech text-[10px] font-medium tracking-[0.12em] text-[#F1F3ED] uppercase">
+                <span className="h-2 w-2 rounded-[2px] bg-[var(--voltage)]" />
+                <span className="font-mono-tech text-[10px] font-medium tracking-[0.12em] text-[var(--panel-ink)] uppercase">
                   Workspace Preview
                 </span>
               </div>
-              <span className="font-mono-tech text-[9.5px] tracking-[0.1em] text-[#7B8792] uppercase">
+              <span className="font-mono-tech text-[9.5px] tracking-[0.1em] text-[var(--panel-ink-muted)] uppercase">
                 Illustrative Layout
               </span>
             </div>
@@ -121,7 +121,7 @@ export function AuthPage() {
             <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-[1.35fr_1fr]">
               {/* Left: Tasks Specimen */}
               <div className="space-y-2.5">
-                <div className="font-mono-tech text-[10px] tracking-[0.1em] text-[#7B8792] uppercase">
+                <div className="font-mono-tech text-[10px] tracking-[0.1em] text-[var(--panel-ink-muted)] uppercase">
                   01 / Daily Plan
                 </div>
                 {[
@@ -131,47 +131,47 @@ export function AuthPage() {
                 ].map((item) => (
                   <div
                     key={item.label}
-                    className="flex items-center gap-2.5 rounded-[8px] border border-[#252C33] bg-[#111418] px-3 py-2.5"
+                    className="flex items-center gap-2.5 rounded-[8px] border border-[var(--panel-border-subtle)] bg-[var(--panel-deep)] px-3 py-2.5"
                   >
                     <span
                       className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border ${
                         item.done
-                          ? 'border-[#D6F25A] bg-[#D6F25A] text-[#111418]'
-                          : 'border-[#3C4650] bg-[#171C21]'
+                          ? 'border-[var(--voltage)] bg-[var(--voltage)] text-[var(--accent-fg)]'
+                          : 'border-[var(--panel-border-strong)] bg-[var(--panel-surface)]'
                       }`}
                     >
                       {item.done && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
                     </span>
                     <span
                       className={`flex-1 truncate text-xs ${
-                        item.done ? 'text-[#7B8792] line-through' : 'text-[#F1F3ED]'
+                        item.done ? 'text-[var(--panel-ink-muted)] line-through' : 'text-[var(--panel-ink)]'
                       }`}
                     >
                       {item.label}
                     </span>
-                    <span className="font-mono-tech text-[9.5px] text-[#7B8792]">{item.tag}</span>
+                    <span className="font-mono-tech text-[9.5px] text-[var(--panel-ink-muted)]">{item.tag}</span>
                   </div>
                 ))}
               </div>
 
               {/* Right: Focus Timer & Heatmap */}
               <div className="flex flex-col gap-3">
-                <div className="rounded-[8px] border border-[#252C33] bg-[#252C33]/75 p-3.5">
+                <div className="rounded-[8px] border border-[var(--panel-border-subtle)] bg-[var(--panel-elevated)]/75 p-3.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono-tech text-[9.5px] tracking-[0.1em] text-[#9CA7B1] uppercase">
+                    <span className="font-mono-tech text-[9.5px] tracking-[0.1em] text-[var(--panel-ink-secondary)] uppercase">
                       02 / Focus
                     </span>
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#D6F25A]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--voltage)]" />
                   </div>
                   <div className="mt-2.5 flex items-center gap-3">
                     <svg width="42" height="42" viewBox="0 0 44 44" className="shrink-0" aria-hidden="true">
-                      <circle cx="22" cy="22" r="17" fill="none" stroke="#111418" strokeWidth="4" />
+                      <circle cx="22" cy="22" r="17" fill="none" stroke="var(--panel-deep)" strokeWidth="4" />
                       <circle
                         cx="22"
                         cy="22"
                         r="17"
                         fill="none"
-                        stroke="#D6F25A"
+                        stroke="var(--voltage)"
                         strokeWidth="4"
                         strokeLinecap="round"
                         strokeDasharray="78 106.8"
@@ -179,18 +179,18 @@ export function AuthPage() {
                       />
                     </svg>
                     <div>
-                      <div className="font-mono-tech text-base font-semibold tabular-nums text-[#F1F3ED]">
+                      <div className="font-mono-tech text-base font-semibold tabular-nums text-[var(--panel-ink)]">
                         25:00
                       </div>
-                      <div className="font-mono-tech text-[9.5px] text-[#8E9AA4] uppercase">
+                      <div className="font-mono-tech text-[9.5px] text-[var(--panel-ink-muted)] uppercase">
                         Session
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-[8px] border border-[#252C33] bg-[#111418] p-3.5">
-                  <div className="mb-2 font-mono-tech text-[9.5px] tracking-[0.1em] text-[#7B8792] uppercase">
+                <div className="rounded-[8px] border border-[var(--panel-border-subtle)] bg-[var(--panel-deep)] p-3.5">
+                  <div className="mb-2 font-mono-tech text-[9.5px] tracking-[0.1em] text-[var(--panel-ink-muted)] uppercase">
                     03 / Activity
                   </div>
                   <div className="grid grid-cols-7 gap-1" aria-hidden="true">
@@ -208,11 +208,11 @@ export function AuthPage() {
           </div>
         </motion.div>
 
-        <div className="relative z-10 flex items-center justify-between border-t border-[#252C33] pt-5">
-          <p className="text-xs text-[#9CA7B1]">
+        <div className="relative z-10 flex items-center justify-between border-t border-[var(--panel-border-subtle)] pt-5">
+          <p className="text-xs text-[var(--panel-ink-secondary)]">
             Empty workspace on signup. Real records only.
           </p>
-          <span className="font-mono-tech text-[10px] tracking-[0.14em] text-[#69757F] uppercase">
+          <span className="font-mono-tech text-[10px] tracking-[0.14em] text-[var(--panel-ink-muted)] uppercase">
             PLAN · FOCUS · MEASURE
           </span>
         </div>
@@ -243,20 +243,20 @@ export function AuthPage() {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, ease: MOTION_EASE }}
-          className="mt-5 rounded-[12px] border border-[#2C353E] bg-[#111418] p-5 text-[#F1F3ED] lg:hidden"
+          className="mt-5 rounded-[12px] border border-[var(--panel-border)] bg-[var(--panel-bg)] p-5 text-[var(--panel-ink)] lg:hidden"
         >
-          <p className="font-mono-tech text-[9.5px] tracking-[0.12em] text-[#D6F25A] uppercase">
+          <p className="font-mono-tech text-[9.5px] tracking-[0.12em] text-[var(--voltage)] uppercase">
             Student Productivity
           </p>
           <h1 className="mt-1.5 font-display text-[26px] leading-[1.1] font-semibold">
             Plan clearly. Execute with{' '}
-            <span className="text-[#D6F25A]">precision.</span>
+            <span className="text-[var(--voltage)]">precision.</span>
           </h1>
-          <div className="mt-4 flex flex-wrap gap-1.5 font-mono-tech text-[9.5px] tracking-[0.08em] text-[#9CA7B1] uppercase">
-            <span className="rounded-[4px] border border-[#2C353E] bg-[#171C21] px-2 py-1">Tasks</span>
-            <span className="rounded-[4px] border border-[#2C353E] bg-[#171C21] px-2 py-1">Timer</span>
-            <span className="rounded-[4px] border border-[#2C353E] bg-[#171C21] px-2 py-1">Routines</span>
-            <span className="rounded-[4px] border border-[#2C353E] bg-[#171C21] px-2 py-1">Analytics</span>
+          <div className="mt-4 flex flex-wrap gap-1.5 font-mono-tech text-[9.5px] tracking-[0.08em] text-[var(--panel-ink-secondary)] uppercase">
+            <span className="rounded-[4px] border border-[var(--panel-border)] bg-[var(--panel-surface)] px-2 py-1">Tasks</span>
+            <span className="rounded-[4px] border border-[var(--panel-border)] bg-[var(--panel-surface)] px-2 py-1">Timer</span>
+            <span className="rounded-[4px] border border-[var(--panel-border)] bg-[var(--panel-surface)] px-2 py-1">Routines</span>
+            <span className="rounded-[4px] border border-[var(--panel-border)] bg-[var(--panel-surface)] px-2 py-1">Analytics</span>
           </div>
         </motion.div>
 

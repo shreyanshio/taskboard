@@ -18,7 +18,7 @@ export function Card({
     elevated:
       'rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--elevated)] shadow-[var(--shadow-popover)]',
     carbon:
-      'rounded-[var(--radius-lg)] border border-[#2C353E] bg-[#111418] text-[#F1F3ED] shadow-[var(--shadow-card)]',
+      'rounded-[var(--radius-lg)] border border-[var(--panel-border)] bg-[var(--panel-bg)] text-[var(--panel-ink)] shadow-[var(--shadow-card)]',
     inset:
       'rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-secondary)]/65',
   };

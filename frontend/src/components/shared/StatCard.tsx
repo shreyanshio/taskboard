@@ -23,7 +23,7 @@ export function StatCard({
 }: StatCardProps) {
   const valueColor =
     tone === 'carbon'
-      ? 'text-[#F1F3ED]'
+      ? 'text-[var(--panel-ink)]'
       : tone === 'voltage'
         ? 'text-[var(--accent-text)]'
         : tone === 'steel'
@@ -32,9 +32,9 @@ export function StatCard({
 
   const iconTone =
     tone === 'voltage'
-      ? 'bg-[var(--voltage)] text-[#111418] border-[#111418]/10'
+      ? 'bg-[var(--voltage)] text-[var(--accent-fg)] border-[var(--accent-fg)]/10'
       : tone === 'carbon'
-        ? 'bg-[#252C33] text-[#D6F25A] border-[#333D47]'
+        ? 'bg-[var(--panel-elevated)] text-[var(--voltage)] border-[var(--panel-border-strong)]'
         : 'bg-[var(--surface-secondary)] text-[var(--ink-secondary)] border-[var(--border)]';
 
   return (
@@ -46,7 +46,7 @@ export function StatCard({
         <span
           className={cn(
             'font-mono-tech text-[10px] font-medium tracking-[0.1em] uppercase',
-            tone === 'carbon' ? 'text-[#8E9AA4]' : 'text-[var(--ink-muted)]',
+            tone === 'carbon' ? 'text-[var(--panel-ink-muted)]' : 'text-[var(--ink-muted)]',
           )}
         >
           {label}
@@ -79,7 +79,7 @@ export function StatCard({
         <div
           className={cn(
             'mt-2 text-xs leading-snug',
-            tone === 'carbon' ? 'text-[#9CA7B1]' : 'text-[var(--ink-secondary)]',
+            tone === 'carbon' ? 'text-[var(--panel-ink-secondary)]' : 'text-[var(--ink-secondary)]',
           )}
         >
           {sublabel}

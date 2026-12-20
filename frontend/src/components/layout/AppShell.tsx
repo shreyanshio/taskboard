@@ -77,7 +77,7 @@ function ActiveStudyDot() {
     <span
       title="Study timer running"
       aria-label="Study timer running"
-      className="h-2 w-2 shrink-0 rounded-full bg-[var(--voltage)] ring-2 ring-[#111418]/20"
+      className="h-2 w-2 shrink-0 rounded-full bg-[var(--voltage)] ring-2 ring-[var(--accent-fg)]/20"
     />
   );
 }
@@ -121,7 +121,7 @@ export function AppShell() {
     <div className="flex min-h-screen overflow-x-clip bg-[var(--bg)] text-[var(--ink)]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:rounded-[6px] focus:bg-[var(--voltage)] focus:px-3.5 focus:py-2 focus:text-xs focus:font-semibold focus:text-[#111418]"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:rounded-[6px] focus:bg-[var(--voltage)] focus:px-3.5 focus:py-2 focus:text-xs focus:font-semibold focus:text-[var(--accent-fg)]"
       >
         Skip to content
       </a>
@@ -136,7 +136,7 @@ export function AppShell() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={() => setMobileNavOpen(false)}
-            className="fixed inset-0 z-40 bg-[#080A0D]/72 lg:hidden"
+            className="fixed inset-0 z-40 bg-[var(--backdrop)] lg:hidden"
           />
         )}
       </AnimatePresence>
@@ -171,7 +171,7 @@ export function AppShell() {
               onClick={toggleSidebar}
               aria-label="Collapse sidebar"
               title="Collapse sidebar"
-              className="hidden h-7.5 w-7.5 items-center justify-center rounded-[7px] border border-[var(--sidebar-border)] text-[var(--sidebar-text-muted)] transition-colors hover:bg-[var(--elevated-hover)] hover:text-[var(--ink)] lg:flex"
+              className="hidden h-7.5 w-7.5 items-center justify-center rounded-[7px] border border-[var(--sidebar-border)] text-[var(--sidebar-text-muted)] transition-colors hover:bg-[var(--sidebar-hover)] hover:text-[var(--sidebar-text)] lg:flex"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
@@ -193,7 +193,7 @@ export function AppShell() {
                 type="button"
                 onClick={toggleSidebar}
                 aria-label="Expand sidebar"
-                className="flex h-8 w-8 items-center justify-center rounded-[7px] border border-[var(--sidebar-border)] text-[var(--sidebar-text-muted)] transition-colors hover:bg-[var(--elevated-hover)] hover:text-[var(--ink)]"
+                className="flex h-8 w-8 items-center justify-center rounded-[7px] border border-[var(--sidebar-border)] text-[var(--sidebar-text-muted)] transition-colors hover:bg-[var(--sidebar-hover)] hover:text-[var(--sidebar-text)]"
               >
                 <ChevronLeft className="h-3.5 w-3.5 rotate-180" />
               </button>
@@ -227,8 +227,8 @@ export function AppShell() {
                           'relative flex h-10 items-center rounded-[8px] text-[13.5px] font-medium transition-colors duration-150',
                           isCompactDesktop ? 'mx-auto w-11 justify-center px-0' : 'w-full gap-3 px-3',
                           isActive
-                            ? 'bg-[var(--sidebar-surface)] text-[#F1F3ED]'
-                            : 'text-[var(--sidebar-text-muted)] hover:bg-[var(--elevated-hover)]/70 hover:text-[var(--ink)]',
+                            ? 'bg-[var(--sidebar-surface)] text-[var(--sidebar-active-text)]'
+                            : 'text-[var(--sidebar-text-muted)] hover:bg-[var(--sidebar-hover)] hover:text-[var(--sidebar-text)]',
                         )
                       }
                     >
@@ -287,7 +287,7 @@ export function AppShell() {
                 isCompactDesktop ? 'mx-auto h-11 w-11 justify-center p-1' : 'w-full gap-2.5 p-2.5',
               )}
             >
-              <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-[#252C33] font-mono-tech text-xs font-semibold text-[#D6F25A]">
+              <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-[var(--panel-elevated)] font-mono-tech text-xs font-semibold text-[var(--voltage)]">
                 {safeAvatar ? (
                   <img src={safeAvatar} alt="" className="h-full w-full object-cover" />
                 ) : (
@@ -465,7 +465,7 @@ export function AppShell() {
                   <Icon
                     className={cn(
                       'h-4.5 w-4.5',
-                      isActive && (isDark ? 'text-[var(--voltage)]' : 'text-[#111418]'),
+                      isActive && (isDark ? 'text-[var(--voltage)]' : 'text-[var(--accent-fg)]'),
                     )}
                     strokeWidth={1.9}
                   />
