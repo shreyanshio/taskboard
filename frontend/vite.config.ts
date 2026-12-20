@@ -89,19 +89,10 @@ export default defineConfig({
         skipWaiting: false,
         clientsClaim: false,
         sourcemap: false,
-        // Serve the explicit static offline page when a document navigation cannot reach the network.
-        // The page is included in the precache because the glob patterns include HTML files.
-        navigateFallback: '/offline.html',
-        // Never serve document fallback HTML for API endpoints, OAuth callback URLs,
-        // or PWA control/asset files. The plain /auth route can use the offline page.
-        navigateFallbackDenylist: [
-          /^\/api(?:\/|$)/,
-          /[?&](?:code|access_token|refresh_token|error)=/,
-          /^\/sw\.js$/,
-          /^\/manifest\.webmanifest$/,
-          /^\/offline\.html$/,
-          /^\/workbox-[^/]+\.js$/,
-        ],
+        // Never unconditionally replace online navigations with offline.html.
+        // Instead, keep navigations NetworkOnly and serve /offline.html only when
+        // the network request actually fails (handlerDidError below).
+        navigateFallback: null,
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/api/'),
@@ -117,6 +108,24 @@ export default defineConfig({
           {
             urlPattern: ({ request }) => request.headers.has('authorization'),
             handler: 'NetworkOnly',
+          },
+          {
+            urlPattern: ({ request, url }) =>
+              request.mode === 'navigate' &&
+              !url.pathname.startsWith('/api/') &&
+              !url.hostname.endsWith('.supabase.co') &&
+              !url.pathname.startsWith('/auth') &&
+              !/[?&](?:code|access_token|refresh_token|error)=/.test(url.search),
+            handler: 'NetworkOnly',
+            options: {
+              plugins: [
+                {
+                  handlerDidError: async () =>
+                    (await caches.match('/offline.html', { ignoreSearch: true })) ||
+                    Response.error(),
+                },
+              ],
+            },
           },
         ],
       },
