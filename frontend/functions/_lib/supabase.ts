@@ -11,6 +11,7 @@ export const ALLOWED_RPC_FUNCTIONS = new Set([
   'tb_study_stop_session',
   'tb_study_reset_day',
   'tb_study_sync_subjects',
+  'tb_study_update_session_duration',
 ]);
 
 function requireSupabaseEnv(env: Env): { url: string; anonKey: string; serviceKey: string } {

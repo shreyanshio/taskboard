@@ -1,4 +1,10 @@
-import type { StudyHistoryRow, StudySubject, UserProfile } from '@/types';
+import type {
+  StudyHistoryRow,
+  StudySession,
+  StudySubject,
+  UpdateStudySessionDurationResponse,
+  UserProfile,
+} from '@/types';
 import { apiRequest, buildRestQuery } from '@/lib/api';
 
 export interface StudySyncPayload {
@@ -49,5 +55,23 @@ export const studyService = {
       ['order', 'date.desc'],
     ]);
     return apiRequest<StudyHistoryRow[]>(`/api/rest/study_history${qs}`);
+  },
+
+  listSessions(limit = 50, signal?: AbortSignal): Promise<StudySession[]> {
+    const qs = buildRestQuery([['limit', limit]]);
+    return apiRequest<StudySession[]>(`/api/study/sessions${qs}`, { signal });
+  },
+
+  updateSessionDuration(
+    sessionId: string,
+    durationSeconds: number,
+  ): Promise<UpdateStudySessionDurationResponse> {
+    return apiRequest<UpdateStudySessionDurationResponse>(
+      `/api/study/sessions/${encodeURIComponent(sessionId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ duration_seconds: durationSeconds }),
+      },
+    );
   },
 };

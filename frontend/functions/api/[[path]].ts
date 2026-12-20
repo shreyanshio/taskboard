@@ -7,10 +7,12 @@ import { jsonResponse, noContentResponse } from '../_lib/responses';
 import { computeRoutineAnalytics } from '../_lib/routines';
 import {
   heartbeatStudySession,
+  listStudySessions,
   resetStudyDay,
   startStudySession,
   stopStudySession,
   syncStudyMetadata,
+  updateStudySessionDuration,
 } from '../_lib/study';
 import { checkDatabaseReadiness, sbRequest } from '../_lib/supabase';
 import type { Env } from '../_lib/types';
@@ -273,9 +275,8 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
       rawPathname === '/api/tasks' ||
       rawPathname.startsWith('/api/tasks/') ||
       rawPathname === '/api/study/sync' ||
-      rawPathname === '/api/study/sessions/start' ||
-      rawPathname === '/api/study/sessions/heartbeat' ||
-      rawPathname === '/api/study/sessions/stop' ||
+      rawPathname === '/api/study/sessions' ||
+      rawPathname.startsWith('/api/study/sessions/') ||
       rawPathname === '/api/study/reset' ||
       rawPathname === '/api/routines/analytics' ||
       rawPathname.startsWith('/api/rest/');
@@ -423,6 +424,30 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
     }
 
     // Server-authoritative study endpoints
+    if (rawPathname === '/api/study/sessions') {
+      if (method !== 'GET') throw new HttpError(405, 'Method not allowed');
+      await enforceRateLimit(env, { policy: 'read', identity: userIdKey, category: 'study_sessions' });
+      return jsonResponse(
+        await listStudySessions(env, profile, url.searchParams.get('limit')),
+      );
+    }
+
+    if (
+      rawPathname.startsWith('/api/study/sessions/') &&
+      rawPathname !== '/api/study/sessions/start' &&
+      rawPathname !== '/api/study/sessions/heartbeat' &&
+      rawPathname !== '/api/study/sessions/stop'
+    ) {
+      const rawSessionId = decodeSegmentSafe(
+        rawPathname.slice('/api/study/sessions/'.length),
+        'study session',
+      );
+      if (method !== 'PATCH') throw new HttpError(405, 'Method not allowed');
+      await enforceRateLimit(env, { policy: 'study_sync', identity: userIdKey, category: 'study' });
+      const raw = await parseJsonBody(request);
+      return jsonResponse(await updateStudySessionDuration(env, profile, rawSessionId, raw));
+    }
+
     if (rawPathname === '/api/study/sessions/start') {
       if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
       await enforceRateLimit(env, { policy: 'study_sync', identity: userIdKey, category: 'study' });

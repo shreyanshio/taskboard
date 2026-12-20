@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { PomodoroCard } from '@/components/study/PomodoroCard';
+import { StudySessionHistoryCard } from '@/components/study/StudySessionHistoryCard';
 import { StudyStudioCard } from '@/components/study/StudyStudioCard';
 import { LiveStudyTotalText } from '@/components/study/StudyTimerWidget';
 import { Card } from '@/components/ui/Card';
@@ -257,8 +258,10 @@ export function StudyPage() {
           <div className="space-y-6 min-w-0">
             <PomodoroCard />
 
+            <StudySessionHistoryCard />
+
             <Card className="p-5">
-              <h2 className="font-display text-lg font-semibold text-[var(--ink)]">Recorded History</h2>
+              <h2 className="font-display text-lg font-semibold text-[var(--ink)]">Daily Totals</h2>
               <p className="mb-3 text-xs text-[var(--ink-secondary)]">Daily totals saved to your account</p>
               {historyLoading ? (
                 <div className="space-y-2">

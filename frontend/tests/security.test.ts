@@ -50,6 +50,11 @@ import {
   normalizeHabitName,
   shiftYearMonth,
 } from '../src/lib/habits';
+import {
+  formatStudyDuration,
+  splitSecondsToHoursMinutes,
+  validateDurationParts,
+} from '../src/lib/studyDuration';
 
 const TEST_SUPABASE_URL = 'https://example-project.supabase.co';
 const TEST_ANON_KEY = 'anon-test-placeholder-not-a-secret';
@@ -1309,5 +1314,229 @@ describe('Monthly Habit Tracker & Input Bug Regressions', () => {
       'utf8',
     );
     assert.match(dialogSrc, /initialFocusRef\?: React\.RefObject<HTMLElement \| null>/);
+  });
+});
+
+describe('Editable Study Sessions & Duration Validation', () => {
+  it('validates hours/minutes inputs, rejects invalid values, and formats durations cleanly', () => {
+    assert.deepEqual(validateDurationParts('0', '35'), {
+      ok: true,
+      totalSeconds: 2100,
+      hours: 0,
+      minutes: 35,
+    });
+    assert.deepEqual(validateDurationParts('1', '20'), {
+      ok: true,
+      totalSeconds: 4800,
+      hours: 1,
+      minutes: 20,
+    });
+    assert.deepEqual(validateDurationParts('2', '0'), {
+      ok: true,
+      totalSeconds: 7200,
+      hours: 2,
+      minutes: 0,
+    });
+    assert.deepEqual(validateDurationParts('', '90'), {
+      ok: true,
+      totalSeconds: 5400,
+      hours: 1,
+      minutes: 30,
+    });
+
+    assert.equal(validateDurationParts('', '').ok, false);
+    assert.equal(validateDurationParts('-1', '10').ok, false);
+    assert.equal(validateDurationParts('0', '-5').ok, false);
+    assert.equal(validateDurationParts('1.5', '0').ok, false);
+    assert.equal(validateDurationParts('abc', '10').ok, false);
+    assert.equal(validateDurationParts('1', '75').ok, false);
+    assert.equal(validateDurationParts('13', '0').ok, false);
+
+    assert.deepEqual(splitSecondsToHoursMinutes(2400), { hours: 0, minutes: 40 });
+    assert.deepEqual(splitSecondsToHoursMinutes(4800), { hours: 1, minutes: 20 });
+    assert.equal(formatStudyDuration(0), '0m');
+    assert.equal(formatStudyDuration(2100), '35m');
+    assert.equal(formatStudyDuration(4800), '1h 20m');
+    assert.equal(formatStudyDuration(7200), '2h');
+  });
+
+  it('lists and updates study sessions via allowlisted RPC with strict ownership and input validation', async () => {
+    const sessionId = '11111111-2222-3333-4444-555555555555';
+    const recorded = installSupabaseFetchMock((url, init) => {
+      if (url.pathname === '/rest/v1/study_sessions' && init.method === 'GET') {
+        return new Response(
+          JSON.stringify([
+            {
+              id: sessionId,
+              subject_id: 'math-1',
+              subject_name: 'Mathematics',
+              study_date: '2026-12-20',
+              started_at: '2026-12-20T08:00:00Z',
+              ended_at: '2026-12-20T08:40:00Z',
+              actual_seconds: 2400,
+              status: 'completed',
+            },
+          ]),
+          { status: 200 },
+        );
+      }
+      if (url.pathname === '/rest/v1/rpc/tb_study_update_session_duration') {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        if (body.p_session_id === '99999999-9999-9999-9999-999999999999') {
+          return new Response(JSON.stringify({ code: '42501', message: 'Forbidden' }), {
+            status: 403,
+          });
+        }
+        return new Response(
+          JSON.stringify({
+            session: {
+              id: sessionId,
+              subject_id: 'math-1',
+              subject_name: 'Mathematics',
+              study_date: '2026-12-20',
+              started_at: '2026-12-20T08:00:00Z',
+              ended_at: '2026-12-20T08:40:00Z',
+              actual_seconds: body.p_duration_seconds,
+              original_seconds: 2400,
+              status: 'completed',
+            },
+            profile: {
+              ...USER_A,
+              total_study_seconds: 2100,
+              today_study_seconds: 2100,
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      return null;
+    });
+
+    const env = makeEnv(createAllowAllLimiter());
+    const authHeaders = {
+      authorization: 'Bearer token-user-a',
+      'content-type': 'application/json',
+      'cf-connecting-ip': '198.51.100.95',
+    };
+
+    // Anonymous list blocked
+    const anonList = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/study/sessions', {
+        headers: { 'cf-connecting-ip': '198.51.100.95' },
+      }),
+      env,
+    );
+    assert.equal(anonList.status, 401);
+
+    // Generic /api/rest/study_sessions remains blocked
+    const restBypass = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/rest/study_sessions', {
+        headers: authHeaders,
+      }),
+      env,
+    );
+    assert.equal(restBypass.status, 403);
+
+    // Authenticated GET scoped to USER_A
+    const listResp = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/study/sessions?limit=25', {
+        headers: authHeaders,
+      }),
+      env,
+    );
+    assert.equal(listResp.status, 200);
+    const listQuery = recorded.find((r) => r.url.includes('/rest/v1/study_sessions'));
+    assert.ok(listQuery?.url.includes(`user_id=eq.${USER_A.id}`));
+
+    // Invalid limit rejected
+    const badLimit = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/study/sessions?limit=999', {
+        headers: authHeaders,
+      }),
+      env,
+    );
+    assert.equal(badLimit.status, 400);
+
+    // Acceptance test: Mathematics 40m (2400s) -> 35m (2100s)
+    const patchResp = await handleApiRequest(
+      new Request(`https://taskboard-5w6.pages.dev/api/study/sessions/${sessionId}`, {
+        method: 'PATCH',
+        headers: authHeaders,
+        body: JSON.stringify({ duration_seconds: 2100 }),
+      }),
+      env,
+    );
+    assert.equal(patchResp.status, 200);
+    const updated = (await patchResp.json()) as {
+      session: { actual_seconds: number; original_seconds: number; started_at: string; ended_at: string };
+      profile: { total_study_seconds: number; today_study_seconds: number };
+    };
+    assert.equal(updated.session.actual_seconds, 2100);
+    assert.equal(updated.session.original_seconds, 2400);
+    assert.equal(updated.session.started_at, '2026-12-20T08:00:00Z');
+    assert.equal(updated.session.ended_at, '2026-12-20T08:40:00Z');
+    assert.equal(updated.profile.total_study_seconds, 2100);
+
+    // Invalid payloads rejected
+    for (const badBody of [
+      { duration_seconds: -60 },
+      { duration_seconds: 12.5 },
+      { duration_seconds: '2100' },
+      { duration_seconds: 43201 },
+      { duration_seconds: 2100, user_id: USER_B.id },
+      { duration_seconds: 2100, started_at: '2026-12-20T07:00:00Z' },
+    ]) {
+      const badResp = await handleApiRequest(
+        new Request(`https://taskboard-5w6.pages.dev/api/study/sessions/${sessionId}`, {
+          method: 'PATCH',
+          headers: authHeaders,
+          body: JSON.stringify(badBody),
+        }),
+        env,
+      );
+      assert.equal(badResp.status, 422, `Expected 422 for ${JSON.stringify(badBody)}`);
+    }
+
+    // Foreign session returns 403
+    const foreignResp = await handleApiRequest(
+      new Request(
+        'https://taskboard-5w6.pages.dev/api/study/sessions/99999999-9999-9999-9999-999999999999',
+        {
+          method: 'PATCH',
+          headers: authHeaders,
+          body: JSON.stringify({ duration_seconds: 1800 }),
+        },
+      ),
+      env,
+    );
+    assert.equal(foreignResp.status, 403);
+  });
+
+  it('returns 503 instead of insecure fallback when editable session migration is missing', async () => {
+    installSupabaseFetchMock((url) => {
+      if (url.pathname === '/rest/v1/rpc/tb_study_update_session_duration') {
+        return new Response(JSON.stringify({ code: 'PGRST202', message: 'not found' }), {
+          status: 404,
+        });
+      }
+      return null;
+    });
+    const env = makeEnv(createAllowAllLimiter());
+    const resp = await handleApiRequest(
+      new Request(
+        'https://taskboard-5w6.pages.dev/api/study/sessions/11111111-2222-3333-4444-555555555555',
+        {
+          method: 'PATCH',
+          headers: {
+            authorization: 'Bearer token-user-a',
+            'content-type': 'application/json',
+            'cf-connecting-ip': '198.51.100.96',
+          },
+          body: JSON.stringify({ duration_seconds: 2100 }),
+        },
+      ),
+      env,
+    );
+    assert.equal(resp.status, 503);
   });
 });
