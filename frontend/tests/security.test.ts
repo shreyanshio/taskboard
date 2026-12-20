@@ -1189,6 +1189,8 @@ describe('PWA Manifest, Service Worker, Security Headers & Native Install Eligib
       assert.match(swCode, /authorization/);
       assert.match(swCode, /cleanupOutdatedCaches/);
       assert.match(swCode, /auth/);
+      assert.match(swCode, /handlerDidError/);
+      assert.doesNotMatch(swCode, /NavigationRoute\(/);
       assert.doesNotMatch(swCode, /clientsClaim\(\)/);
     }
   });
@@ -1626,5 +1628,81 @@ describe('About & Updates Page & Developer Profile Config', () => {
       ['u-new', 'u-old', 'u-invalid-date'],
     );
     assert.equal(normalized[0].title, 'Newer');
+  });
+});
+
+describe('Security Audit Hardening Regressions', () => {
+  it('rejects oversized or malformed bearer tokens before calling Supabase Auth', async () => {
+    const recorded = installSupabaseFetchMock();
+    const env = makeEnv(createAllowAllLimiter());
+
+    for (const badHeader of [
+      `Bearer ${'a'.repeat(4097)}`,
+      'Bearer token with spaces',
+      'Bearer ',
+    ]) {
+      const resp = await handleApiRequest(
+        new Request('https://taskboard-5w6.pages.dev/api/me', {
+          headers: {
+            authorization: badHeader,
+            'cf-connecting-ip': '198.51.100.120',
+          },
+        }),
+        env,
+      );
+      assert.equal(resp.status, 401);
+    }
+    assert.equal(
+      recorded.some((r) => r.url.includes('/auth/v1/user')),
+      false,
+      'Malformed/oversized tokens must not hit Supabase Auth',
+    );
+  });
+
+  it('requires an explicit id filter for PATCH on routines and routine_logs', async () => {
+    installSupabaseFetchMock();
+    const env = makeEnv(createAllowAllLimiter());
+    const authHeaders = {
+      authorization: 'Bearer token-user-a',
+      'content-type': 'application/json',
+      'cf-connecting-ip': '198.51.100.121',
+    };
+
+    const patchRoutines = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/rest/routines', {
+        method: 'PATCH',
+        headers: authHeaders,
+        body: JSON.stringify({ name: 'Bulk rename' }),
+      }),
+      env,
+    );
+    assert.equal(patchRoutines.status, 400);
+
+    const patchLogs = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/rest/routine_logs', {
+        method: 'PATCH',
+        headers: authHeaders,
+        body: JSON.stringify({ done: true }),
+      }),
+      env,
+    );
+    assert.equal(patchLogs.status, 400);
+  });
+
+  it('verifies local editable session SQL migration keeps verified leaderboard capped at original_seconds', () => {
+    const sqlPath = path.resolve(
+      process.cwd(),
+      '..',
+      'supabase',
+      'migrations',
+      '20261220000400_editable_study_sessions.sql',
+    );
+    if (fs.existsSync(sqlPath)) {
+      const sql = fs.readFileSync(sqlPath, 'utf8');
+      assert.match(sql, /study_history_manual_adjustments/);
+      assert.match(sql, /revoke all on public\.study_history_manual_adjustments from public, anon, authenticated, service_role/i);
+      assert.match(sql, /v_verified_new := least\(p_duration_seconds, v_orig_secs\)/);
+      assert.match(sql, /revoke all on function public\.tb_study_update_session_duration/i);
+    }
   });
 });

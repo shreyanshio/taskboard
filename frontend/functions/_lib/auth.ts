@@ -12,8 +12,8 @@ export async function requireAuthenticatedContext(
     throw new HttpError(401, 'Missing bearer token');
   }
   const token = authHeader.slice(7).trim();
-  if (!token) {
-    throw new HttpError(401, 'Missing bearer token');
+  if (!token || token.length > 4096 || /\s/.test(token)) {
+    throw new HttpError(401, 'Invalid or missing bearer token');
   }
 
   const authUser = await verifyAccessToken(env, token);

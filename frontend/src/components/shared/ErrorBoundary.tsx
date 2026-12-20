@@ -14,7 +14,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   }
 
   componentDidCatch(error: Error): void {
-    console.error('ErrorBoundary caught error:', error);
+    console.error(`ErrorBoundary caught error: ${error.name}`);
   }
 
   render() {

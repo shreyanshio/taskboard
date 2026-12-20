@@ -591,6 +591,10 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
       }
 
       if (method === 'PATCH') {
+        const hasIdFilter = url.searchParams.has('id');
+        if ((table === 'routines' || table === 'routine_logs') && !hasIdFilter) {
+          throw new HttpError(400, `An id filter is required to update ${table}`);
+        }
         const patchPolicy = table === 'tasks' || table === 'users' ? 'write' : 'rest_write';
         await enforceRateLimit(env, {
           policy: patchPolicy,

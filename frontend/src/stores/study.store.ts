@@ -383,8 +383,17 @@ export const useStudyStore = create<StudyState>((set, get) => ({
   },
 
   clearOnLogout: () => {
+    const prevUserId = get().userId;
     ensureTimersRunning(() => {}, () => {}, false);
     _syncInFlight = false;
+    if (prevUserId) {
+      try {
+        localStorage.removeItem(`tb_study_v3_${prevUserId}`);
+        localStorage.removeItem(`tb_sdate_v3_${prevUserId}`);
+      } catch {
+        // ignore storage access errors on logout
+      }
+    }
     set({
       userId: null,
       subjects: [],

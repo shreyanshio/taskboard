@@ -10,7 +10,8 @@ export const notesService = {
 
   async save(content: string, existingId?: string | number): Promise<QuickNote> {
     if (existingId !== undefined && existingId !== null) {
-      const rows = await apiRequest<QuickNote[]>('/api/rest/quick_notes', {
+      const qs = buildRestQuery([['id', `eq.${existingId}`]]);
+      const rows = await apiRequest<QuickNote[]>(`/api/rest/quick_notes${qs}`, {
         method: 'PATCH',
         body: JSON.stringify({ content }),
       });
