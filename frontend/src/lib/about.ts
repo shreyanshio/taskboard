@@ -21,7 +21,8 @@ export const DEVELOPER_REPO_URL = 'https://github.com/shreyanshio/taskboard';
  * Leave empty to render the developer initials fallback ("SP").
  * Never populate this from the currently signed-in visitor's profile.
  */
-export const DEVELOPER_AVATAR_URL = '';
+export const DEVELOPER_AVATAR_URL =
+  'https://lh3.googleusercontent.com/a/ACg8ocL1Fyeg477dBq3UT2AlBjR8VFr1Mu4yWIx3alnQGNKN0YqkmUl2=s96-c';
 
 /**
  * Verified application updates and release notes.
