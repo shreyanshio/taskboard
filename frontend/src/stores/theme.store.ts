@@ -22,10 +22,11 @@ function resolveTheme(pref: ThemePreference): 'light' | 'dark' {
 
 function applyThemeToDom(resolved: 'light' | 'dark'): void {
   document.documentElement.setAttribute('data-theme', resolved);
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) {
-    meta.setAttribute('content', resolved === 'dark' ? '#111418' : '#F1F3ED');
-  }
+  document.documentElement.style.colorScheme = resolved;
+  const color = resolved === 'dark' ? '#0C1012' : '#F1F3ED';
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+    meta.setAttribute('content', color);
+  });
 }
 
 export const useThemeStore = create<ThemeState>((set, get) => ({

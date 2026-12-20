@@ -17,7 +17,14 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { StatCard } from '@/components/shared/StatCard';
-import { EDITORIAL_TOOLTIP_STYLE } from '@/components/shared/ChartTooltip';
+import {
+  EDITORIAL_ACTIVE_DOT,
+  EDITORIAL_AREA_CURSOR,
+  EDITORIAL_BAR_CURSOR,
+  EDITORIAL_TOOLTIP_ITEM_STYLE,
+  EDITORIAL_TOOLTIP_LABEL_STYLE,
+  EDITORIAL_TOOLTIP_STYLE,
+} from '@/components/shared/ChartTooltip';
 import { CategoryBadgeContent } from '@/components/shared/CategoryIcon';
 import { Card } from '@/components/ui/Card';
 import { ProgressIndicator } from '@/components/ui/ProgressIndicator';
@@ -254,7 +261,12 @@ export function AnalyticsPage() {
                       <CartesianGrid stroke="var(--grid-line)" vertical={false} />
                       <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
                       <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                      <Tooltip contentStyle={EDITORIAL_TOOLTIP_STYLE} />
+                      <Tooltip
+                        contentStyle={EDITORIAL_TOOLTIP_STYLE}
+                        labelStyle={EDITORIAL_TOOLTIP_LABEL_STYLE}
+                        itemStyle={EDITORIAL_TOOLTIP_ITEM_STYLE}
+                        cursor={EDITORIAL_AREA_CURSOR}
+                      />
                       <Area
                         type="monotone"
                         dataKey="studyMins"
@@ -262,6 +274,7 @@ export function AnalyticsPage() {
                         stroke="var(--chart-1)"
                         strokeWidth={2}
                         fill="url(#voltageStudyGrad)"
+                        activeDot={EDITORIAL_ACTIVE_DOT}
                       />
                     </AreaChart>
                   </ResponsiveContainer>
@@ -279,7 +292,12 @@ export function AnalyticsPage() {
                       <CartesianGrid stroke="var(--grid-line)" vertical={false} />
                       <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
                       <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
-                      <Tooltip contentStyle={EDITORIAL_TOOLTIP_STYLE} />
+                      <Tooltip
+                        contentStyle={EDITORIAL_TOOLTIP_STYLE}
+                        labelStyle={EDITORIAL_TOOLTIP_LABEL_STYLE}
+                        itemStyle={EDITORIAL_TOOLTIP_ITEM_STYLE}
+                        cursor={EDITORIAL_BAR_CURSOR}
+                      />
                       <Bar dataKey="added" name="Scheduled" fill="var(--chart-5)" radius={[4, 4, 0, 0]} />
                       <Bar dataKey="done" name="Completed" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
                     </BarChart>

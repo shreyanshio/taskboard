@@ -122,14 +122,14 @@ export function PwaLifecycle() {
       {showOfflineBanner && (
         <div
           role="status"
-          className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[10px] border border-[var(--border-strong)] bg-[#111418] px-4 py-3 text-[#F1F3ED] shadow-[var(--shadow-elevated)]"
+          className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[10px] border border-[var(--panel-border-strong)] bg-[var(--panel-bg)] px-4 py-3 text-[var(--panel-ink)] shadow-[var(--shadow-elevated)]"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] bg-[#252C33] text-[#D6F25A]">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] bg-[var(--panel-elevated)] text-[var(--voltage)]">
             <WifiOff className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-[#F1F3ED]">Offline connection</p>
-            <p className="mt-0.5 text-[11px] leading-snug text-[#9CA7B1]">
+            <p className="text-xs font-semibold text-[var(--panel-ink)]">Offline connection</p>
+            <p className="mt-0.5 text-[11px] leading-snug text-[var(--panel-ink-secondary)]">
               Live account data and syncing require an internet connection.
             </p>
           </div>
@@ -153,7 +153,7 @@ export function PwaLifecycle() {
       {showUpdateBanner && (
         <div
           role="status"
-          className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[10px] border border-[var(--accent-border)] bg-[var(--surface)] px-4 py-3 text-[var(--ink)] shadow-[var(--shadow-elevated)]"
+          className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[10px] border border-[var(--accent-border)] bg-[var(--modal-bg)] px-4 py-3 text-[var(--ink)] shadow-[var(--shadow-elevated)]"
         >
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] bg-[var(--accent-soft)] text-[var(--ink)]">
             <RefreshCw className="h-4 w-4" aria-hidden="true" />

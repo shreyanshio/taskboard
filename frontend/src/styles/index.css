@@ -2,75 +2,121 @@
 
 /* ═══════════════════════════════════════════════════════════════
    TASKBOARD — CARBON / VOLTAGE DESIGN SYSTEM
-   Primary Dark:  Carbon #111418 · Graphite #252C33 · Voltage #D6F25A
+   Primary Dark:  Midnight Graphite #0C1012 / #12191C / #202A2F · Soft Voltage #D6F25A
    Primary Light: Soft Ivory #F1F3ED · Steel #69757F · Voltage #D6F25A
    Typography:    Chakra Petch · IBM Plex Sans · IBM Plex Mono
    ═══════════════════════════════════════════════════════════════ */
 
 :root,
 [data-theme="dark"] {
+  color-scheme: dark;
+
   --carbon: #111418;
   --graphite: #252C33;
   --voltage: #D6F25A;
   --ivory: #F1F3ED;
   --steel: #69757F;
 
-  --bg: #111418;
-  --surface: #171C21;
-  --surface-secondary: #1D2329;
-  --elevated: #252C33;
-  --elevated-hover: #2C343D;
-  --border: #2A323A;
-  --border-strong: #3C4650;
-  --border-subtle: rgba(42, 50, 58, 0.78);
+  --bg: #0C1012;
+  --surface: #12191C;
+  --surface-secondary: #182126;
+  --elevated: #202A2F;
+  --elevated-hover: #27343A;
+  --border: #2B383D;
+  --border-strong: #405057;
+  --border-subtle: rgba(64, 80, 87, 0.55);
 
-  --sidebar-bg: #0D1014;
-  --sidebar-surface: #1B2127;
-  --sidebar-elevated: #252C33;
-  --sidebar-border: #222930;
-  --sidebar-text: #F1F3ED;
-  --sidebar-text-muted: #8E9AA4;
+  --sidebar-bg: #090D0F;
+  --sidebar-surface: #131B1F;
+  --sidebar-elevated: #1E292D;
+  --sidebar-border: #202C30;
+  --sidebar-text: #EEF2E9;
+  --sidebar-text-muted: #9AA7A1;
+  --sidebar-hover: #1E292D;
+  --sidebar-active-text: #EEF2E9;
 
-  --ink: #F1F3ED;
-  --ink-secondary: #9CA7B1;
-  --ink-muted: #7B8792;
+  --ink: #EEF2E9;
+  --ink-secondary: #B0BBB6;
+  --ink-muted: #8C9992;
 
   --accent: #D6F25A;
   --accent-fg: #111418;
-  --accent-soft: rgba(214, 242, 90, 0.12);
-  --accent-border: rgba(214, 242, 90, 0.42);
+  --accent-soft: rgba(214, 242, 90, 0.10);
+  --accent-border: rgba(214, 242, 90, 0.30);
   --accent-text: #D6F25A;
 
   --primary: #D6F25A;
   --primary-fg: #111418;
-  --primary-hover: #E1F875;
+  --primary-hover: #DFF875;
   --primary-border: #D6F25A;
 
   --active-pill-bg: #D6F25A;
   --active-pill-fg: #111418;
   --active-pill-border: #D6F25A;
 
-  --danger: #E56B60;
-  --danger-soft: rgba(229, 107, 96, 0.14);
+  --success: #8FD6A0;
+  --success-soft: rgba(143, 214, 160, 0.12);
+  --success-border: rgba(143, 214, 160, 0.30);
+  --warning: #E7B96A;
+  --warning-soft: rgba(231, 185, 106, 0.12);
+  --warning-border: rgba(231, 185, 106, 0.30);
+  --danger: #F07D72;
+  --danger-soft: rgba(240, 125, 114, 0.12);
+  --danger-border: rgba(240, 125, 114, 0.32);
+  --info: #8EB9C7;
+  --info-soft: rgba(142, 185, 199, 0.12);
+  --info-border: rgba(142, 185, 199, 0.30);
+
+  /* Theme-aware Carbon panel surfaces */
+  --panel-deep: #090D0F;
+  --panel-bg: #12191C;
+  --panel-surface: #182126;
+  --panel-surface-alt: #182126;
+  --panel-elevated: #202A2F;
+  --panel-border: #2B383D;
+  --panel-border-subtle: #202C30;
+  --panel-border-strong: #405057;
+  --panel-ink: #EEF2E9;
+  --panel-ink-secondary: #B0BBB6;
+  --panel-ink-muted: #8C9992;
+  --panel-heat-0: #172126;
+  --panel-heat-1: #3B4C2B;
+  --panel-heat-2: #657D35;
+  --panel-heat-3: #A3C34B;
+  --panel-heat-4: #D6F25A;
+
+  /* Overlays, dialogs, tooltips, toasts & inputs */
+  --modal-bg: #202A2F;
+  --modal-border: #405057;
+  --tooltip-bg: #202A2F;
+  --tooltip-border: #405057;
+  --tooltip-ink: #EEF2E9;
+  --toast-bg: #202A2F;
+  --toast-border: #405057;
+  --input-focus-bg: #182126;
+  --backdrop: rgba(6, 9, 11, 0.76);
+  --badge-carbon-bg: #202A2F;
+  --badge-carbon-border: #405057;
 
   --chart-1: #D6F25A;
-  --chart-2: #9CA7B1;
-  --chart-3: #69757F;
-  --chart-4: #E6E9E2;
-  --chart-5: #434E58;
+  --chart-2: #A8C4B4;
+  --chart-3: #E7B96A;
+  --chart-4: #B8A8DB;
+  --chart-5: #82A9B2;
+  --chart-cursor: rgba(238, 242, 233, 0.06);
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.34);
   --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.28);
-  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.50);
+  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.48);
   --shadow-elevated: 0 24px 56px rgba(0, 0, 0, 0.62);
-  --glass: rgba(17, 20, 24, 0.88);
-  --grid-line: rgba(241, 243, 237, 0.065);
-  --focus-ring: rgba(214, 242, 90, 0.55);
+  --glass: rgba(12, 16, 18, 0.88);
+  --grid-line: rgba(176, 187, 182, 0.09);
+  --focus-ring: rgba(214, 242, 90, 0.50);
 
-  --heat-0: #1B2026;
-  --heat-1: #353F1D;
-  --heat-2: #5D7024;
-  --heat-3: #99B536;
+  --heat-0: #172126;
+  --heat-1: #3B4C2B;
+  --heat-2: #657D35;
+  --heat-3: #A3C34B;
   --heat-4: #D6F25A;
 
   --radius-sm: 6px;
@@ -86,6 +132,8 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
+
   --carbon: #111418;
   --graphite: #252C33;
   --voltage: #D6F25A;
@@ -107,6 +155,8 @@
   --sidebar-border: #CDD3C7;
   --sidebar-text: #111418;
   --sidebar-text-muted: #525D67;
+  --sidebar-hover: rgba(236, 239, 231, 0.70);
+  --sidebar-active-text: #F1F3ED;
 
   --ink: #111418;
   --ink-secondary: #4E5A64;
@@ -127,14 +177,55 @@
   --active-pill-fg: #D6F25A;
   --active-pill-border: #111418;
 
+  --success: #2E6F40;
+  --success-soft: rgba(46, 111, 64, 0.10);
+  --success-border: rgba(46, 111, 64, 0.28);
+  --warning: #8A5E14;
+  --warning-soft: rgba(138, 94, 20, 0.10);
+  --warning-border: rgba(138, 94, 20, 0.28);
   --danger: #B94035;
   --danger-soft: rgba(185, 64, 53, 0.10);
+  --danger-border: rgba(185, 64, 53, 0.35);
+  --info: #316475;
+  --info-soft: rgba(49, 100, 117, 0.10);
+  --info-border: rgba(49, 100, 117, 0.28);
+
+  /* Preserve existing Carbon panel visuals identically in light mode */
+  --panel-deep: #111418;
+  --panel-bg: #111418;
+  --panel-surface: #171C21;
+  --panel-surface-alt: #1D2329;
+  --panel-elevated: #252C33;
+  --panel-border: #2C353E;
+  --panel-border-subtle: #252C33;
+  --panel-border-strong: #3C4650;
+  --panel-ink: #F1F3ED;
+  --panel-ink-secondary: #9CA7B1;
+  --panel-ink-muted: #8E9AA4;
+  --panel-heat-0: #1D2329;
+  --panel-heat-1: #353F1D;
+  --panel-heat-2: #5D7024;
+  --panel-heat-3: #99B536;
+  --panel-heat-4: #D6F25A;
+
+  --modal-bg: #FAFBF7;
+  --modal-border: #D4D9CF;
+  --tooltip-bg: #111418;
+  --tooltip-border: #303942;
+  --tooltip-ink: #F1F3ED;
+  --toast-bg: #FAFBF7;
+  --toast-border: #D4D9CF;
+  --input-focus-bg: #FFFFFF;
+  --backdrop: rgba(8, 10, 13, 0.72);
+  --badge-carbon-bg: #111418;
+  --badge-carbon-border: #2C353E;
 
   --chart-1: #111418;
   --chart-2: #69757F;
   --chart-3: #A9C236;
   --chart-4: #252C33;
   --chart-5: #9CA6AE;
+  --chart-cursor: rgba(17, 20, 24, 0.05);
 
   --shadow-xs: 0 1px 2px rgba(17, 20, 24, 0.05);
   --shadow-card: 0 1px 3px rgba(17, 20, 24, 0.05), 0 4px 12px rgba(17, 20, 24, 0.025);
@@ -179,6 +270,18 @@
 
   [data-theme="light"] :focus-visible {
     outline-color: var(--carbon);
+  }
+
+  [data-theme="dark"] input,
+  [data-theme="dark"] select,
+  [data-theme="dark"] textarea {
+    color-scheme: dark;
+  }
+
+  [data-theme="light"] input,
+  [data-theme="light"] select,
+  [data-theme="light"] textarea {
+    color-scheme: light;
   }
 
   button:not(:disabled),
@@ -233,8 +336,8 @@
 /* Subtle technical grid texture (zero external images) */
 .bg-carbon-grid {
   background-image:
-    linear-gradient(to right, rgba(241, 243, 237, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(241, 243, 237, 0.035) 1px, transparent 1px);
+    linear-gradient(to right, rgba(238, 242, 233, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(238, 242, 233, 0.03) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 
@@ -247,8 +350,8 @@
 
 [data-theme="dark"] .bg-surface-grid {
   background-image:
-    linear-gradient(to right, rgba(241, 243, 237, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(241, 243, 237, 0.03) 1px, transparent 1px);
+    linear-gradient(to right, rgba(238, 242, 233, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(238, 242, 233, 0.025) 1px, transparent 1px);
   background-size: 36px 36px;
 }
 

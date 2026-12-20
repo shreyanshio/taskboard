@@ -27,8 +27,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
             position="bottom-right"
             toastOptions={{
               style: {
-                background: 'var(--surface)',
-                border: '1px solid var(--border)',
+                background: 'var(--toast-bg)',
+                border: '1px solid var(--toast-border)',
                 color: 'var(--ink)',
               },
             }}

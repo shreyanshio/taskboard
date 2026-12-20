@@ -33,7 +33,12 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { StatCard } from '@/components/shared/StatCard';
-import { EDITORIAL_TOOLTIP_STYLE } from '@/components/shared/ChartTooltip';
+import {
+  EDITORIAL_BAR_CURSOR,
+  EDITORIAL_TOOLTIP_ITEM_STYLE,
+  EDITORIAL_TOOLTIP_LABEL_STYLE,
+  EDITORIAL_TOOLTIP_STYLE,
+} from '@/components/shared/ChartTooltip';
 import { CategoryBadgeContent } from '@/components/shared/CategoryIcon';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
@@ -393,7 +398,7 @@ export function ProfilePage() {
 
           <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-center gap-4 sm:gap-5">
-              <div className="flex h-18 w-18 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-[#3C4650] bg-[#252C33] font-display text-2xl font-semibold text-[#D6F25A] shadow-[var(--shadow-card)] sm:h-20 sm:w-20">
+              <div className="flex h-18 w-18 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-[var(--panel-border-strong)] bg-[var(--panel-elevated)] font-display text-2xl font-semibold text-[var(--voltage)] shadow-[var(--shadow-card)] sm:h-20 sm:w-20">
                 {safeAvatar ? (
                   <img src={safeAvatar} alt="" className="h-full w-full object-cover" />
                 ) : (
@@ -403,26 +408,26 @@ export function ProfilePage() {
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="truncate font-display text-2xl font-semibold text-[#F1F3ED] sm:text-[28px]">
+                  <h2 className="truncate font-display text-2xl font-semibold text-[var(--panel-ink)] sm:text-[28px]">
                     {profile?.name || 'Workspace'}
                   </h2>
                   {levelInfo.totalDone > 0 && (
-                    <span className="inline-flex items-center rounded-[5px] bg-[#D6F25A] px-2 py-0.5 font-mono-tech text-[11px] font-semibold text-[#111418]">
+                    <span className="inline-flex items-center rounded-[5px] bg-[var(--voltage)] px-2 py-0.5 font-mono-tech text-[11px] font-semibold text-[var(--accent-fg)]">
                       Lv.{levelInfo.level}
                     </span>
                   )}
                 </div>
 
                 {profile?.status_message && (
-                  <p className="mt-1 truncate text-sm text-[#B8C2CB]">
+                  <p className="mt-1 truncate text-sm text-[var(--panel-ink-secondary)]">
                     {profile.status_message}
                   </p>
                 )}
 
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-tech text-[10.5px] tracking-[0.08em] text-[#8E9AA4] uppercase">
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-tech text-[10.5px] tracking-[0.08em] text-[var(--panel-ink-muted)] uppercase">
                   {memberSince && <span>Member since {memberSince}</span>}
                   {levelInfo.totalDone > 0 && (
-                    <span className="text-[#D6F25A]">
+                    <span className="text-[var(--voltage)]">
                       {levelInfo.into}/{levelInfo.need} tasks to Lv.{levelInfo.level + 1}
                     </span>
                   )}
@@ -432,9 +437,9 @@ export function ProfilePage() {
                   <div className="mt-2.5 max-w-[220px]">
                     <ProgressIndicator
                       value={xpPct}
-                      customColor="#D6F25A"
+                      customColor="var(--voltage)"
                       height="thin"
-                      className="bg-[#252C33]"
+                      className="bg-[var(--panel-elevated)]"
                     />
                   </div>
                 )}
@@ -443,18 +448,18 @@ export function ProfilePage() {
 
             <div className="grid grid-cols-3 gap-3 sm:gap-4 lg:shrink-0">
               {[
-                { label: 'Study Hours', value: formatDuration(lifetimeStudySeconds), accent: 'text-[#D6F25A]' },
-                { label: 'Completed', value: String(taskStats.done), accent: 'text-[#F1F3ED]' },
-                { label: 'Streak', value: `${streak}d`, accent: 'text-[#F1F3ED]' },
+                { label: 'Study Hours', value: formatDuration(lifetimeStudySeconds), accent: 'text-[var(--voltage)]' },
+                { label: 'Completed', value: String(taskStats.done), accent: 'text-[var(--panel-ink)]' },
+                { label: 'Streak', value: `${streak}d`, accent: 'text-[var(--panel-ink)]' },
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-[9px] border border-[#2C353E] bg-[#171C21] px-3.5 py-3 text-center sm:min-w-[116px]"
+                  className="rounded-[9px] border border-[var(--panel-border)] bg-[var(--panel-surface)] px-3.5 py-3 text-center sm:min-w-[116px]"
                 >
                   <div className={cn('font-mono-tech text-lg font-semibold tabular-nums sm:text-xl', stat.accent)}>
                     {stat.value}
                   </div>
-                  <div className="mt-0.5 font-mono-tech text-[9.5px] tracking-[0.1em] text-[#8E9AA4] uppercase">
+                  <div className="mt-0.5 font-mono-tech text-[9.5px] tracking-[0.1em] text-[var(--panel-ink-muted)] uppercase">
                     {stat.label}
                   </div>
                 </div>
@@ -636,7 +641,12 @@ export function ProfilePage() {
                             <CartesianGrid stroke="var(--grid-line)" vertical={false} />
                             <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
                             <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                            <Tooltip contentStyle={EDITORIAL_TOOLTIP_STYLE} />
+                            <Tooltip
+                              contentStyle={EDITORIAL_TOOLTIP_STYLE}
+                              labelStyle={EDITORIAL_TOOLTIP_LABEL_STYLE}
+                              itemStyle={EDITORIAL_TOOLTIP_ITEM_STYLE}
+                              cursor={EDITORIAL_BAR_CURSOR}
+                            />
                             <Bar dataKey="minutes" name="Minutes" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
                           </BarChart>
                         </ResponsiveContainer>
@@ -764,7 +774,12 @@ export function ProfilePage() {
                             <CartesianGrid stroke="var(--grid-line)" vertical={false} />
                             <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
                             <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
-                            <Tooltip contentStyle={EDITORIAL_TOOLTIP_STYLE} />
+                            <Tooltip
+                              contentStyle={EDITORIAL_TOOLTIP_STYLE}
+                              labelStyle={EDITORIAL_TOOLTIP_LABEL_STYLE}
+                              itemStyle={EDITORIAL_TOOLTIP_ITEM_STYLE}
+                              cursor={EDITORIAL_BAR_CURSOR}
+                            />
                             <Bar dataKey="completed" name="Completed" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
                           </BarChart>
                         </ResponsiveContainer>
@@ -898,7 +913,7 @@ export function ProfilePage() {
                             className={cn(
                               'flex h-9 w-9 shrink-0 items-center justify-center rounded-[7px] border',
                               ach.earned
-                                ? 'border-[#111418]/15 bg-[var(--voltage)] text-[#111418]'
+                                ? 'border-[var(--accent-fg)]/15 bg-[var(--voltage)] text-[var(--accent-fg)]'
                                 : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)]',
                             )}
                           >

@@ -38,7 +38,7 @@ export function Tooltip({
         <span
           role="tooltip"
           className={cn(
-            'pointer-events-none absolute z-[60] whitespace-nowrap rounded-[6px] border border-[#303942] bg-[#111418] px-2.5 py-1.5 font-ui text-[11.5px] font-medium text-[#F1F3ED] shadow-[var(--shadow-popover)]',
+            'pointer-events-none absolute z-[60] whitespace-nowrap rounded-[6px] border border-[var(--tooltip-border)] bg-[var(--tooltip-bg)] px-2.5 py-1.5 font-ui text-[11.5px] font-medium text-[var(--tooltip-ink)] shadow-[var(--shadow-popover)]',
             posClasses[side],
           )}
         >

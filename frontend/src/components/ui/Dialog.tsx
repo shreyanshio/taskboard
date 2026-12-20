@@ -53,7 +53,7 @@ export function Dialog({ open, onClose, title, description, children, className 
             animate="animate"
             exit="exit"
             onClick={onClose}
-            className="fixed inset-0 bg-[#080A0D]/72"
+            className="fixed inset-0 bg-[var(--backdrop)]"
           />
           <motion.div
             ref={panelRef}
@@ -62,7 +62,7 @@ export function Dialog({ open, onClose, title, description, children, className 
             animate="animate"
             exit="exit"
             className={cn(
-              'relative z-10 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[20px] border border-[var(--border)] bg-[var(--surface)] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-[var(--shadow-elevated)] sm:rounded-[var(--radius-dialog)] sm:pb-6',
+              'relative z-10 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[20px] border border-[var(--modal-border)] bg-[var(--modal-bg)] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-[var(--shadow-elevated)] sm:rounded-[var(--radius-dialog)] sm:pb-6',
               className,
             )}
           >

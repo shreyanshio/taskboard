@@ -32,7 +32,7 @@ export function AnimatedCheck({
         dim,
         checked
           ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]'
-          : 'border-[var(--border-strong)] bg-[var(--elevated)] hover:border-[var(--ink)]',
+          : 'border-[var(--border-strong)] bg-[var(--input-focus-bg)] hover:border-[var(--ink)]',
         className,
       )}
     >

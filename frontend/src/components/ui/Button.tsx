@@ -26,7 +26,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       danger:
         'bg-[var(--danger-soft)] text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger)]/18',
       voltage:
-        'bg-[var(--voltage)] text-[#111418] border border-[#111418]/15 hover:brightness-95 font-semibold shadow-[var(--shadow-xs)]',
+        'bg-[var(--voltage)] text-[var(--accent-fg)] border border-[var(--accent-fg)]/15 hover:brightness-95 font-semibold shadow-[var(--shadow-xs)]',
     };
 
     const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
