@@ -28,3 +28,35 @@ export const DEVELOPER_AVATAR_URL = '';
  * Leave empty when no curated update entries are published; never add fabricated records.
  */
 export const APP_UPDATES: readonly AppUpdateEntry[] = [];
+
+function parsePublicationTimestamp(dateStr: string): number {
+  const ts = Date.parse(dateStr);
+  return Number.isFinite(ts) ? ts : Number.NEGATIVE_INFINITY;
+}
+
+/**
+ * Single normalization pipeline for updates:
+ * - Drops incomplete entries lacking id or title
+ * - Deduplicates by id (keeping the first occurrence)
+ * - Sorts newest-first by actual publication date without NaN comparator bugs
+ */
+export function normalizeUpdates(entries: readonly AppUpdateEntry[]): AppUpdateEntry[] {
+  const seenIds = new Set<string>();
+  const unique: AppUpdateEntry[] = [];
+
+  for (const entry of entries) {
+    const id = entry.id.trim();
+    const title = entry.title.trim();
+    if (!id || !title || seenIds.has(id)) continue;
+    seenIds.add(id);
+    unique.push({
+      ...entry,
+      id,
+      title,
+      description: entry.description.trim(),
+      date: entry.date.trim(),
+    });
+  }
+
+  return unique.sort((a, b) => parsePublicationTimestamp(b.date) - parsePublicationTimestamp(a.date));
+}

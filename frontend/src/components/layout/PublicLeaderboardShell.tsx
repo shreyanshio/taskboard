@@ -36,7 +36,10 @@ export function PublicLeaderboardShell({ subtitle = 'Public Standings' }: Public
           </div>
         </div>
       </header>
-      <main id="main-content" className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <main
+        id="main-content"
+        className="mx-auto max-w-5xl px-[max(1rem,env(safe-area-inset-left))] py-6 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8"
+      >
         <Outlet />
       </main>
     </div>

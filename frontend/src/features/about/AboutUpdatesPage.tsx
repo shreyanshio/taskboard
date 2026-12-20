@@ -28,22 +28,26 @@ export function AboutUpdatesPage() {
 
   return (
     <PageTransition>
-      <div className="space-y-8">
+      <div className="min-w-0 space-y-6 sm:space-y-8">
         <PageHeader
           eyebrow="Developer & Releases"
           title="ABOUT & UPDATES"
           subtitle="Meet the developer behind TASKBOARD and stay connected with the latest improvements."
         />
 
-        <div className="mx-auto w-full max-w-[640px] space-y-10">
+        <div className="mx-auto w-full min-w-0 max-w-[640px] space-y-8 sm:space-y-10">
           {/* Centered Developer Profile Card + GitHub Actions */}
-          <div>
-            <Card className="p-7 text-center sm:p-10">
-              <div className="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-[var(--border-strong)] bg-[var(--surface-secondary)] sm:h-24 sm:w-24">
+          <div className="min-w-0">
+            <Card className="min-w-0 p-6 text-center sm:p-10">
+              <div className="mx-auto flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border-strong)] bg-[var(--surface-secondary)] sm:h-24 sm:w-24">
                 {showAvatarImage ? (
                   <img
                     src={safeAvatarUrl!}
                     alt={DEVELOPER_AVATAR_ALT}
+                    width={96}
+                    height={96}
+                    loading="eager"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() => setAvatarFailed(true)}
                     className="h-full w-full object-cover object-top"
@@ -59,7 +63,7 @@ export function AboutUpdatesPage() {
                 )}
               </div>
 
-              <h2 className="mt-5 font-display text-[24px] leading-[1.15] font-semibold tracking-[-0.015em] text-[var(--ink)] break-words sm:text-[28px]">
+              <h2 className="mt-5 font-display text-[23px] leading-[1.15] font-semibold tracking-[-0.015em] text-[var(--ink)] break-words sm:text-[28px]">
                 {DEVELOPER_NAME}
               </h2>
 
@@ -67,7 +71,7 @@ export function AboutUpdatesPage() {
                 {DEVELOPER_ROLE}
               </p>
 
-              <p className="mx-auto mt-4 max-w-md font-ui text-sm leading-relaxed text-[var(--ink-secondary)]">
+              <p className="mx-auto mt-3.5 max-w-md font-ui text-sm leading-relaxed text-[var(--ink-secondary)] break-words sm:mt-4">
                 {DEVELOPER_DESCRIPTION}
               </p>
             </Card>
@@ -81,7 +85,7 @@ export function AboutUpdatesPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="View Source Code on GitHub (opens in a new tab)"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-4 font-ui text-[13.5px] font-medium text-[var(--ink)] shadow-[var(--shadow-xs)] transition-[background-color,border-color,box-shadow,transform,color] duration-150 ease-out hover:border-[var(--border-strong)] hover:bg-[var(--elevated-hover)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                className="inline-flex min-h-[46px] w-full touch-manipulation items-center justify-center gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-4 font-ui text-[13.5px] font-medium text-[var(--ink)] shadow-[var(--shadow-xs)] transition-[background-color,border-color,box-shadow,transform,color] duration-150 ease-out hover:border-[var(--border-strong)] hover:bg-[var(--elevated-hover)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:h-11 sm:min-h-[44px]"
               >
                 <Github className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>View Source Code</span>
@@ -92,7 +96,7 @@ export function AboutUpdatesPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Star on GitHub (opens in a new tab)"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-[var(--primary-border)] bg-[var(--primary)] px-4 font-ui text-[13.5px] font-semibold text-[var(--primary-fg)] shadow-[var(--shadow-xs)] transition-[background-color,border-color,box-shadow,transform,opacity] duration-150 ease-out hover:bg-[var(--primary-hover)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                className="inline-flex min-h-[46px] w-full touch-manipulation items-center justify-center gap-2 rounded-[var(--radius-control)] border border-[var(--primary-border)] bg-[var(--primary)] px-4 font-ui text-[13.5px] font-semibold text-[var(--primary-fg)] shadow-[var(--shadow-xs)] transition-[background-color,border-color,box-shadow,transform,opacity] duration-150 ease-out hover:bg-[var(--primary-hover)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:h-11 sm:min-h-[44px]"
               >
                 <Github className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Star on GitHub</span>

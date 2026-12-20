@@ -57,6 +57,7 @@ import {
   DEVELOPER_NAME,
   DEVELOPER_REPO_URL,
   DEVELOPER_ROLE,
+  normalizeUpdates,
 } from '../src/lib/about';
 import {
   formatStudyDuration,
@@ -1599,7 +1600,31 @@ describe('About & Updates Page & Developer Profile Config', () => {
       'utf8',
     );
     assert.match(updatesSrc, /No new updates right now\./);
+    assert.match(updatesSrc, /normalizeUpdates/);
+    assert.match(updatesSrc, /isLoading/);
+    assert.match(updatesSrc, /ErrorState/);
     assert.doesNotMatch(updatesSrc, /api\.github\.com/);
     assert.doesNotMatch(updatesSrc, /dangerouslySetInnerHTML/);
+
+    assert.match(aboutPageSrc, /min-h-\[46px\]/);
+    assert.match(aboutPageSrc, /touch-manipulation/);
+    assert.match(aboutPageSrc, /width=\{96\}/);
+    assert.match(aboutPageSrc, /height=\{96\}/);
+  });
+
+  it('deduplicates, drops incomplete entries, and sorts updates newest-first by publication date', () => {
+    const normalized = normalizeUpdates([
+      { id: 'u-old', title: 'Older', description: 'First', date: '2026-01-10', category: 'Fixes' },
+      { id: 'u-bad', title: '   ', description: 'Missing title', date: '2026-12-01' },
+      { id: 'u-new', title: 'Newer', description: 'Latest', date: '2026-12-15', category: 'Features' },
+      { id: 'u-new', title: 'Duplicate', description: 'Should be ignored', date: '2026-12-20' },
+      { id: 'u-invalid-date', title: 'Undated', description: 'No valid date', date: 'not-a-date' },
+    ]);
+
+    assert.deepEqual(
+      normalized.map((e) => e.id),
+      ['u-new', 'u-old', 'u-invalid-date'],
+    );
+    assert.equal(normalized[0].title, 'Newer');
   });
 });

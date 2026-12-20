@@ -1,8 +1,11 @@
+import * as React from 'react';
 import { Megaphone } from 'lucide-react';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { Badge, type BadgeProps } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
-import type { AppUpdateEntry, UpdateCategory } from '@/lib/about';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { normalizeUpdates, type AppUpdateEntry, type UpdateCategory } from '@/lib/about';
 
 const CATEGORY_BADGE_VARIANT: Record<UpdateCategory, BadgeProps['variant']> = {
   Features: 'voltage',
@@ -12,11 +15,21 @@ const CATEGORY_BADGE_VARIANT: Record<UpdateCategory, BadgeProps['variant']> = {
 
 interface UpdatesListProps {
   entries: readonly AppUpdateEntry[];
+  isLoading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
-export function UpdatesList({ entries }: UpdatesListProps) {
+export const UpdatesList = React.memo(function UpdatesList({
+  entries,
+  isLoading = false,
+  error = null,
+  onRetry,
+}: UpdatesListProps) {
+  const normalizedEntries = React.useMemo(() => normalizeUpdates(entries), [entries]);
+
   return (
-    <section aria-labelledby="whats-new-heading" className="space-y-4">
+    <section aria-labelledby="whats-new-heading" className="min-w-0 space-y-4">
       <div className="border-b border-[var(--border)] pb-3">
         <h2
           id="whats-new-heading"
@@ -29,19 +42,31 @@ export function UpdatesList({ entries }: UpdatesListProps) {
         </p>
       </div>
 
-      {entries.length === 0 ? (
+      {isLoading ? (
+        <div className="space-y-2.5" aria-busy="true" aria-label="Loading updates">
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+        </div>
+      ) : error ? (
+        <ErrorState
+          title="Could not load updates"
+          description={error}
+          onRetry={onRetry}
+          className="py-8"
+        />
+      ) : normalizedEntries.length === 0 ? (
         <EmptyState
           icon={<Megaphone className="h-5 w-5" aria-hidden="true" />}
           title="No new updates right now."
           description="Curated feature releases, improvements, and fixes will appear here when published."
-          className="py-10"
+          className="px-5 py-9 sm:px-6 sm:py-10"
         />
       ) : (
         <Card className="divide-y divide-[var(--border-subtle)] overflow-hidden p-0">
-          {entries.map((entry) => (
-            <article key={entry.id} className="space-y-2 px-5 py-4">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <h3 className="font-display text-[16px] font-semibold leading-snug text-[var(--ink)]">
+          {normalizedEntries.map((entry) => (
+            <article key={entry.id} className="min-w-0 space-y-2 px-4 py-4 sm:px-5">
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+                <h3 className="min-w-0 flex-1 font-display text-[15.5px] font-semibold leading-snug text-[var(--ink)] break-words sm:text-[16px]">
                   {entry.title}
                 </h3>
                 <div className="flex shrink-0 items-center gap-2">
@@ -52,7 +77,7 @@ export function UpdatesList({ entries }: UpdatesListProps) {
                   )}
                   <time
                     dateTime={entry.date}
-                    className="font-mono-tech text-[10.5px] font-medium text-[var(--ink-muted)]"
+                    className="font-mono-tech text-[10.5px] font-medium whitespace-nowrap text-[var(--ink-muted)]"
                   >
                     {entry.date}
                   </time>
@@ -67,4 +92,4 @@ export function UpdatesList({ entries }: UpdatesListProps) {
       )}
     </section>
   );
-}
+});

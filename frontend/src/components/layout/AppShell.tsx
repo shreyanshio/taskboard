@@ -229,7 +229,7 @@ export function AppShell() {
                       aria-label={isCompactDesktop ? item.label : undefined}
                       className={({ isActive }) =>
                         cn(
-                          'relative flex h-10 items-center rounded-[8px] text-[13.5px] font-medium transition-colors duration-150',
+                          'relative flex min-h-[44px] items-center rounded-[8px] text-[13.5px] font-medium transition-colors duration-150 touch-manipulation lg:h-10 lg:min-h-0',
                           isCompactDesktop ? 'mx-auto w-11 justify-center px-0' : 'w-full gap-3 px-3',
                           isActive
                             ? 'bg-[var(--sidebar-surface)] text-[var(--sidebar-active-text)]'
