@@ -11,9 +11,18 @@ interface DialogProps {
   description?: string;
   children: React.ReactNode;
   className?: string;
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
-export function Dialog({ open, onClose, title, description, children, className }: DialogProps) {
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  className,
+  initialFocusRef,
+}: DialogProps) {
   const titleId = React.useId();
   const panelRef = React.useRef<HTMLDivElement>(null);
 
@@ -25,9 +34,11 @@ export function Dialog({ open, onClose, title, description, children, className 
     };
     window.addEventListener('keydown', onKey);
     const focusTimer = window.setTimeout(() => {
-      const target = panelRef.current?.querySelector<HTMLElement>(
-        'input, textarea, select, button:not([aria-label="Close dialog"])',
-      );
+      const target =
+        initialFocusRef?.current ??
+        panelRef.current?.querySelector<HTMLElement>(
+          'input, textarea, select, button:not([aria-label="Close dialog"])',
+        );
       target?.focus();
     }, 50);
 
@@ -36,7 +47,7 @@ export function Dialog({ open, onClose, title, description, children, className 
       window.clearTimeout(focusTimer);
       prevFocus?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open, onClose, initialFocusRef]);
 
   return (
     <AnimatePresence>
