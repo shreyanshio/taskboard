@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1600" height="480" viewBox="0 0 1600 480"
+     role="img" aria-labelledby="title desc">
+  <title id="title">TASKBOARD — Task Management · Study Tracking</title>
+  <desc id="desc">A minimal dark brand banner featuring the original TASKBOARD T-monogram beside its wordmark, with task management and study tracking below.</desc>
+
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0C1012"/>
+      <stop offset="58%" stop-color="#101619"/>
+      <stop offset="100%" stop-color="#0B0F11"/>
+    </linearGradient>
+    <radialGradient id="ambient" cx="50%" cy="47%" r="62%">
+      <stop offset="0%" stop-color="#202A2F" stop-opacity=".48"/>
+      <stop offset="58%" stop-color="#141B1E" stop-opacity=".19"/>
+      <stop offset="100%" stop-color="#0C1012" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hairline" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2B383D" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#405057" stop-opacity=".58"/>
+      <stop offset="100%" stop-color="#2B383D" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="480" fill="url(#background)"/>
+  <rect width="1600" height="480" fill="url(#ambient)"/>
+  <path d="M0 1H1600" stroke="#FFFFFF" stroke-opacity=".025"/>
+  <path d="M0 479H1600" stroke="#FFFFFF" stroke-opacity=".035"/>
+  <path d="M1300 0V480" stroke="url(#hairline)" stroke-width="1" opacity=".22"/>
+
+  <!-- Original BrandLogoIcon geometry from frontend/src/components/shared/BrandMark.tsx -->
+  <g transform="translate(479 165) scale(3)">
+    <rect x="1" y="1" width="34" height="34" rx="8"
+          fill="#131B1F" stroke="#2B383D" stroke-width="1.25"/>
+    <rect x="8" y="8.5" width="20" height="4.2" rx="1.2" fill="#EEF2E9"/>
+    <rect x="15.8" y="12.5" width="4.4" height="15" rx="1.2" fill="#EEF2E9"/>
+    <rect x="8" y="16.8" width="5.2" height="2.4" rx="1" fill="#69757F"/>
+    <rect x="8" y="21.8" width="5.2" height="2.4" rx="1" fill="#69757F" fill-opacity=".6"/>
+    <rect x="22.8" y="16.2" width="5.2" height="11.3" rx="1.2" fill="#D6F25A"/>
+  </g>
+
+  <line x1="615" y1="177" x2="615" y2="268"
+        stroke="#405057" stroke-width="1.5" stroke-opacity=".66"/>
+
+  <text x="659" y="246"
+        fill="#EEF2E9"
+        font-family="'Chakra Petch', 'IBM Plex Sans', 'Noto Sans', sans-serif"
+        font-size="76"
+        font-weight="700"
+        letter-spacing=".35">TASKBOARD</text>
+
+  <g font-family="'IBM Plex Sans', 'Inter', 'Noto Sans', sans-serif"
+     font-size="17"
+     font-weight="500"
+     letter-spacing="3.4"
+     fill="#AAB5AF">
+    <text x="760" y="307" text-anchor="end">TASK MANAGEMENT</text>
+    <circle cx="800" cy="301" r="3" fill="#D6F25A"/>
+    <text x="840" y="307" text-anchor="start">STUDY TRACKING</text>
+  </g>
+</svg>
