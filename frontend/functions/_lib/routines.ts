@@ -43,7 +43,7 @@ export async function computeRoutineAnalytics(
     throw new HttpError(422, 'Invalid analytics month or year');
   }
 
-  const daysInMonth = new Date(year, month, 0).getDate();
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const start = formatYmd(year, month, 1);
   const end = formatYmd(year, month, daysInMonth);
 

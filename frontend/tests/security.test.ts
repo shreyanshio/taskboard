@@ -42,6 +42,14 @@ import { ApiError, parseRetryAfterHeader, shouldRetryApiError } from '../src/lib
 import { sanitizeImageUrl } from '../src/lib/url';
 import { useStudyStore } from '../src/stores/study.store';
 import { todayDateKey, yesterdayDateKey, toDateKey } from '../src/lib/date';
+import {
+  buildMonthDays,
+  formatMonthLabel,
+  getDaysInMonth,
+  getMonthRange,
+  normalizeHabitName,
+  shiftYearMonth,
+} from '../src/lib/habits';
 
 const TEST_SUPABASE_URL = 'https://example-project.supabase.co';
 const TEST_ANON_KEY = 'anon-test-placeholder-not-a-secret';
@@ -1169,5 +1177,137 @@ describe('PWA Manifest, Service Worker, Security Headers & Native Install Eligib
       assert.match(swCode, /auth/);
       assert.doesNotMatch(swCode, /clientsClaim\(\)/);
     }
+  });
+});
+
+describe('Monthly Habit Tracker & Input Bug Regressions', () => {
+  it('handles leap years, century rules, 30/31-day months, and month wraparound accurately', () => {
+    // Leap year vs non-leap year vs century rules
+    assert.equal(getDaysInMonth(2024, 2), 29);
+    assert.equal(getDaysInMonth(2000, 2), 29);
+    assert.equal(getDaysInMonth(2026, 2), 28);
+    assert.equal(getDaysInMonth(2100, 2), 28);
+
+    // 30-day and 31-day months
+    for (const m30 of [4, 6, 9, 11]) {
+      assert.equal(getDaysInMonth(2026, m30), 30, `Month ${m30} must have 30 days`);
+    }
+    for (const m31 of [1, 3, 5, 7, 8, 10, 12]) {
+      assert.equal(getDaysInMonth(2026, m31), 31, `Month ${m31} must have 31 days`);
+    }
+
+    // Dynamic column generation produces valid YYYY-MM-DD dates with weekdays
+    const feb2024 = buildMonthDays(2024, 2);
+    assert.equal(feb2024.length, 29);
+    assert.equal(feb2024[0].date, '2024-02-01');
+    assert.equal(feb2024[28].date, '2024-02-29');
+    assert.ok(feb2024.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.date) && d.weekday.length === 3));
+
+    const decRange = getMonthRange(2026, 12);
+    assert.equal(decRange.start, '2026-12-01');
+    assert.equal(decRange.end, '2026-12-31');
+    assert.equal(decRange.daysInMonth, 31);
+
+    // Wraparound across years
+    assert.deepEqual(shiftYearMonth(2026, 12, 1), { year: 2027, month: 1 });
+    assert.deepEqual(shiftYearMonth(2026, 1, -1), { year: 2025, month: 12 });
+    assert.equal(formatMonthLabel(2026, 12), 'December 2026');
+  });
+
+  it('validates and trims habit names safely without rejecting punctuation', () => {
+    assert.deepEqual(normalizeHabitName(''), { ok: false, error: 'Enter a habit name.' });
+    assert.deepEqual(normalizeHabitName('    '), { ok: false, error: 'Enter a habit name.' });
+    assert.deepEqual(normalizeHabitName('  Read 20 mins — Ch. 3!  '), {
+      ok: true,
+      value: 'Read 20 mins — Ch. 3!',
+    });
+    assert.deepEqual(normalizeHabitName('<script>alert(1)</script>'), {
+      ok: true,
+      value: '<script>alert(1)</script>',
+    });
+    assert.equal(normalizeHabitName('a'.repeat(81)).ok, false);
+    assert.equal(normalizeHabitName('bad\x00name').ok, false);
+  });
+
+  it('upserts routine_logs using explicit on_conflict=user_id,routine_id,date and rejects client-supplied on_conflict', async () => {
+    const recorded = installSupabaseFetchMock((url, init) => {
+      if (url.pathname === '/rest/v1/routines' && init.method === 'GET') {
+        return new Response(JSON.stringify([{ id: 'r-101' }]), { status: 200 });
+      }
+      if (url.pathname === '/rest/v1/routine_logs' && init.method === 'POST') {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        return new Response(JSON.stringify([body]), { status: 200 });
+      }
+      return null;
+    });
+    const env = makeEnv(createAllowAllLimiter());
+    const authHeaders = {
+      authorization: 'Bearer token-user-a',
+      'content-type': 'application/json',
+      'x-upsert': 'true',
+      'cf-connecting-ip': '198.51.100.90',
+    };
+
+    // Check date (true) then uncheck same date (false) — both must carry on_conflict
+    for (const done of [true, false]) {
+      const resp = await handleApiRequest(
+        new Request('https://taskboard-5w6.pages.dev/api/rest/routine_logs', {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify({ routine_id: 'r-101', date: '2026-12-20', done }),
+        }),
+        env,
+      );
+      assert.equal(resp.status, 200);
+      const rows = (await resp.json()) as Array<Record<string, unknown>>;
+      assert.equal(rows[0].done, done);
+      assert.equal(rows[0].user_id, USER_A.id);
+    }
+
+    const logPosts = recorded.filter(
+      (r) => r.url.includes('/rest/v1/routine_logs') && r.method === 'POST',
+    );
+    assert.equal(logPosts.length, 2);
+    for (const post of logPosts) {
+      assert.ok(post.url.includes('on_conflict=user_id%2Croutine_id%2Cdate'));
+      assert.ok((post.headers.get('prefer') || '').includes('resolution=merge-duplicates'));
+    }
+
+    // Client must NOT be allowed to inject custom on_conflict param
+    const injected = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/rest/routine_logs?on_conflict=id', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ routine_id: 'r-101', date: '2026-12-20', done: true }),
+      }),
+      env,
+    );
+    assert.equal(injected.status, 400);
+
+    // Backend analytics handles leap-year vs non-leap-year February accurately
+    const feb2024Analytics = await computeRoutineAnalytics(env, USER_A.id, '2', '2024');
+    assert.equal(feb2024Analytics.daily_series.length, 29);
+    const feb2026Analytics = await computeRoutineAnalytics(env, USER_A.id, '2', '2026');
+    assert.equal(feb2026Analytics.daily_series.length, 28);
+  });
+
+  it('removes the focus-stealing Code input from RoutinesPage and keeps habit inputs independent', () => {
+    const routinesSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src', 'features', 'habits', 'RoutinesPage.tsx'),
+      'utf8',
+    );
+    assert.doesNotMatch(routinesSrc, /id="habit-code"/);
+    assert.doesNotMatch(routinesSrc, /habitTag/);
+    assert.match(routinesSrc, /id="new-habit-input"/);
+    assert.match(routinesSrc, /id="rename-habit-input"/);
+    assert.match(routinesSrc, /initialFocusRef=\{renameInputRef\}/);
+    assert.doesNotMatch(routinesSrc, /dangerouslySetInnerHTML/);
+    assert.doesNotMatch(routinesSrc, /localStorage/);
+
+    const dialogSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src', 'components', 'ui', 'Dialog.tsx'),
+      'utf8',
+    );
+    assert.match(dialogSrc, /initialFocusRef\?: React\.RefObject<HTMLElement \| null>/);
   });
 });

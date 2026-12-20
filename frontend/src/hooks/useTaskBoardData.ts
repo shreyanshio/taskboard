@@ -9,6 +9,7 @@ import { leaderboardService } from '@/services/leaderboard.service';
 import { useAuthStore } from '@/stores/auth.store';
 import type { Task } from '@/types';
 import { todayDateKey, toDateKey } from '@/lib/date';
+import { getMonthRange } from '@/lib/habits';
 
 export const queryKeys = {
   tasks: ['tasks'] as const,
@@ -170,13 +171,12 @@ export function useRoutinesQuery() {
 
 export function useRoutineLogsQuery(month: number, year: number) {
   const userId = useAuthStore((s) => s.profile?.id);
-  const daysInMonth = new Date(year, month, 0).getDate();
-  const start = `${year}-${String(month).padStart(2, '0')}-01`;
-  const end = `${year}-${String(month).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
+  const { start, end } = getMonthRange(year, month);
   return useQuery({
     queryKey: queryKeys.routineLogs(month, year),
-    queryFn: () => routinesService.getLogsForRange(start, end),
+    queryFn: ({ signal }) => routinesService.getLogsForRange(start, end, signal),
     enabled: Boolean(userId),
+    staleTime: 15_000,
   });
 }
 
@@ -184,8 +184,9 @@ export function useRoutineAnalyticsQuery(month: number, year: number) {
   const userId = useAuthStore((s) => s.profile?.id);
   return useQuery({
     queryKey: queryKeys.routineAnalytics(month, year),
-    queryFn: () => routinesService.getAnalytics(month, year),
+    queryFn: ({ signal }) => routinesService.getAnalytics(month, year, signal),
     enabled: Boolean(userId),
+    staleTime: 15_000,
   });
 }
 

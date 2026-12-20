@@ -15,7 +15,7 @@ export const routinesService = {
     return rows[0];
   },
 
-  async update(id: string | number, payload: { name: string; icon: string }): Promise<Routine> {
+  async update(id: string | number, payload: { name: string; icon?: string }): Promise<Routine> {
     const qs = buildRestQuery([['id', `eq.${id}`]]);
     const rows = await apiRequest<Routine[]>(`/api/rest/routines${qs}`, {
       method: 'PATCH',
@@ -31,13 +31,13 @@ export const routinesService = {
     });
   },
 
-  getLogsForRange(start: string, end: string): Promise<RoutineLog[]> {
+  getLogsForRange(start: string, end: string, signal?: AbortSignal): Promise<RoutineLog[]> {
     const qs = buildRestQuery([
       ['select', 'routine_id,date,done'],
       ['date', `gte.${start}`],
       ['date', `lte.${end}`],
     ]);
-    return apiRequest<RoutineLog[]>(`/api/rest/routine_logs${qs}`);
+    return apiRequest<RoutineLog[]>(`/api/rest/routine_logs${qs}`, { signal });
   },
 
   toggleLog(payload: { routine_id: string | number; date: string; done: boolean }): Promise<RoutineLog[]> {
@@ -48,7 +48,10 @@ export const routinesService = {
     });
   },
 
-  getAnalytics(month: number, year: number): Promise<RoutineAnalyticsResponse> {
-    return apiRequest<RoutineAnalyticsResponse>(`/api/routines/analytics?month=${month}&year=${year}`);
+  getAnalytics(month: number, year: number, signal?: AbortSignal): Promise<RoutineAnalyticsResponse> {
+    return apiRequest<RoutineAnalyticsResponse>(
+      `/api/routines/analytics?month=${month}&year=${year}`,
+      { signal },
+    );
   },
 };

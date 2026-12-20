@@ -551,9 +551,14 @@ export async function handleApiRequest(request: Request, env: Env): Promise<Resp
         const prefer = allowUpsert
           ? 'resolution=merge-duplicates,return=representation'
           : 'return=representation';
+        // PostgREST requires explicit on_conflict for non-PK unique constraints
+        // so toggling an existing (user_id, routine_id, date) row updates instead of 409.
+        const postParams: Array<[string, string]> = allowUpsert
+          ? [...params, ['on_conflict', 'user_id,routine_id,date']]
+          : params;
 
         const created = await sbRequest<unknown>(env, 'POST', table, {
-          params,
+          params: postParams,
           headers: { prefer },
           body: Array.isArray(raw) ? cleaned : cleaned[0],
         });
