@@ -51,6 +51,15 @@ import {
   shiftYearMonth,
 } from '../src/lib/habits';
 import {
+  APP_UPDATES,
+  DEVELOPER_AVATAR_ALT,
+  DEVELOPER_AVATAR_URL,
+  DEVELOPER_NAME,
+  DEVELOPER_REPO_URL,
+  DEVELOPER_ROLE,
+  normalizeUpdates,
+} from '../src/lib/about';
+import {
   formatStudyDuration,
   splitSecondsToHoursMinutes,
   validateDurationParts,
@@ -1538,5 +1547,84 @@ describe('Editable Study Sessions & Duration Validation', () => {
       env,
     );
     assert.equal(resp.status, 503);
+  });
+});
+
+describe('About & Updates Page & Developer Profile Config', () => {
+  it('uses exact developer identity, official GitHub URL, safe avatar config, and zero fake updates', () => {
+    assert.equal(DEVELOPER_NAME, 'Shreyansh Pathak');
+    assert.equal(DEVELOPER_ROLE, 'DEVELOPER · TASKBOARD');
+    assert.equal(DEVELOPER_AVATAR_ALT, 'Shreyansh Pathak — TASKBOARD developer');
+    assert.equal(DEVELOPER_REPO_URL, 'https://github.com/shreyanshio/taskboard');
+    if (DEVELOPER_AVATAR_URL.trim().length > 0) {
+      assert.ok(
+        sanitizeImageUrl(DEVELOPER_AVATAR_URL),
+        'Configured DEVELOPER_AVATAR_URL must be a valid credential-free https:// URL',
+      );
+    }
+    assert.ok(Array.isArray(APP_UPDATES));
+    assert.equal(APP_UPDATES.length, 0);
+  });
+
+  it('places About & Updates directly below Profile & Settings and isolates visitor auth state', () => {
+    const appShellSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src', 'components', 'layout', 'AppShell.tsx'),
+      'utf8',
+    );
+    const profileIdx = appShellSrc.indexOf("to: '/profile', label: 'Profile & Settings'");
+    const aboutIdx = appShellSrc.indexOf("to: '/about', label: 'About & Updates'");
+    assert.ok(profileIdx > 0, 'Profile & Settings nav item must remain present');
+    assert.ok(aboutIdx > profileIdx, 'About & Updates must appear directly below Profile & Settings');
+
+    const routerSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src', 'app', 'router.tsx'),
+      'utf8',
+    );
+    assert.match(routerSrc, /path="\/about"/);
+
+    const aboutPageSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src', 'features', 'about', 'AboutUpdatesPage.tsx'),
+      'utf8',
+    );
+    assert.doesNotMatch(aboutPageSrc, /useAuthStore/);
+    assert.doesNotMatch(aboutPageSrc, /dangerouslySetInnerHTML/);
+    assert.match(aboutPageSrc, /target="_blank"/);
+    assert.match(aboutPageSrc, /rel="noopener noreferrer"/);
+    assert.match(aboutPageSrc, /View Source Code/);
+    assert.match(aboutPageSrc, /Star on GitHub/);
+    assert.match(aboutPageSrc, /max-w-\[640px\]/);
+    assert.match(aboutPageSrc, /font-display/);
+
+    const updatesSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src', 'components', 'about', 'UpdatesList.tsx'),
+      'utf8',
+    );
+    assert.match(updatesSrc, /No new updates right now\./);
+    assert.match(updatesSrc, /normalizeUpdates/);
+    assert.match(updatesSrc, /isLoading/);
+    assert.match(updatesSrc, /ErrorState/);
+    assert.doesNotMatch(updatesSrc, /api\.github\.com/);
+    assert.doesNotMatch(updatesSrc, /dangerouslySetInnerHTML/);
+
+    assert.match(aboutPageSrc, /min-h-\[46px\]/);
+    assert.match(aboutPageSrc, /touch-manipulation/);
+    assert.match(aboutPageSrc, /width=\{96\}/);
+    assert.match(aboutPageSrc, /height=\{96\}/);
+  });
+
+  it('deduplicates, drops incomplete entries, and sorts updates newest-first by publication date', () => {
+    const normalized = normalizeUpdates([
+      { id: 'u-old', title: 'Older', description: 'First', date: '2026-01-10', category: 'Fixes' },
+      { id: 'u-bad', title: '   ', description: 'Missing title', date: '2026-12-01' },
+      { id: 'u-new', title: 'Newer', description: 'Latest', date: '2026-12-15', category: 'Features' },
+      { id: 'u-new', title: 'Duplicate', description: 'Should be ignored', date: '2026-12-20' },
+      { id: 'u-invalid-date', title: 'Undated', description: 'No valid date', date: 'not-a-date' },
+    ]);
+
+    assert.deepEqual(
+      normalized.map((e) => e.id),
+      ['u-new', 'u-old', 'u-invalid-date'],
+    );
+    assert.equal(normalized[0].title, 'Newer');
   });
 });

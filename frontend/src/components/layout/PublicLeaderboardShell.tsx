@@ -5,7 +5,11 @@ import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { useThemeStore } from '@/stores/theme.store';
 
-export function PublicLeaderboardShell() {
+interface PublicShellProps {
+  subtitle?: string;
+}
+
+export function PublicLeaderboardShell({ subtitle = 'Public Standings' }: PublicShellProps) {
   const resolved = useThemeStore((s) => s.resolved);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
 
@@ -14,7 +18,7 @@ export function PublicLeaderboardShell() {
       <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/92 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link to="/leaderboard" className="min-w-0">
-            <BrandMark tone="auto" size={28} subtitle="Public Standings" />
+            <BrandMark tone="auto" size={28} subtitle={subtitle} />
           </Link>
           <div className="flex items-center gap-2">
             <IconButton
@@ -32,7 +36,10 @@ export function PublicLeaderboardShell() {
           </div>
         </div>
       </header>
-      <main id="main-content" className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <main
+        id="main-content"
+        className="mx-auto max-w-5xl px-[max(1rem,env(safe-area-inset-left))] py-6 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8"
+      >
         <Outlet />
       </main>
     </div>

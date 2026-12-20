@@ -6,6 +6,7 @@ import {
   Calendar,
   CheckSquare,
   Clock,
+  Info,
   Lightbulb,
   ListChecks,
   Moon,
@@ -45,6 +46,7 @@ export function CommandPalette() {
       { id: 'insights', label: 'Study Insights', hint: 'Review', icon: <Lightbulb className="h-4 w-4" />, action: () => navigate('/insights') },
       { id: 'leaderboard', label: 'Study Leaderboard', hint: 'Community', icon: <Trophy className="h-4 w-4" />, action: () => navigate('/leaderboard') },
       { id: 'profile', label: 'Profile & Settings', hint: 'Account', icon: <User className="h-4 w-4" />, action: () => navigate('/profile') },
+      { id: 'about', label: 'About & Updates', hint: 'Account', icon: <Info className="h-4 w-4" />, action: () => navigate('/about') },
       {
         id: 'theme',
         label: `Switch to ${resolved === 'dark' ? 'Soft Ivory (Light)' : 'Carbon (Dark)'} Theme`,
