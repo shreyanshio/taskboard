@@ -18,9 +18,6 @@
   <a href="https://github.com/shreyanshio/taskboard">
     <img src="https://img.shields.io/badge/SOURCE%20CODE-GITHUB-252C33?style=for-the-badge&labelColor=D6F25A" alt="Source code on GitHub" />
   </a>
-  <a href="docs/operations/security-and-deployment.md">
-    <img src="https://img.shields.io/badge/SECURITY%20%26%20OPERATIONS-DOCS-252C33?style=for-the-badge&labelColor=D6F25A" alt="Security and operations documentation" />
-  </a>
 </p>
 
 <p align="center">
@@ -209,11 +206,3 @@ A useful productivity workspace should make the next step clearer—not add more
 TASKBOARD is built around a simple idea: plan with intention, give important work your attention, and use your own activity to understand the progress you are making.
 
 ---
-
-<p align="center">
-  <img src="assets/taskboard-logo.svg" alt="TASKBOARD" width="260" />
-</p>
-
-<p align="center">
-  <strong>Plan clearly. Focus deeply. Make progress visible.</strong>
-</p>
