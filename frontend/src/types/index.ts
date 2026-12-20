@@ -52,6 +52,29 @@ export interface StudyHistoryRow {
   updated_at?: string;
 }
 
+export interface StudySession {
+  id: string;
+  user_id?: string | number;
+  subject_id: string;
+  subject_name: string;
+  subject_color?: string;
+  study_date: string;
+  started_at: string;
+  ended_at?: string | null;
+  actual_seconds: number;
+  original_seconds?: number | null;
+  status: 'active' | 'completed' | 'interrupted' | 'reset';
+  source?: 'server_verified' | 'legacy_unverified';
+  edited_at?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface UpdateStudySessionDurationResponse {
+  session: StudySession;
+  profile: UserProfile;
+}
+
 export interface UserProfile {
   id: string | number;
   auth_id?: string;

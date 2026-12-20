@@ -7,7 +7,8 @@ import { studyService } from '@/services/study.service';
 import { routinesService } from '@/services/routines.service';
 import { leaderboardService } from '@/services/leaderboard.service';
 import { useAuthStore } from '@/stores/auth.store';
-import type { Task } from '@/types';
+import { useStudyStore } from '@/stores/study.store';
+import type { StudySession, Task } from '@/types';
 import { todayDateKey, toDateKey } from '@/lib/date';
 import { getMonthRange } from '@/lib/habits';
 
@@ -15,6 +16,7 @@ export const queryKeys = {
   tasks: ['tasks'] as const,
   quickNote: ['quick_note'] as const,
   studyHistory: ['study_history'] as const,
+  studySessions: ['study_sessions'] as const,
   routines: ['routines'] as const,
   routineLogs: (month: number, year: number) => ['routine_logs', year, month] as const,
   routineAnalytics: (month: number, year: number) => ['routine_analytics', year, month] as const,
@@ -157,6 +159,38 @@ export function useStudyHistoryQuery() {
     queryFn: () => studyService.getHistory(),
     enabled: Boolean(userId),
     staleTime: 30_000,
+  });
+}
+
+export function useStudySessionsQuery(limit = 50) {
+  const userId = useAuthStore((s) => s.profile?.id);
+  return useQuery({
+    queryKey: queryKeys.studySessions,
+    queryFn: ({ signal }) => studyService.listSessions(limit, signal),
+    enabled: Boolean(userId),
+    staleTime: 15_000,
+  });
+}
+
+export function useUpdateStudySessionDuration() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ sessionId, durationSeconds }: { sessionId: string; durationSeconds: number }) =>
+      studyService.updateSessionDuration(sessionId, durationSeconds),
+    onSuccess: (result) => {
+      // Update exact edited session in cache immediately after DB confirmation
+      qc.setQueryData<StudySession[]>(queryKeys.studySessions, (old) =>
+        old
+          ? old.map((s) => (s.id === result.session.id ? result.session : s))
+          : [result.session],
+      );
+      // Hydrate updated profile totals & subject counters without resetting unrelated state
+      useStudyStore.getState().hydrateFromProfile(result.profile, true);
+      useAuthStore.getState().setProfile(result.profile);
+      // Refresh all derived views (Analytics, Insights, Profile, Leaderboard, Daily History)
+      void qc.invalidateQueries({ queryKey: queryKeys.studyHistory });
+      void qc.invalidateQueries({ queryKey: ['leaderboard'] });
+    },
   });
 }
 
