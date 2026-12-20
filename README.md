@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/readme/taskboard-banner.svg" alt="TASKBOARD — Plan clearly. Focus deeply. Make progress visible." width="100%" />
+  <img src="assets/readme/taskboard-banner.jpg" alt="TASKBOARD — Task Management and Study Tracking" width="100%" />
 </p>
 
 <h3 align="center">A focused workspace for planning, studying, building routines, and understanding your progress.</h3>
