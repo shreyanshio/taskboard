@@ -38,6 +38,9 @@ const LeaderboardPage = React.lazy(() =>
 const ProfilePage = React.lazy(() =>
   import('@/features/profile/ProfilePage').then((m) => ({ default: m.ProfilePage })),
 );
+const AboutUpdatesPage = React.lazy(() =>
+  import('@/features/about/AboutUpdatesPage').then((m) => ({ default: m.AboutUpdatesPage })),
+);
 
 function RouteLoader() {
   return (
@@ -74,6 +77,12 @@ export function AppRouter() {
             element={isAuthed ? <AppShell /> : <PublicLeaderboardShell />}
           >
             <Route index element={<LeaderboardPage />} />
+          </Route>
+          <Route
+            path="/about"
+            element={isAuthed ? <AppShell /> : <PublicLeaderboardShell subtitle="About & Updates" />}
+          >
+            <Route index element={<AboutUpdatesPage />} />
           </Route>
           <Route
             element={isAuthed ? <AppShell /> : <Navigate to="/auth" replace />}

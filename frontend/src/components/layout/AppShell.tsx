@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   Clock,
   Command,
+  Info,
   Lightbulb,
   ListChecks,
   LogOut,
@@ -55,7 +56,10 @@ const NAV_GROUPS = [
   },
   {
     label: 'Account',
-    items: [{ to: '/profile', label: 'Profile & Settings', icon: User }],
+    items: [
+      { to: '/profile', label: 'Profile & Settings', icon: User },
+      { to: '/about', label: 'About & Updates', icon: Info },
+    ],
   },
 ];
 
@@ -68,6 +72,7 @@ const ROUTE_META: Record<string, { title: string; section: string }> = {
   '/insights': { title: 'Insights', section: 'Performance' },
   '/leaderboard': { title: 'Leaderboard', section: 'Performance' },
   '/profile': { title: 'Profile & Settings', section: 'Account' },
+  '/about': { title: 'About & Updates', section: 'Account' },
 };
 
 function ActiveStudyDot() {
