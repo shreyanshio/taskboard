@@ -7,7 +7,25 @@ export interface HabitDayColumn {
 
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 const MAX_HABIT_NAME_LENGTH = 80;
-const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/;
+
+function hasControlChars(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code <= 31 || code === 127) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function makeHabitCellKey(
+  year: number,
+  month: number,
+  routineId: string | number,
+  dateStr: string,
+): string {
+  return `${year}-${month}::${String(routineId)}::${dateStr}`;
+}
 
 /**
  * UTC-safe count of calendar days for a 1-indexed month (1 = Jan, 12 = Dec).
@@ -55,7 +73,7 @@ export function shiftYearMonth(
 ): { year: number; month: number } {
   const totalMonths = year * 12 + (month - 1) + delta;
   const nextYear = Math.floor(totalMonths / 12);
-  const nextMonth = ((totalMonths % 12) + 12) % 12 + 1;
+  const nextMonth = (((totalMonths % 12) + 12) % 12) + 1;
   return { year: nextYear, month: nextMonth };
 }
 
@@ -87,12 +105,10 @@ export function formatReadableDayLabel(dateKey: string): string {
   }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
-export type HabitNameValidation =
-  | { ok: true; value: string }
-  | { ok: false; error: string };
+export type HabitNameValidation = { ok: true; value: string } | { ok: false; error: string };
 
 export function normalizeHabitName(raw: string): HabitNameValidation {
-  if (CONTROL_CHAR_RE.test(raw)) {
+  if (hasControlChars(raw)) {
     return { ok: false, error: 'Habit name contains invalid control characters.' };
   }
   const trimmed = raw.trim();

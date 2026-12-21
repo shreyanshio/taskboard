@@ -32,6 +32,9 @@ export function PwaLifecycle() {
     updateServiceWorker,
   } = useRegisterSW({
     immediate: true,
+    onNeedRefresh() {
+      setUpdateDismissed(false);
+    },
     onRegisteredSW(_swUrl, registration) {
       swCleanupRef.current?.();
       swCleanupRef.current = null;
@@ -82,12 +85,6 @@ export function PwaLifecycle() {
       window.removeEventListener('offline', onOffline);
     };
   }, [retryConnectivity, setOnline]);
-
-  React.useEffect(() => {
-    if (needRefresh) {
-      setUpdateDismissed(false);
-    }
-  }, [needRefresh]);
 
   const handleUpdateNow = async () => {
     if (applyingRef.current) return;

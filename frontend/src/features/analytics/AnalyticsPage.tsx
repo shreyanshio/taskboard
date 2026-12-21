@@ -30,6 +30,7 @@ import { Card } from '@/components/ui/Card';
 import { ProgressIndicator } from '@/components/ui/ProgressIndicator';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { useLiveSubjects } from '@/hooks/useLiveSubjects';
 import { computeStreak, useStudyHistoryQuery, useTasksQuery } from '@/hooks/useTaskBoardData';
 import {
   aggregateSubjects,
@@ -39,7 +40,6 @@ import {
 } from '@/lib/analytics';
 import { todayDateKey, toDateKey } from '@/lib/date';
 import { cn, formatDuration } from '@/lib/utils';
-import { useStudyStore } from '@/stores/study.store';
 
 export function AnalyticsPage() {
   const {
@@ -55,25 +55,11 @@ export function AnalyticsPage() {
     refetch: refetchHistory,
   } = useStudyHistoryQuery();
 
-  // Static selectors avoid 1s full-page re-renders while timer runs
-  const subjects = useStudyStore((s) => s.subjects);
-  const activeTimer = useStudyStore((s) => s.activeTimer);
-  const baseSecsOnStart = useStudyStore((s) => s.baseSecsOnStart);
-
   const [periodDays, setPeriodDays] = React.useState<'7' | '14' | '30'>('7');
   const numericPeriod = Number(periodDays);
   const today = todayDateKey();
 
-  const liveSubjects = React.useMemo(() => {
-    const nowSec = Math.floor(Date.now() / 1000);
-    return subjects.map((s) => ({
-      ...s,
-      liveSecs:
-        activeTimer && String(activeTimer.subject_id) === String(s.id)
-          ? baseSecsOnStart + Math.max(0, nowSec - activeTimer.started_at)
-          : s.secs,
-    }));
-  }, [subjects, activeTimer, baseSecsOnStart]);
+  const liveSubjects = useLiveSubjects();
 
   const liveTodaySecs = React.useMemo(
     () => liveSubjects.reduce((acc, s) => acc + s.liveSecs, 0),
@@ -259,8 +245,19 @@ export function AnalyticsPage() {
                         </linearGradient>
                       </defs>
                       <CartesianGrid stroke="var(--grid-line)" vertical={false} />
-                      <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                      <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                      <XAxis
+                        dataKey="label"
+                        stroke="var(--ink-muted)"
+                        fontSize={11}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <YAxis
+                        stroke="var(--ink-muted)"
+                        fontSize={11}
+                        tickLine={false}
+                        axisLine={false}
+                      />
                       <Tooltip
                         contentStyle={EDITORIAL_TOOLTIP_STYLE}
                         labelStyle={EDITORIAL_TOOLTIP_LABEL_STYLE}
@@ -290,16 +287,38 @@ export function AnalyticsPage() {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={periodData}>
                       <CartesianGrid stroke="var(--grid-line)" vertical={false} />
-                      <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                      <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
+                      <XAxis
+                        dataKey="label"
+                        stroke="var(--ink-muted)"
+                        fontSize={11}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <YAxis
+                        stroke="var(--ink-muted)"
+                        fontSize={11}
+                        tickLine={false}
+                        axisLine={false}
+                        allowDecimals={false}
+                      />
                       <Tooltip
                         contentStyle={EDITORIAL_TOOLTIP_STYLE}
                         labelStyle={EDITORIAL_TOOLTIP_LABEL_STYLE}
                         itemStyle={EDITORIAL_TOOLTIP_ITEM_STYLE}
                         cursor={EDITORIAL_BAR_CURSOR}
                       />
-                      <Bar dataKey="added" name="Scheduled" fill="var(--chart-5)" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="done" name="Completed" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+                      <Bar
+                        dataKey="added"
+                        name="Scheduled"
+                        fill="var(--chart-5)"
+                        radius={[4, 4, 0, 0]}
+                      />
+                      <Bar
+                        dataKey="done"
+                        name="Completed"
+                        fill="var(--chart-1)"
+                        radius={[4, 4, 0, 0]}
+                      />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -316,7 +335,9 @@ export function AnalyticsPage() {
                   Combined study history without double-counting today
                 </p>
                 {subjectDistribution.length === 0 ? (
-                  <p className="text-xs text-[var(--ink-muted)]">No subject study logged in this period yet.</p>
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    No subject study logged in this period yet.
+                  </p>
                 ) : (
                   <div className="space-y-3">
                     {subjectDistribution.map((s) => (
@@ -354,11 +375,7 @@ export function AnalyticsPage() {
                           {cat.done}/{cat.total} ({cat.pct}%)
                         </span>
                       </div>
-                      <ProgressIndicator
-                        value={cat.pct}
-                        customColor={cat.color}
-                        height="sm"
-                      />
+                      <ProgressIndicator value={cat.pct} customColor={cat.color} height="sm" />
                     </div>
                   ))}
                 </div>

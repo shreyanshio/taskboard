@@ -99,12 +99,15 @@ const SubjectTimerRow = React.memo(function SubjectTimerRow({
         >
           {formatTimerClock(liveSecs)}
         </span>
-        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-1">
           <IconButton
             type="button"
             size="sm"
             variant={isRunning ? 'voltage' : 'secondary'}
-            onClick={() => void toggleSubject(subject.id)}
+            onClick={(e) => {
+              e.stopPropagation();
+              void toggleSubject(subject.id);
+            }}
             aria-label={isRunning ? `Pause ${subject.name}` : `Start ${subject.name}`}
           >
             {isRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -113,7 +116,10 @@ const SubjectTimerRow = React.memo(function SubjectTimerRow({
             type="button"
             size="sm"
             variant="ghost"
-            onClick={() => void resetSubject(subject.id)}
+            onClick={(e) => {
+              e.stopPropagation();
+              void resetSubject(subject.id);
+            }}
             aria-label={`Reset ${subject.name}`}
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -122,7 +128,10 @@ const SubjectTimerRow = React.memo(function SubjectTimerRow({
             type="button"
             size="sm"
             variant="ghost"
-            onClick={() => void deleteSubject(subject.id)}
+            onClick={(e) => {
+              e.stopPropagation();
+              void deleteSubject(subject.id);
+            }}
             aria-label={`Delete ${subject.name}`}
             className="hover:text-[var(--danger)]"
           >
@@ -130,12 +139,7 @@ const SubjectTimerRow = React.memo(function SubjectTimerRow({
           </IconButton>
         </div>
       </div>
-      <ProgressIndicator
-        value={pct}
-        customColor={subject.color}
-        height="thin"
-        className="mt-2.5"
-      />
+      <ProgressIndicator value={pct} customColor={subject.color} height="thin" className="mt-2.5" />
     </motion.div>
   );
 });
@@ -157,13 +161,16 @@ export function StudyPage() {
   const [newSubjectName, setNewSubjectName] = React.useState('');
   const [confirmResetAll, setConfirmResetAll] = React.useState(false);
 
-  React.useEffect(() => {
-    if (activeSubjectId) {
-      setSelectedSubjectId(activeSubjectId);
-    } else if (!selectedSubjectId && subjects.length > 0) {
-      setSelectedSubjectId(subjects[0].id);
+  const effectiveSelectedSubjectId = React.useMemo(() => {
+    if (activeSubjectId !== null) return activeSubjectId;
+    if (
+      selectedSubjectId !== null &&
+      subjects.some((s) => String(s.id) === String(selectedSubjectId))
+    ) {
+      return selectedSubjectId;
     }
-  }, [activeSubjectId, subjects, selectedSubjectId]);
+    return subjects[0]?.id ?? null;
+  }, [activeSubjectId, selectedSubjectId, subjects]);
 
   const handleAddSubject = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -198,7 +205,7 @@ export function StudyPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.42fr_1fr]">
           {/* Carbon Primary Focus Studio + Subject Ledger */}
           <div className="space-y-6 min-w-0">
-            <StudyStudioCard selectedSubjectId={selectedSubjectId} />
+            <StudyStudioCard selectedSubjectId={effectiveSelectedSubjectId} />
 
             <Card className="p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -262,7 +269,9 @@ export function StudyPage() {
 
             <Card className="p-5">
               <h2 className="font-display text-lg font-semibold text-[var(--ink)]">Daily Totals</h2>
-              <p className="mb-3 text-xs text-[var(--ink-secondary)]">Daily totals saved to your account</p>
+              <p className="mb-3 text-xs text-[var(--ink-secondary)]">
+                Daily totals saved to your account
+              </p>
               {historyLoading ? (
                 <div className="space-y-2">
                   {[1, 2, 3].map((i) => (
@@ -283,13 +292,16 @@ export function StudyPage() {
               ) : (
                 <div className="divide-y divide-[var(--border-subtle)]">
                   {history.slice(0, 7).map((row) => {
-                    const subjList = Object.values(row.subjects || {}).filter((s) => (s?.secs || 0) > 0);
-                    const total =
-                      row.total_secs ?? subjList.reduce((a, s) => a + (s.secs || 0), 0);
+                    const subjList = Object.values(row.subjects || {}).filter(
+                      (s) => (s?.secs || 0) > 0,
+                    );
+                    const total = row.total_secs ?? subjList.reduce((a, s) => a + (s.secs || 0), 0);
                     return (
                       <div key={row.date} className="py-3">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-mono-tech font-medium text-[var(--ink)]">{row.date}</span>
+                          <span className="font-mono-tech font-medium text-[var(--ink)]">
+                            {row.date}
+                          </span>
                           <span className="font-mono-tech font-semibold text-[var(--ink)]">
                             {formatDuration(total)}
                           </span>

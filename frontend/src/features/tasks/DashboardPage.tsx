@@ -44,7 +44,8 @@ import { useStudyStore } from '@/stores/study.store';
 import { useUiStore } from '@/stores/ui.store';
 import type { Task } from '@/types';
 
-type TaskFilter = 'all' | 'pending' | 'done' | 'high' | 'pinned' | 'study' | 'work' | 'personal' | 'health';
+type TaskFilter =
+  'all' | 'pending' | 'done' | 'high' | 'pinned' | 'study' | 'work' | 'personal' | 'health';
 
 const FILTERS: Array<{ id: TaskFilter; label: string }> = [
   { id: 'all', label: 'All' },
@@ -118,19 +119,13 @@ export function DashboardPage() {
 
   const { data: quickNote, isError: noteError } = useQuickNoteQuery();
   const saveQuickNote = useSaveQuickNote();
-  const [noteText, setNoteText] = React.useState('');
-
-  React.useEffect(() => {
-    if (quickNote?.content !== undefined) {
-      setNoteText(quickNote.content);
-    }
-  }, [quickNote?.content]);
-
-  const noteDirty = noteText !== (quickNote?.content ?? '');
+  const [noteDraft, setNoteDraft] = React.useState<string | null>(null);
+  const noteText = noteDraft ?? quickNote?.content ?? '';
+  const noteDirty = noteDraft !== null && noteDraft !== (quickNote?.content ?? '');
 
   // Subscribe only to static active-study signal so 1s timer ticks do NOT re-render DashboardPage
-  const hasAnyStudy = useStudyStore((s) =>
-    s.subjects.some((subj) => subj.secs > 0) || Boolean(s.activeTimer),
+  const hasAnyStudy = useStudyStore(
+    (s) => s.subjects.some((subj) => subj.secs > 0) || Boolean(s.activeTimer),
   );
 
   const today = todayDateKey();
@@ -138,10 +133,7 @@ export function DashboardPage() {
     () => tasks.filter((t) => (t.date || today) === today),
     [tasks, today],
   );
-  const completedToday = React.useMemo(
-    () => todayTasks.filter((t) => t.done).length,
-    [todayTasks],
-  );
+  const completedToday = React.useMemo(() => todayTasks.filter((t) => t.done).length, [todayTasks]);
   const pendingToday = todayTasks.length - completedToday;
   const completionPct =
     todayTasks.length > 0 ? Math.round((completedToday / todayTasks.length) * 100) : 0;
@@ -152,8 +144,7 @@ export function DashboardPage() {
     let list = q
       ? tasks.filter(
           (t) =>
-            t.title.toLowerCase().includes(q) ||
-            (t.description || '').toLowerCase().includes(q),
+            t.title.toLowerCase().includes(q) || (t.description || '').toLowerCase().includes(q),
         )
       : tasks.filter((t) => (t.date || today) === viewDateKey);
 
@@ -190,9 +181,7 @@ export function DashboardPage() {
 
   const handleToggleSubtask = React.useCallback(
     (t: Task, idx: number) => {
-      const nextSubs = (t.subtasks || []).map((s, i) =>
-        i === idx ? { ...s, done: !s.done } : s,
-      );
+      const nextSubs = (t.subtasks || []).map((s, i) => (i === idx ? { ...s, done: !s.done } : s));
       updateTask.mutate({ id: t.id, payload: { subtasks: nextSubs } });
     },
     [updateTask],
@@ -293,8 +282,8 @@ export function DashboardPage() {
                     {format(parseISO(viewDateKey), 'EEE, MMM d, yyyy')}
                   </div>
                   <div className="font-mono-tech text-[10px] tracking-[0.12em] text-[var(--ink-muted)] uppercase">
-                    {viewDateKey === today ? 'Today' : viewDateKey < today ? 'Past' : 'Upcoming'} · {visibleTasks.length}{' '}
-                    {visibleTasks.length === 1 ? 'task' : 'tasks'}
+                    {viewDateKey === today ? 'Today' : viewDateKey < today ? 'Past' : 'Upcoming'} ·{' '}
+                    {visibleTasks.length} {visibleTasks.length === 1 ? 'task' : 'tasks'}
                   </div>
                 </div>
                 <IconButton
@@ -306,7 +295,12 @@ export function DashboardPage() {
                   <ChevronRight className="h-4 w-4" />
                 </IconButton>
                 {viewDateKey !== today && (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setViewDateKey(today)}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setViewDateKey(today)}
+                  >
                     Jump to today
                   </Button>
                 )}
@@ -349,7 +343,12 @@ export function DashboardPage() {
                 }
                 action={
                   filter !== 'all' ? (
-                    <Button type="button" variant="secondary" size="sm" onClick={() => setFilter('all')}>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setFilter('all')}
+                    >
                       Show all tasks
                     </Button>
                   ) : (
@@ -390,7 +389,9 @@ export function DashboardPage() {
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-display text-lg font-semibold text-[var(--ink)]">Quick Note</h3>
+                    <h3 className="font-display text-lg font-semibold text-[var(--ink)]">
+                      Quick Note
+                    </h3>
                     <Badge
                       variant={
                         noteError
@@ -422,7 +423,10 @@ export function DashboardPage() {
                   disabled={!noteDirty && !noteError}
                   loading={saveQuickNote.isPending}
                   onClick={() =>
-                    saveQuickNote.mutate({ content: noteText, existingId: quickNote?.id })
+                    saveQuickNote.mutate(
+                      { content: noteText, existingId: quickNote?.id },
+                      { onSuccess: () => setNoteDraft(null) },
+                    )
                   }
                 >
                   <Save className="h-3.5 w-3.5" /> Save
@@ -430,7 +434,7 @@ export function DashboardPage() {
               </div>
               <Textarea
                 value={noteText}
-                onChange={(e) => setNoteText(e.target.value)}
+                onChange={(e) => setNoteDraft(e.target.value)}
                 aria-label="Quick note scratchpad"
                 placeholder="Notes, formulas, or reading reminders…"
                 className="min-h-[156px]"

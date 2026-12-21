@@ -38,15 +38,69 @@ export function CommandPalette() {
 
   const commands: CommandItem[] = React.useMemo(
     () => [
-      { id: 'tasks', label: 'Today & Task Board', hint: 'Planning', icon: <CheckSquare className="h-4 w-4" />, action: () => navigate('/') },
-      { id: 'calendar', label: 'Monthly Calendar', hint: 'Planning', icon: <Calendar className="h-4 w-4" />, action: () => navigate('/calendar') },
-      { id: 'study', label: 'Study Studio & Pomodoro', hint: 'Focus', icon: <Clock className="h-4 w-4" />, action: () => navigate('/study') },
-      { id: 'routines', label: 'Habits & Routines', hint: 'Planning', icon: <ListChecks className="h-4 w-4" />, action: () => navigate('/routines') },
-      { id: 'analytics', label: 'Progress Analytics', hint: 'Review', icon: <BarChart3 className="h-4 w-4" />, action: () => navigate('/analytics') },
-      { id: 'insights', label: 'Study Insights', hint: 'Review', icon: <Lightbulb className="h-4 w-4" />, action: () => navigate('/insights') },
-      { id: 'leaderboard', label: 'Study Leaderboard', hint: 'Community', icon: <Trophy className="h-4 w-4" />, action: () => navigate('/leaderboard') },
-      { id: 'profile', label: 'Profile & Settings', hint: 'Account', icon: <User className="h-4 w-4" />, action: () => navigate('/profile') },
-      { id: 'about', label: 'About & Updates', hint: 'Account', icon: <Info className="h-4 w-4" />, action: () => navigate('/about') },
+      {
+        id: 'tasks',
+        label: 'Today & Task Board',
+        hint: 'Planning',
+        icon: <CheckSquare className="h-4 w-4" />,
+        action: () => navigate('/'),
+      },
+      {
+        id: 'calendar',
+        label: 'Monthly Calendar',
+        hint: 'Planning',
+        icon: <Calendar className="h-4 w-4" />,
+        action: () => navigate('/calendar'),
+      },
+      {
+        id: 'study',
+        label: 'Study Studio & Pomodoro',
+        hint: 'Focus',
+        icon: <Clock className="h-4 w-4" />,
+        action: () => navigate('/study'),
+      },
+      {
+        id: 'routines',
+        label: 'Habits & Routines',
+        hint: 'Planning',
+        icon: <ListChecks className="h-4 w-4" />,
+        action: () => navigate('/routines'),
+      },
+      {
+        id: 'analytics',
+        label: 'Progress Analytics',
+        hint: 'Review',
+        icon: <BarChart3 className="h-4 w-4" />,
+        action: () => navigate('/analytics'),
+      },
+      {
+        id: 'insights',
+        label: 'Study Insights',
+        hint: 'Review',
+        icon: <Lightbulb className="h-4 w-4" />,
+        action: () => navigate('/insights'),
+      },
+      {
+        id: 'leaderboard',
+        label: 'Study Leaderboard',
+        hint: 'Community',
+        icon: <Trophy className="h-4 w-4" />,
+        action: () => navigate('/leaderboard'),
+      },
+      {
+        id: 'profile',
+        label: 'Profile & Settings',
+        hint: 'Account',
+        icon: <User className="h-4 w-4" />,
+        action: () => navigate('/profile'),
+      },
+      {
+        id: 'about',
+        label: 'About & Updates',
+        hint: 'Account',
+        icon: <Info className="h-4 w-4" />,
+        action: () => navigate('/about'),
+      },
       {
         id: 'theme',
         label: `Switch to ${resolved === 'dark' ? 'Soft Ivory (Light)' : 'Carbon (Dark)'} Theme`,
@@ -63,17 +117,25 @@ export function CommandPalette() {
     [commands, query],
   );
 
-  React.useEffect(() => {
+  const closePalette = React.useCallback(() => {
+    setCommandPaletteOpen(false);
+    setQuery('');
     setSelectedIdx(0);
-  }, [query, commandPaletteOpen]);
+  }, [setCommandPaletteOpen]);
 
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setCommandPaletteOpen(!commandPaletteOpen);
+        if (commandPaletteOpen) {
+          closePalette();
+        } else {
+          setQuery('');
+          setSelectedIdx(0);
+          setCommandPaletteOpen(true);
+        }
       } else if (e.key === 'Escape' && commandPaletteOpen) {
-        setCommandPaletteOpen(false);
+        closePalette();
       } else if (commandPaletteOpen && filtered.length > 0) {
         if (e.key === 'ArrowDown') {
           e.preventDefault();
@@ -84,19 +146,20 @@ export function CommandPalette() {
         } else if (e.key === 'Enter') {
           e.preventDefault();
           filtered[selectedIdx]?.action();
-          setCommandPaletteOpen(false);
+          closePalette();
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [commandPaletteOpen, setCommandPaletteOpen, filtered, selectedIdx]);
+  }, [commandPaletteOpen, setCommandPaletteOpen, closePalette, filtered, selectedIdx]);
 
   React.useEffect(() => {
     if (commandPaletteOpen) {
-      setQuery('');
-      setTimeout(() => inputRef.current?.focus(), 40);
+      const id = window.setTimeout(() => inputRef.current?.focus(), 40);
+      return () => window.clearTimeout(id);
     }
+    return undefined;
   }, [commandPaletteOpen]);
 
   return (
@@ -113,7 +176,7 @@ export function CommandPalette() {
             initial="initial"
             animate="animate"
             exit="exit"
-            onClick={() => setCommandPaletteOpen(false)}
+            onClick={closePalette}
             className="fixed inset-0 bg-[var(--backdrop)]"
           />
           <motion.div
@@ -128,7 +191,10 @@ export function CommandPalette() {
               <input
                 ref={inputRef}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setSelectedIdx(0);
+                }}
                 placeholder="Jump to a page or toggle theme…"
                 aria-label="Command search"
                 className="w-full bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none"
@@ -152,7 +218,7 @@ export function CommandPalette() {
                     onMouseEnter={() => setSelectedIdx(idx)}
                     onClick={() => {
                       item.action();
-                      setCommandPaletteOpen(false);
+                      closePalette();
                     }}
                     className={cn(
                       'flex w-full items-center gap-3 rounded-[9px] px-3 py-2.5 text-left text-sm transition-colors',
@@ -161,7 +227,11 @@ export function CommandPalette() {
                         : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-secondary)]/70',
                     )}
                   >
-                    <span className={idx === selectedIdx ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)]'}>
+                    <span
+                      className={
+                        idx === selectedIdx ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)]'
+                      }
+                    >
                       {item.icon}
                     </span>
                     <span className="flex-1 font-medium">{item.label}</span>
