@@ -1,4 +1,4 @@
-name: CI & Security Checks
+name: CI & Quality Checks
 
 on:
   pull_request:
@@ -17,10 +17,10 @@ jobs:
         working-directory: frontend
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm
@@ -28,6 +28,12 @@ jobs:
 
       - name: Install dependencies cleanly
         run: npm ci
+
+      - name: Check code formatting
+        run: npm run format:check
+
+      - name: Lint frontend, functions, tests, and scripts
+        run: npm run lint
 
       - name: Typecheck frontend and Pages Functions
         run: npm run typecheck
@@ -45,7 +51,7 @@ jobs:
       - name: Build frontend production bundle
         run: npm run build
 
-      - name: Run automated security regression tests
+      - name: Run unit, integration, and security regression tests
         run: npm test
 
       - name: Validate generated PWA artifacts
