@@ -33,11 +33,7 @@ function GoogleGlyph() {
   );
 }
 
-const HEATMAP_CELLS = [
-  1, 2, 0, 3, 2, 4, 2,
-  2, 3, 1, 4, 3, 2, 1,
-  0, 2, 3, 2, 4, 3, 2,
-];
+const HEATMAP_CELLS = [1, 2, 0, 3, 2, 4, 2, 2, 3, 1, 4, 3, 2, 1, 0, 2, 3, 2, 4, 3, 2];
 
 const HEATMAP_COLORS: Record<number, string> = {
   0: 'var(--panel-heat-0)',
@@ -88,11 +84,11 @@ export function AuthPage() {
             <h1 className="font-display text-[40px] leading-[1.06] font-semibold tracking-[-0.025em] text-[var(--panel-ink)] xl:text-[48px]">
               Plan clearly.
               <br />
-              Execute with{' '}
-              <span className="text-[var(--voltage)]">precision.</span>
+              Execute with <span className="text-[var(--voltage)]">precision.</span>
             </h1>
             <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--panel-ink-secondary)]">
-              One structured workspace for daily tasks, scheduled deadlines, subject timers, focus sessions, and real progress analytics.
+              One structured workspace for daily tasks, scheduled deadlines, subject timers, focus
+              sessions, and real progress analytics.
             </p>
           </motion.div>
         </div>
@@ -144,12 +140,16 @@ export function AuthPage() {
                     </span>
                     <span
                       className={`flex-1 truncate text-xs ${
-                        item.done ? 'text-[var(--panel-ink-muted)] line-through' : 'text-[var(--panel-ink)]'
+                        item.done
+                          ? 'text-[var(--panel-ink-muted)] line-through'
+                          : 'text-[var(--panel-ink)]'
                       }`}
                     >
                       {item.label}
                     </span>
-                    <span className="font-mono-tech text-[9.5px] text-[var(--panel-ink-muted)]">{item.tag}</span>
+                    <span className="font-mono-tech text-[9.5px] text-[var(--panel-ink-muted)]">
+                      {item.tag}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -164,8 +164,21 @@ export function AuthPage() {
                     <span className="h-1.5 w-1.5 rounded-full bg-[var(--voltage)]" />
                   </div>
                   <div className="mt-2.5 flex items-center gap-3">
-                    <svg width="42" height="42" viewBox="0 0 44 44" className="shrink-0" aria-hidden="true">
-                      <circle cx="22" cy="22" r="17" fill="none" stroke="var(--panel-deep)" strokeWidth="4" />
+                    <svg
+                      width="42"
+                      height="42"
+                      viewBox="0 0 44 44"
+                      className="shrink-0"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx="22"
+                        cy="22"
+                        r="17"
+                        fill="none"
+                        stroke="var(--panel-deep)"
+                        strokeWidth="4"
+                      />
                       <circle
                         cx="22"
                         cy="22"
@@ -249,14 +262,21 @@ export function AuthPage() {
             Student Productivity
           </p>
           <h1 className="mt-1.5 font-display text-[26px] leading-[1.1] font-semibold">
-            Plan clearly. Execute with{' '}
-            <span className="text-[var(--voltage)]">precision.</span>
+            Plan clearly. Execute with <span className="text-[var(--voltage)]">precision.</span>
           </h1>
           <div className="mt-4 flex flex-wrap gap-1.5 font-mono-tech text-[9.5px] tracking-[0.08em] text-[var(--panel-ink-secondary)] uppercase">
-            <span className="rounded-[4px] border border-[var(--panel-border)] bg-[var(--panel-surface)] px-2 py-1">Tasks</span>
-            <span className="rounded-[4px] border border-[var(--panel-border)] bg-[var(--panel-surface)] px-2 py-1">Timer</span>
-            <span className="rounded-[4px] border border-[var(--panel-border)] bg-[var(--panel-surface)] px-2 py-1">Routines</span>
-            <span className="rounded-[4px] border border-[var(--panel-border)] bg-[var(--panel-surface)] px-2 py-1">Analytics</span>
+            <span className="rounded-[4px] border border-[var(--panel-border)] bg-[var(--panel-surface)] px-2 py-1">
+              Tasks
+            </span>
+            <span className="rounded-[4px] border border-[var(--panel-border)] bg-[var(--panel-surface)] px-2 py-1">
+              Timer
+            </span>
+            <span className="rounded-[4px] border border-[var(--panel-border)] bg-[var(--panel-surface)] px-2 py-1">
+              Routines
+            </span>
+            <span className="rounded-[4px] border border-[var(--panel-border)] bg-[var(--panel-surface)] px-2 py-1">
+              Analytics
+            </span>
           </div>
         </motion.div>
 
@@ -274,7 +294,8 @@ export function AuthPage() {
               Welcome to <span className="font-brand tracking-[0px]">TASKBOARD.</span>
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
-              Sign in with Google to open your planner, focus timer, routines, and personal progress record.
+              Sign in with Google to open your planner, focus timer, routines, and personal progress
+              record.
             </p>
           </div>
 
@@ -301,7 +322,8 @@ export function AuthPage() {
               <div className="mt-5 flex items-start gap-2.5 border-t border-[var(--border-subtle)] pt-4 text-xs leading-relaxed text-[var(--ink-secondary)]">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink)]" />
                 <span>
-                  Passwordless sign-in via Google. Your personal records stay private to your account.
+                  Passwordless sign-in via Google. Your personal records stay private to your
+                  account.
                 </span>
               </div>
             </div>

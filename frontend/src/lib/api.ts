@@ -35,7 +35,9 @@ export function shouldRetryApiError(failureCount: number, error: unknown): boole
     if (error.status >= 400 && error.status < 500) {
       return false;
     }
-    return error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504;
+    return (
+      error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504
+    );
   }
   return false;
 }

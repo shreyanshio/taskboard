@@ -3,7 +3,10 @@ import { apiRequest, buildRestQuery } from '@/lib/api';
 
 export const notesService = {
   async get(): Promise<QuickNote | null> {
-    const qs = buildRestQuery([['select', 'id,content,updated_at'], ['limit', 1]]);
+    const qs = buildRestQuery([
+      ['select', 'id,content,updated_at'],
+      ['limit', 1],
+    ]);
     const rows = await apiRequest<QuickNote[]>(`/api/rest/quick_notes${qs}`);
     return rows[0] ?? null;
   },

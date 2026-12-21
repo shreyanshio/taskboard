@@ -12,7 +12,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       aria-invalid={hasError ? 'true' : props['aria-invalid']}
       className={cn(
         'h-10.5 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors duration-150 focus:border-[var(--primary)] focus:bg-[var(--input-focus-bg)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]/25 disabled:cursor-not-allowed disabled:opacity-50',
-        hasError && 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[var(--danger)]/20',
+        hasError &&
+          'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[var(--danger)]/20',
         className,
       )}
       {...props}
@@ -32,7 +33,8 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       aria-invalid={hasError ? 'true' : props['aria-invalid']}
       className={cn(
         'min-h-[96px] w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] p-3 text-sm leading-relaxed text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors duration-150 focus:border-[var(--primary)] focus:bg-[var(--input-focus-bg)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]/25 disabled:cursor-not-allowed disabled:opacity-50',
-        hasError && 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[var(--danger)]/20',
+        hasError &&
+          'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[var(--danger)]/20',
         className,
       )}
       {...props}
@@ -52,7 +54,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       aria-invalid={hasError ? 'true' : props['aria-invalid']}
       className={cn(
         'h-10.5 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] transition-colors duration-150 focus:border-[var(--primary)] focus:bg-[var(--input-focus-bg)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]/25 disabled:cursor-not-allowed disabled:opacity-50',
-        hasError && 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[var(--danger)]/20',
+        hasError &&
+          'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[var(--danger)]/20',
         className,
       )}
       {...props}
@@ -85,10 +88,7 @@ export function FormField({
   return (
     <div className={cn('space-y-1.5', className)}>
       <div className="flex items-center justify-between gap-2">
-        <label
-          htmlFor={htmlFor}
-          className="block text-xs font-medium text-[var(--ink-secondary)]"
-        >
+        <label htmlFor={htmlFor} className="block text-xs font-medium text-[var(--ink-secondary)]">
           {label}
         </label>
         {rightSlot}

@@ -301,7 +301,12 @@ export const useStudyStore = create<StudyState>((set, get) => ({
     const nextTimer = isActive ? null : activeTimer;
     saveLocal(userId, updated);
     set({ subjects: updated, activeTimer: nextTimer, syncing: true });
-    if (isActive) ensureTimersRunning(() => get().tick(), () => void get().syncToCloud(), false);
+    if (isActive)
+      ensureTimersRunning(
+        () => get().tick(),
+        () => void get().syncToCloud(),
+        false,
+      );
     try {
       const profile = await studyService.syncMetadata({
         study_subjects: updated.map(({ id: sId, name: sName, color }) => ({
@@ -384,7 +389,11 @@ export const useStudyStore = create<StudyState>((set, get) => ({
 
   clearOnLogout: () => {
     const prevUserId = get().userId;
-    ensureTimersRunning(() => {}, () => {}, false);
+    ensureTimersRunning(
+      () => {},
+      () => {},
+      false,
+    );
     _syncInFlight = false;
     if (prevUserId) {
       try {

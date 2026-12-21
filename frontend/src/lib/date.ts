@@ -30,7 +30,11 @@ export function todayDateKey(): string {
 export function yesterdayDateKey(): string {
   const today = zonedDateParts(new Date());
   const yesterday = new Date(Date.UTC(today.year, today.month - 1, today.day - 1));
-  return calendarDateKey(yesterday.getUTCFullYear(), yesterday.getUTCMonth() + 1, yesterday.getUTCDate());
+  return calendarDateKey(
+    yesterday.getUTCFullYear(),
+    yesterday.getUTCMonth() + 1,
+    yesterday.getUTCDate(),
+  );
 }
 
 export function formatTime12h(timeStr: string | null | undefined): string {
@@ -50,11 +54,13 @@ export function formatReadableDate(dateKey: string): string {
 }
 
 export function getGreeting(): string {
-  const hour = Number(new Intl.DateTimeFormat('en-US', {
-    timeZone: APP_TIME_ZONE,
-    hour: '2-digit',
-    hourCycle: 'h23',
-  }).format(new Date()));
+  const hour = Number(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: APP_TIME_ZONE,
+      hour: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date()),
+  );
   if (hour < 12) return 'Good morning';
   if (hour < 17) return 'Good afternoon';
   return 'Good evening';

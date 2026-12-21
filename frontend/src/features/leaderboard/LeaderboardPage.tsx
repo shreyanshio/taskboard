@@ -22,11 +22,7 @@ export function LeaderboardPage() {
     range === 'today' || range === 'yesterday' || range === 'all' ? range : 'today';
 
   const dateParam =
-    range === 'today'
-      ? todayDateKey()
-      : range === 'yesterday'
-        ? yesterdayDateKey()
-        : range;
+    range === 'today' ? todayDateKey() : range === 'yesterday' ? yesterdayDateKey() : range;
 
   const { data: rows = [], isLoading, isError, refetch } = useLeaderboardQuery(dateParam);
   const isAll = dateParam === 'all';

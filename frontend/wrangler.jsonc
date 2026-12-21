@@ -6,7 +6,7 @@
   "services": [
     {
       "binding": "RATE_LIMITER",
-      "service": "taskboard-rate-limiter"
-    }
-  ]
+      "service": "taskboard-rate-limiter",
+    },
+  ],
 }

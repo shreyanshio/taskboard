@@ -19,10 +19,7 @@ import { getInitials } from '@/lib/utils';
 export function AboutUpdatesPage() {
   const [avatarFailed, setAvatarFailed] = React.useState(false);
 
-  const safeAvatarUrl = React.useMemo(
-    () => sanitizeImageUrl(DEVELOPER_AVATAR_URL),
-    [],
-  );
+  const safeAvatarUrl = React.useMemo(() => sanitizeImageUrl(DEVELOPER_AVATAR_URL), []);
   const showAvatarImage = Boolean(safeAvatarUrl && !avatarFailed);
   const initials = getInitials(DEVELOPER_NAME);
 

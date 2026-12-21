@@ -152,7 +152,9 @@ export function AppShell() {
         className={cn(
           'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] transition-[width,transform] duration-200 ease-out',
           sidebarCollapsed ? 'lg:w-[74px]' : 'lg:w-[252px]',
-          mobileNavOpen ? 'w-[272px] translate-x-0' : 'w-[272px] -translate-x-full lg:translate-x-0',
+          mobileNavOpen
+            ? 'w-[272px] translate-x-0'
+            : 'w-[272px] -translate-x-full lg:translate-x-0',
         )}
       >
         {/* Brand Header */}
@@ -215,7 +217,10 @@ export function AppShell() {
                   {group.label}
                 </div>
               ) : (
-                <div className="mx-auto mb-2 h-px w-6 bg-[var(--sidebar-border)]" aria-hidden="true" />
+                <div
+                  className="mx-auto mb-2 h-px w-6 bg-[var(--sidebar-border)]"
+                  aria-hidden="true"
+                />
               )}
               <div className="space-y-1">
                 {group.items.map((item) => {
@@ -230,7 +235,9 @@ export function AppShell() {
                       className={({ isActive }) =>
                         cn(
                           'relative flex min-h-[44px] items-center rounded-[8px] text-[13.5px] font-medium transition-colors duration-150 touch-manipulation lg:h-10 lg:min-h-0',
-                          isCompactDesktop ? 'mx-auto w-11 justify-center px-0' : 'w-full gap-3 px-3',
+                          isCompactDesktop
+                            ? 'mx-auto w-11 justify-center px-0'
+                            : 'w-full gap-3 px-3',
                           isActive
                             ? 'bg-[var(--sidebar-surface)] text-[var(--sidebar-active-text)]'
                             : 'text-[var(--sidebar-text-muted)] hover:bg-[var(--sidebar-hover)] hover:text-[var(--sidebar-text)]',
@@ -247,7 +254,10 @@ export function AppShell() {
                             />
                           )}
                           <Icon
-                            className={cn('h-[17px] w-[17px] shrink-0', isActive && 'text-[var(--voltage)]')}
+                            className={cn(
+                              'h-[17px] w-[17px] shrink-0',
+                              isActive && 'text-[var(--voltage)]',
+                            )}
                             strokeWidth={1.8}
                           />
                           {!isCompactDesktop && (
@@ -309,11 +319,7 @@ export function AppShell() {
                       <span className="font-mono-tech text-[10px] font-medium text-[var(--ink-secondary)]">
                         Lv.{levelInfo.level}
                       </span>
-                      <ProgressIndicator
-                        value={xpPct}
-                        tone="voltage"
-                        height="thin"
-                      />
+                      <ProgressIndicator value={xpPct} tone="voltage" height="thin" />
                     </div>
                   ) : (
                     <div className="mt-0.5 truncate font-mono-tech text-[10px] text-[var(--ink-muted)]">
@@ -433,7 +439,10 @@ export function AppShell() {
           </div>
         </header>
 
-        <main id="main-content" className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:py-8 lg:px-8">
+        <main
+          id="main-content"
+          className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:py-8 lg:px-8"
+        >
           <Outlet />
         </main>
       </div>

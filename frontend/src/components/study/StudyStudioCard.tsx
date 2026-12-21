@@ -53,7 +53,11 @@ export function StudyStudioCard({ selectedSubjectId }: StudyStudioCardProps) {
           />
           {isFocusedRunning ? 'Active Session' : focusedSubject ? 'Standby' : 'No Subject'}
         </span>
-        {syncing && <span className="font-mono-tech text-[10px] text-[var(--panel-ink-secondary)]">Syncing…</span>}
+        {syncing && (
+          <span className="font-mono-tech text-[10px] text-[var(--panel-ink-secondary)]">
+            Syncing…
+          </span>
+        )}
       </div>
 
       <div className="relative my-4 flex items-center justify-center">

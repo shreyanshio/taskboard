@@ -19,9 +19,7 @@ export const studyService = {
     });
   },
 
-  startSession(payload: {
-    subject_id: string | number;
-  }): Promise<UserProfile> {
+  startSession(payload: { subject_id: string | number }): Promise<UserProfile> {
     return apiRequest<UserProfile>('/api/study/sessions/start', {
       method: 'POST',
       body: JSON.stringify({ subject_id: payload.subject_id }),
@@ -45,7 +43,9 @@ export const studyService = {
   resetDay(subjectId?: string | number | null): Promise<UserProfile> {
     return apiRequest<UserProfile>('/api/study/reset', {
       method: 'POST',
-      body: JSON.stringify(subjectId !== undefined && subjectId !== null ? { subject_id: subjectId } : {}),
+      body: JSON.stringify(
+        subjectId !== undefined && subjectId !== null ? { subject_id: subjectId } : {},
+      ),
     });
   },
 

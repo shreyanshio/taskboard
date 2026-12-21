@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format, subDays } from 'date-fns';
 import { toast } from 'sonner';
-import { tasksService, type CreateTaskPayload, type UpdateTaskPayload } from '@/services/tasks.service';
+import {
+  tasksService,
+  type CreateTaskPayload,
+  type UpdateTaskPayload,
+} from '@/services/tasks.service';
 import { notesService } from '@/services/notes.service';
 import { studyService } from '@/services/study.service';
 import { routinesService } from '@/services/routines.service';
@@ -90,7 +94,9 @@ export function useDeleteTask() {
       return { id, snapshot };
     },
     onSuccess: ({ id, snapshot }) => {
-      qc.setQueryData<Task[]>(queryKeys.tasks, (old) => (old ? old.filter((t) => t.id !== id) : []));
+      qc.setQueryData<Task[]>(queryKeys.tasks, (old) =>
+        old ? old.filter((t) => t.id !== id) : [],
+      );
       toast.success('Task deleted', {
         action: snapshot
           ? {
@@ -180,9 +186,7 @@ export function useUpdateStudySessionDuration() {
     onSuccess: (result) => {
       // Update exact edited session in cache immediately after DB confirmation
       qc.setQueryData<StudySession[]>(queryKeys.studySessions, (old) =>
-        old
-          ? old.map((s) => (s.id === result.session.id ? result.session : s))
-          : [result.session],
+        old ? old.map((s) => (s.id === result.session.id ? result.session : s)) : [result.session],
       );
       // Hydrate updated profile totals & subject counters without resetting unrelated state
       useStudyStore.getState().hydrateFromProfile(result.profile, true);
@@ -272,9 +276,7 @@ export function computeLevel(tasks: Task[]): {
 
 export function computeFocusScore(tasksToday: Task[], studySecondsToday: number): number {
   const taskPart =
-    tasksToday.length > 0
-      ? (tasksToday.filter((t) => t.done).length / tasksToday.length) * 60
-      : 0;
+    tasksToday.length > 0 ? (tasksToday.filter((t) => t.done).length / tasksToday.length) * 60 : 0;
   const studyPart = Math.min(studySecondsToday / 14400, 1) * 40;
   return Math.min(Math.round(taskPart + studyPart), 100);
 }

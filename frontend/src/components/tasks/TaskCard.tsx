@@ -59,7 +59,9 @@ export const TaskCard = React.memo(function TaskCard({
           <AnimatedCheck
             checked={task.done}
             onClick={() => onToggleDone(task)}
-            aria-label={task.done ? `Mark "${task.title}" pending` : `Mark "${task.title}" complete`}
+            aria-label={
+              task.done ? `Mark "${task.title}" pending` : `Mark "${task.title}" complete`
+            }
           />
         </div>
 
@@ -82,7 +84,8 @@ export const TaskCard = React.memo(function TaskCard({
                 title={task.pinned ? 'Unpin task' : 'Pin task'}
                 className={cn(
                   'flex h-7.5 w-7.5 items-center justify-center rounded-[6px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-secondary)] hover:text-[var(--ink)] active:scale-95',
-                  task.pinned && 'bg-[var(--voltage)] text-[var(--accent-fg)] hover:bg-[var(--voltage)] hover:text-[var(--accent-fg)]',
+                  task.pinned &&
+                    'bg-[var(--voltage)] text-[var(--accent-fg)] hover:bg-[var(--voltage)] hover:text-[var(--accent-fg)]',
                 )}
               >
                 <Pin className="h-3.5 w-3.5" />
@@ -123,7 +126,9 @@ export const TaskCard = React.memo(function TaskCard({
             <Badge>
               <CategoryBadgeContent category={task.category} />
             </Badge>
-            <span className="font-mono-tech text-[10.5px] text-[var(--ink-muted)]">{task.date}</span>
+            <span className="font-mono-tech text-[10.5px] text-[var(--ink-muted)]">
+              {task.date}
+            </span>
             {task.time && (
               <span className="inline-flex items-center gap-1 font-mono-tech text-[10.5px] text-[var(--ink-secondary)]">
                 <Clock className="h-3 w-3" />
@@ -131,7 +136,11 @@ export const TaskCard = React.memo(function TaskCard({
               </span>
             )}
             {task.done && <Badge variant="carbon">Completed</Badge>}
-            {isInProgress && <Badge variant="steel">In progress · {doneCount}/{subtasks.length}</Badge>}
+            {isInProgress && (
+              <Badge variant="steel">
+                In progress · {doneCount}/{subtasks.length}
+              </Badge>
+            )}
             {task.pinned && <Badge variant="voltage">Pinned</Badge>}
             {isOverdue && <Badge variant="danger">Overdue</Badge>}
           </div>

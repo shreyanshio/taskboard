@@ -98,7 +98,10 @@ export function TaskComposer({ onCreate, defaultDate }: TaskComposerProps) {
         >
           <span>{expanded ? 'Fewer options' : 'Notes & schedule'}</span>
           <ChevronDown
-            className={cn('h-3.5 w-3.5 transition-transform duration-150', expanded && 'rotate-180')}
+            className={cn(
+              'h-3.5 w-3.5 transition-transform duration-150',
+              expanded && 'rotate-180',
+            )}
           />
         </button>
       </div>
@@ -177,7 +180,9 @@ export function TaskComposer({ onCreate, defaultDate }: TaskComposerProps) {
               id="task-composer-desc"
               className="min-h-[68px] py-2.5"
               rows={2}
-              placeholder={'Context or checklist:\n- Read chapter summary\n- Complete practice problems'}
+              placeholder={
+                'Context or checklist:\n- Read chapter summary\n- Complete practice problems'
+              }
               {...form.register('description')}
             />
           </FormField>

@@ -30,12 +30,7 @@ export function StudySessionHistoryCard() {
   const activeSessionId = useStudyStore((s) => s.activeTimer?.session_id ?? null);
   const prevActiveIdRef = React.useRef<string | null>(activeSessionId);
 
-  const {
-    data: sessions = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useStudySessionsQuery(50);
+  const { data: sessions = [], isLoading, isError, refetch } = useStudySessionsQuery(50);
   const updateDuration = useUpdateStudySessionDuration();
 
   const [editingSession, setEditingSession] = React.useState<StudySession | null>(null);
@@ -147,13 +142,9 @@ export function StudySessionHistoryCard() {
             {sessions.map((session) => {
               const dateLabel = formatShortStudyDate(session.study_date);
               const clockRange = formatSessionClockRange(session.started_at, session.ended_at);
-              const isEditable =
-                session.status === 'completed' || session.status === 'interrupted';
+              const isEditable = session.status === 'completed' || session.status === 'interrupted';
               return (
-                <div
-                  key={session.id}
-                  className="flex items-center justify-between gap-3 py-2.5"
-                >
+                <div key={session.id} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="flex min-w-0 items-start gap-2.5">
                     <span
                       className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
@@ -273,9 +264,7 @@ export function StudySessionHistoryCard() {
             <div className="flex items-center justify-between rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs">
               <span className="text-[var(--ink-secondary)]">Updated total</span>
               <span className="font-mono-tech font-semibold tabular-nums text-[var(--ink)]">
-                {previewValidation.ok
-                  ? formatStudyDuration(previewValidation.totalSeconds)
-                  : '—'}
+                {previewValidation.ok ? formatStudyDuration(previewValidation.totalSeconds) : '—'}
               </span>
             </div>
 

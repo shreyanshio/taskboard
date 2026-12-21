@@ -68,25 +68,19 @@ export function AppRouter() {
     <BrowserRouter>
       <React.Suspense fallback={<RouteLoader />}>
         <Routes>
-          <Route
-            path="/auth"
-            element={isAuthed ? <Navigate to="/" replace /> : <AuthPage />}
-          />
-          <Route
-            path="/leaderboard"
-            element={isAuthed ? <AppShell /> : <PublicLeaderboardShell />}
-          >
+          <Route path="/auth" element={isAuthed ? <Navigate to="/" replace /> : <AuthPage />} />
+          <Route path="/leaderboard" element={isAuthed ? <AppShell /> : <PublicLeaderboardShell />}>
             <Route index element={<LeaderboardPage />} />
           </Route>
           <Route
             path="/about"
-            element={isAuthed ? <AppShell /> : <PublicLeaderboardShell subtitle="About & Updates" />}
+            element={
+              isAuthed ? <AppShell /> : <PublicLeaderboardShell subtitle="About & Updates" />
+            }
           >
             <Route index element={<AboutUpdatesPage />} />
           </Route>
-          <Route
-            element={isAuthed ? <AppShell /> : <Navigate to="/auth" replace />}
-          >
+          <Route element={isAuthed ? <AppShell /> : <Navigate to="/auth" replace />}>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/study" element={<StudyPage />} />

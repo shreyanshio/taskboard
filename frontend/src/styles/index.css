@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* ═══════════════════════════════════════════════════════════════
    TASKBOARD — CARBON / VOLTAGE DESIGN SYSTEM
@@ -8,101 +8,101 @@
    ═══════════════════════════════════════════════════════════════ */
 
 :root,
-[data-theme="dark"] {
+[data-theme='dark'] {
   color-scheme: dark;
 
   --carbon: #111418;
-  --graphite: #252C33;
-  --voltage: #D6F25A;
-  --ivory: #F1F3ED;
-  --steel: #69757F;
+  --graphite: #252c33;
+  --voltage: #d6f25a;
+  --ivory: #f1f3ed;
+  --steel: #69757f;
 
-  --bg: #0C1012;
-  --surface: #12191C;
+  --bg: #0c1012;
+  --surface: #12191c;
   --surface-secondary: #182126;
-  --elevated: #202A2F;
-  --elevated-hover: #27343A;
-  --border: #2B383D;
+  --elevated: #202a2f;
+  --elevated-hover: #27343a;
+  --border: #2b383d;
   --border-strong: #405057;
   --border-subtle: rgba(64, 80, 87, 0.55);
 
-  --sidebar-bg: #090D0F;
-  --sidebar-surface: #131B1F;
-  --sidebar-elevated: #1E292D;
-  --sidebar-border: #202C30;
-  --sidebar-text: #EEF2E9;
-  --sidebar-text-muted: #9AA7A1;
-  --sidebar-hover: #1E292D;
-  --sidebar-active-text: #EEF2E9;
+  --sidebar-bg: #090d0f;
+  --sidebar-surface: #131b1f;
+  --sidebar-elevated: #1e292d;
+  --sidebar-border: #202c30;
+  --sidebar-text: #eef2e9;
+  --sidebar-text-muted: #9aa7a1;
+  --sidebar-hover: #1e292d;
+  --sidebar-active-text: #eef2e9;
 
-  --ink: #EEF2E9;
-  --ink-secondary: #B0BBB6;
-  --ink-muted: #8C9992;
+  --ink: #eef2e9;
+  --ink-secondary: #b0bbb6;
+  --ink-muted: #8c9992;
 
-  --accent: #D6F25A;
+  --accent: #d6f25a;
   --accent-fg: #111418;
-  --accent-soft: rgba(214, 242, 90, 0.10);
-  --accent-border: rgba(214, 242, 90, 0.30);
-  --accent-text: #D6F25A;
+  --accent-soft: rgba(214, 242, 90, 0.1);
+  --accent-border: rgba(214, 242, 90, 0.3);
+  --accent-text: #d6f25a;
 
-  --primary: #D6F25A;
+  --primary: #d6f25a;
   --primary-fg: #111418;
-  --primary-hover: #DFF875;
-  --primary-border: #D6F25A;
+  --primary-hover: #dff875;
+  --primary-border: #d6f25a;
 
-  --active-pill-bg: #D6F25A;
+  --active-pill-bg: #d6f25a;
   --active-pill-fg: #111418;
-  --active-pill-border: #D6F25A;
+  --active-pill-border: #d6f25a;
 
-  --success: #8FD6A0;
+  --success: #8fd6a0;
   --success-soft: rgba(143, 214, 160, 0.12);
-  --success-border: rgba(143, 214, 160, 0.30);
-  --warning: #E7B96A;
+  --success-border: rgba(143, 214, 160, 0.3);
+  --warning: #e7b96a;
   --warning-soft: rgba(231, 185, 106, 0.12);
-  --warning-border: rgba(231, 185, 106, 0.30);
-  --danger: #F07D72;
+  --warning-border: rgba(231, 185, 106, 0.3);
+  --danger: #f07d72;
   --danger-soft: rgba(240, 125, 114, 0.12);
   --danger-border: rgba(240, 125, 114, 0.32);
-  --info: #8EB9C7;
+  --info: #8eb9c7;
   --info-soft: rgba(142, 185, 199, 0.12);
-  --info-border: rgba(142, 185, 199, 0.30);
+  --info-border: rgba(142, 185, 199, 0.3);
 
   /* Theme-aware Carbon panel surfaces */
-  --panel-deep: #090D0F;
-  --panel-bg: #12191C;
+  --panel-deep: #090d0f;
+  --panel-bg: #12191c;
   --panel-surface: #182126;
   --panel-surface-alt: #182126;
-  --panel-elevated: #202A2F;
-  --panel-border: #2B383D;
-  --panel-border-subtle: #202C30;
+  --panel-elevated: #202a2f;
+  --panel-border: #2b383d;
+  --panel-border-subtle: #202c30;
   --panel-border-strong: #405057;
-  --panel-ink: #EEF2E9;
-  --panel-ink-secondary: #B0BBB6;
-  --panel-ink-muted: #8C9992;
+  --panel-ink: #eef2e9;
+  --panel-ink-secondary: #b0bbb6;
+  --panel-ink-muted: #8c9992;
   --panel-heat-0: #172126;
-  --panel-heat-1: #3B4C2B;
-  --panel-heat-2: #657D35;
-  --panel-heat-3: #A3C34B;
-  --panel-heat-4: #D6F25A;
+  --panel-heat-1: #3b4c2b;
+  --panel-heat-2: #657d35;
+  --panel-heat-3: #a3c34b;
+  --panel-heat-4: #d6f25a;
 
   /* Overlays, dialogs, tooltips, toasts & inputs */
-  --modal-bg: #202A2F;
+  --modal-bg: #202a2f;
   --modal-border: #405057;
-  --tooltip-bg: #202A2F;
+  --tooltip-bg: #202a2f;
   --tooltip-border: #405057;
-  --tooltip-ink: #EEF2E9;
-  --toast-bg: #202A2F;
+  --tooltip-ink: #eef2e9;
+  --toast-bg: #202a2f;
   --toast-border: #405057;
   --input-focus-bg: #182126;
   --backdrop: rgba(6, 9, 11, 0.76);
-  --badge-carbon-bg: #202A2F;
+  --badge-carbon-bg: #202a2f;
   --badge-carbon-border: #405057;
 
-  --chart-1: #D6F25A;
-  --chart-2: #A8C4B4;
-  --chart-3: #E7B96A;
-  --chart-4: #B8A8DB;
-  --chart-5: #82A9B2;
+  --chart-1: #d6f25a;
+  --chart-2: #a8c4b4;
+  --chart-3: #e7b96a;
+  --chart-4: #b8a8db;
+  --chart-5: #82a9b2;
   --chart-cursor: rgba(238, 242, 233, 0.06);
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.34);
@@ -111,13 +111,13 @@
   --shadow-elevated: 0 24px 56px rgba(0, 0, 0, 0.62);
   --glass: rgba(12, 16, 18, 0.88);
   --grid-line: rgba(176, 187, 182, 0.09);
-  --focus-ring: rgba(214, 242, 90, 0.50);
+  --focus-ring: rgba(214, 242, 90, 0.5);
 
   --heat-0: #172126;
-  --heat-1: #3B4C2B;
-  --heat-2: #657D35;
-  --heat-3: #A3C34B;
-  --heat-4: #D6F25A;
+  --heat-1: #3b4c2b;
+  --heat-2: #657d35;
+  --heat-3: #a3c34b;
+  --heat-4: #d6f25a;
 
   --radius-sm: 6px;
   --radius-control: 8px;
@@ -131,120 +131,126 @@
   --z-toast: 60;
 }
 
-[data-theme="light"] {
+[data-theme='light'] {
   color-scheme: light;
 
   --carbon: #111418;
-  --graphite: #252C33;
-  --voltage: #D6F25A;
-  --ivory: #F1F3ED;
-  --steel: #69757F;
+  --graphite: #252c33;
+  --voltage: #d6f25a;
+  --ivory: #f1f3ed;
+  --steel: #69757f;
 
-  --bg: #F1F3ED;
-  --surface: #FAFBF7;
-  --surface-secondary: #E6E9E0;
-  --elevated: #FFFFFF;
-  --elevated-hover: #ECEFE7;
-  --border: #D4D9CF;
-  --border-strong: #B9C0B3;
+  --bg: #f1f3ed;
+  --surface: #fafbf7;
+  --surface-secondary: #e6e9e0;
+  --elevated: #ffffff;
+  --elevated-hover: #ecefe7;
+  --border: #d4d9cf;
+  --border-strong: #b9c0b3;
   --border-subtle: rgba(212, 217, 207, 0.78);
 
-  --sidebar-bg: #E6E9E0;
+  --sidebar-bg: #e6e9e0;
   --sidebar-surface: #111418;
-  --sidebar-elevated: #252C33;
-  --sidebar-border: #CDD3C7;
+  --sidebar-elevated: #252c33;
+  --sidebar-border: #cdd3c7;
   --sidebar-text: #111418;
-  --sidebar-text-muted: #525D67;
-  --sidebar-hover: rgba(236, 239, 231, 0.70);
-  --sidebar-active-text: #F1F3ED;
+  --sidebar-text-muted: #525d67;
+  --sidebar-hover: rgba(236, 239, 231, 0.7);
+  --sidebar-active-text: #f1f3ed;
 
   --ink: #111418;
-  --ink-secondary: #4E5A64;
-  --ink-muted: #5C6771;
+  --ink-secondary: #4e5a64;
+  --ink-muted: #5c6771;
 
-  --accent: #D6F25A;
+  --accent: #d6f25a;
   --accent-fg: #111418;
   --accent-soft: rgba(214, 242, 90, 0.38);
   --accent-border: rgba(17, 20, 24, 0.18);
   --accent-text: #111418;
 
   --primary: #111418;
-  --primary-fg: #F1F3ED;
-  --primary-hover: #252C33;
+  --primary-fg: #f1f3ed;
+  --primary-hover: #252c33;
   --primary-border: #111418;
 
   --active-pill-bg: #111418;
-  --active-pill-fg: #D6F25A;
+  --active-pill-fg: #d6f25a;
   --active-pill-border: #111418;
 
-  --success: #2E6F40;
-  --success-soft: rgba(46, 111, 64, 0.10);
+  --success: #2e6f40;
+  --success-soft: rgba(46, 111, 64, 0.1);
   --success-border: rgba(46, 111, 64, 0.28);
-  --warning: #8A5E14;
-  --warning-soft: rgba(138, 94, 20, 0.10);
+  --warning: #8a5e14;
+  --warning-soft: rgba(138, 94, 20, 0.1);
   --warning-border: rgba(138, 94, 20, 0.28);
-  --danger: #B94035;
-  --danger-soft: rgba(185, 64, 53, 0.10);
+  --danger: #b94035;
+  --danger-soft: rgba(185, 64, 53, 0.1);
   --danger-border: rgba(185, 64, 53, 0.35);
   --info: #316475;
-  --info-soft: rgba(49, 100, 117, 0.10);
+  --info-soft: rgba(49, 100, 117, 0.1);
   --info-border: rgba(49, 100, 117, 0.28);
 
   /* Preserve existing Carbon panel visuals identically in light mode */
   --panel-deep: #111418;
   --panel-bg: #111418;
-  --panel-surface: #171C21;
-  --panel-surface-alt: #1D2329;
-  --panel-elevated: #252C33;
-  --panel-border: #2C353E;
-  --panel-border-subtle: #252C33;
-  --panel-border-strong: #3C4650;
-  --panel-ink: #F1F3ED;
-  --panel-ink-secondary: #9CA7B1;
-  --panel-ink-muted: #8E9AA4;
-  --panel-heat-0: #1D2329;
-  --panel-heat-1: #353F1D;
-  --panel-heat-2: #5D7024;
-  --panel-heat-3: #99B536;
-  --panel-heat-4: #D6F25A;
+  --panel-surface: #171c21;
+  --panel-surface-alt: #1d2329;
+  --panel-elevated: #252c33;
+  --panel-border: #2c353e;
+  --panel-border-subtle: #252c33;
+  --panel-border-strong: #3c4650;
+  --panel-ink: #f1f3ed;
+  --panel-ink-secondary: #9ca7b1;
+  --panel-ink-muted: #8e9aa4;
+  --panel-heat-0: #1d2329;
+  --panel-heat-1: #353f1d;
+  --panel-heat-2: #5d7024;
+  --panel-heat-3: #99b536;
+  --panel-heat-4: #d6f25a;
 
-  --modal-bg: #FAFBF7;
-  --modal-border: #D4D9CF;
+  --modal-bg: #fafbf7;
+  --modal-border: #d4d9cf;
   --tooltip-bg: #111418;
   --tooltip-border: #303942;
-  --tooltip-ink: #F1F3ED;
-  --toast-bg: #FAFBF7;
-  --toast-border: #D4D9CF;
-  --input-focus-bg: #FFFFFF;
+  --tooltip-ink: #f1f3ed;
+  --toast-bg: #fafbf7;
+  --toast-border: #d4d9cf;
+  --input-focus-bg: #ffffff;
   --backdrop: rgba(8, 10, 13, 0.72);
   --badge-carbon-bg: #111418;
-  --badge-carbon-border: #2C353E;
+  --badge-carbon-border: #2c353e;
 
   --chart-1: #111418;
-  --chart-2: #69757F;
-  --chart-3: #A9C236;
-  --chart-4: #252C33;
-  --chart-5: #9CA6AE;
+  --chart-2: #69757f;
+  --chart-3: #a9c236;
+  --chart-4: #252c33;
+  --chart-5: #9ca6ae;
   --chart-cursor: rgba(17, 20, 24, 0.05);
 
   --shadow-xs: 0 1px 2px rgba(17, 20, 24, 0.05);
   --shadow-card: 0 1px 3px rgba(17, 20, 24, 0.05), 0 4px 12px rgba(17, 20, 24, 0.025);
   --shadow-popover: 0 12px 28px rgba(17, 20, 24, 0.11), 0 2px 6px rgba(17, 20, 24, 0.04);
   --shadow-elevated: 0 22px 48px rgba(17, 20, 24, 0.16), 0 4px 12px rgba(17, 20, 24, 0.05);
-  --glass: rgba(241, 243, 237, 0.90);
+  --glass: rgba(241, 243, 237, 0.9);
   --grid-line: rgba(17, 20, 24, 0.08);
   --focus-ring: rgba(17, 20, 24, 0.45);
 
-  --heat-0: #E3E6DE;
-  --heat-1: #CEDC7E;
-  --heat-2: #B3CA41;
+  --heat-0: #e3e6de;
+  --heat-1: #cedc7e;
+  --heat-2: #b3ca41;
   --heat-3: #637320;
   --heat-4: #111418;
 }
 
 @layer base {
   html {
-    font-family: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family:
+      'IBM Plex Sans',
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      sans-serif;
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
     text-rendering: optimizeLegibility;
@@ -260,7 +266,9 @@
     overflow-x: hidden;
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
-    transition: background-color 180ms ease, color 180ms ease;
+    transition:
+      background-color 180ms ease,
+      color 180ms ease;
   }
 
   :focus-visible {
@@ -268,30 +276,32 @@
     outline-offset: 2px;
   }
 
-  [data-theme="light"] :focus-visible {
+  [data-theme='light'] :focus-visible {
     outline-color: var(--carbon);
   }
 
-  [data-theme="dark"] input,
-  [data-theme="dark"] select,
-  [data-theme="dark"] textarea {
+  [data-theme='dark'] input,
+  [data-theme='dark'] select,
+  [data-theme='dark'] textarea {
     color-scheme: dark;
   }
 
-  [data-theme="light"] input,
-  [data-theme="light"] select,
-  [data-theme="light"] textarea {
+  [data-theme='light'] input,
+  [data-theme='light'] select,
+  [data-theme='light'] textarea {
     color-scheme: light;
   }
 
   button:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]),
+  [role='button']:not([aria-disabled='true']),
   a[href] {
     cursor: pointer;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
+    *,
+    *::before,
+    *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
@@ -341,14 +351,14 @@
   background-size: 40px 40px;
 }
 
-[data-theme="light"] .bg-surface-grid {
+[data-theme='light'] .bg-surface-grid {
   background-image:
     linear-gradient(to right, rgba(17, 20, 24, 0.04) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(17, 20, 24, 0.04) 1px, transparent 1px);
   background-size: 36px 36px;
 }
 
-[data-theme="dark"] .bg-surface-grid {
+[data-theme='dark'] .bg-surface-grid {
   background-image:
     linear-gradient(to right, rgba(238, 242, 233, 0.025) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(238, 242, 233, 0.025) 1px, transparent 1px);

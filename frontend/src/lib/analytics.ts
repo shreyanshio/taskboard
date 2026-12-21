@@ -16,10 +16,17 @@ export function taskCompletedDateKey(task: Task): string | null {
 }
 
 export function getRowTotalSeconds(row: StudyHistoryRow): number {
-  if (typeof row.total_secs === 'number' && Number.isFinite(row.total_secs) && row.total_secs >= 0) {
+  if (
+    typeof row.total_secs === 'number' &&
+    Number.isFinite(row.total_secs) &&
+    row.total_secs >= 0
+  ) {
     return row.total_secs;
   }
-  return Object.values(row.subjects || {}).reduce((acc, s) => acc + Math.max(0, Number(s?.secs || 0)), 0);
+  return Object.values(row.subjects || {}).reduce(
+    (acc, s) => acc + Math.max(0, Number(s?.secs || 0)),
+    0,
+  );
 }
 
 /**
@@ -93,7 +100,14 @@ export function aggregateSubjects(
 
   const map = new Map<
     string,
-    { name: string; color: string; todaySecs: number; weekSecs: number; monthSecs: number; allTimeSecs: number }
+    {
+      name: string;
+      color: string;
+      todaySecs: number;
+      weekSecs: number;
+      monthSecs: number;
+      allTimeSecs: number;
+    }
   >();
 
   const ensureEntry = (name: string, color?: string) => {
@@ -188,7 +202,11 @@ export function buildStudySeries(
   });
 }
 
-export function sumStudyWindow(dailyStudyMap: Map<string, number>, startOffset: number, days: number): number {
+export function sumStudyWindow(
+  dailyStudyMap: Map<string, number>,
+  startOffset: number,
+  days: number,
+): number {
   const now = new Date();
   let sum = 0;
   for (let i = startOffset; i < startOffset + days; i++) {
