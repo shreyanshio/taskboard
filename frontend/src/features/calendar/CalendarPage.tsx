@@ -92,21 +92,13 @@ export function CalendarPage() {
           }
           actions={
             <div className="flex items-center gap-2">
-              <IconButton
-                type="button"
-                aria-label="Previous month"
-                onClick={() => shiftMonth(-1)}
-              >
+              <IconButton type="button" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
                 <ChevronLeft className="h-4 w-4" />
               </IconButton>
               <div className="min-w-[146px] text-center font-display text-lg font-semibold">
                 {format(monthCursor, 'MMMM yyyy')}
               </div>
-              <IconButton
-                type="button"
-                aria-label="Next month"
-                onClick={() => shiftMonth(1)}
-              >
+              <IconButton type="button" aria-label="Next month" onClick={() => shiftMonth(1)}>
                 <ChevronRight className="h-4 w-4" />
               </IconButton>
               <Button
@@ -172,7 +164,8 @@ export function CalendarPage() {
                     const dk = toDateKey(day);
                     const dayTasks = tasksByDate.get(dk) ?? [];
                     const doneCount = dayTasks.filter((t) => t.done).length;
-                    const dayPct = dayTasks.length > 0 ? Math.round((doneCount / dayTasks.length) * 100) : 0;
+                    const dayPct =
+                      dayTasks.length > 0 ? Math.round((doneCount / dayTasks.length) * 100) : 0;
                     const isToday = dk === today;
                     const isSelected = dk === selectedDate;
                     return (
@@ -187,14 +180,17 @@ export function CalendarPage() {
                           isToday
                             ? 'border-[var(--primary)] bg-[var(--accent-soft)]'
                             : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)] hover:bg-[var(--elevated-hover)]',
-                          isSelected && 'ring-2 ring-[var(--ink)] ring-offset-1 ring-offset-[var(--surface)]',
+                          isSelected &&
+                            'ring-2 ring-[var(--ink)] ring-offset-1 ring-offset-[var(--surface)]',
                         )}
                       >
                         <div className="flex items-center justify-between gap-1">
                           <span
                             className={cn(
                               'font-mono-tech text-xs font-medium',
-                              isToday ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-secondary)]',
+                              isToday
+                                ? 'font-semibold text-[var(--ink)]'
+                                : 'text-[var(--ink-secondary)]',
                             )}
                           >
                             {format(day, 'd')}
@@ -251,7 +247,8 @@ export function CalendarPage() {
                       {format(parseISO(selectedDate), 'EEEE, MMM d')}
                     </h2>
                     <p className="mt-0.5 font-mono-tech text-[11px] text-[var(--ink-muted)]">
-                      {selectedTasks.length} {selectedTasks.length === 1 ? 'task' : 'tasks'} scheduled
+                      {selectedTasks.length} {selectedTasks.length === 1 ? 'task' : 'tasks'}{' '}
+                      scheduled
                       {selectedTasks.length > 0 ? ` · ${selectedDone} done` : ''}
                     </p>
                   </div>
@@ -290,7 +287,9 @@ export function CalendarPage() {
                             },
                           })
                         }
-                        aria-label={t.done ? `Mark "${t.title}" pending` : `Mark "${t.title}" complete`}
+                        aria-label={
+                          t.done ? `Mark "${t.title}" pending` : `Mark "${t.title}" complete`
+                        }
                       />
                       <div className="min-w-0 flex-1">
                         <p
@@ -307,7 +306,9 @@ export function CalendarPage() {
                           </p>
                         )}
                       </div>
-                      <Badge variant={t.done ? 'carbon' : t.priority === 'high' ? 'voltage' : 'default'}>
+                      <Badge
+                        variant={t.done ? 'carbon' : t.priority === 'high' ? 'voltage' : 'default'}
+                      >
                         {t.done ? 'Done' : t.priority}
                       </Badge>
                     </div>

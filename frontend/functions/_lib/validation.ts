@@ -49,7 +49,16 @@ export const ALLOWED_REST_SELECT_COLUMNS: Record<string, Set<string>> = {
     'updated_at',
   ]),
   quick_notes: new Set(['id', 'user_id', 'content', 'updated_at', 'created_at']),
-  study_history: new Set(['id', 'user_id', 'date', 'subjects', 'total_secs', 'source', 'updated_at', 'created_at']),
+  study_history: new Set([
+    'id',
+    'user_id',
+    'date',
+    'subjects',
+    'total_secs',
+    'source',
+    'updated_at',
+    'created_at',
+  ]),
   leaderboard_view: new Set([
     'id',
     'name',
@@ -142,13 +151,27 @@ export const ALLOWED_LAYOUT_SORTS = new Set([
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const ISO_TIMESTAMP_RE =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
+const ISO_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
 const TIME_OF_DAY_RE = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const SAFE_RESOURCE_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
 const SAFE_COLUMN_RE = /^[a-z_][a-z0-9_]{0,63}$/;
-const CONTROL_CHAR_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+
+function hasDisallowedControlChars(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (
+      (code >= 0 && code <= 8) ||
+      code === 11 ||
+      code === 12 ||
+      (code >= 14 && code <= 31) ||
+      code === 127
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export const MAX_REST_LIMIT = 200;
 export const MAX_REST_BATCH_ITEMS = 50;
@@ -180,7 +203,7 @@ export function requireStrictString(
   if (typeof value !== 'string') {
     throw new HttpError(422, `${label} must be a string`);
   }
-  if (CONTROL_CHAR_RE.test(value)) {
+  if (hasDisallowedControlChars(value)) {
     throw new HttpError(422, `${label} contains invalid control characters`);
   }
   if (options.allowNewlines === false && /[\r\n]/.test(value)) {
@@ -226,11 +249,7 @@ export function validateIsoDate(value: unknown, label = 'date'): string {
     throw new HttpError(422, `${label} year must be between 2000 and 2100`);
   }
   const dt = new Date(Date.UTC(y, m - 1, d));
-  if (
-    dt.getUTCFullYear() !== y ||
-    dt.getUTCMonth() + 1 !== m ||
-    dt.getUTCDate() !== d
-  ) {
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== m || dt.getUTCDate() !== d) {
     throw new HttpError(422, `${label} is not a valid calendar date`);
   }
   return trimmed;
@@ -281,9 +300,7 @@ export function validateUuid(value: unknown, label = 'ID'): string {
     throw new HttpError(422, `${label} must be a valid UUID string`);
   }
   const trimmed = value.trim();
-  if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)
-  ) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)) {
     throw new HttpError(422, `${label} must be a valid UUID`);
   }
   return trimmed.toLowerCase();
@@ -307,7 +324,7 @@ export function sanitizeSafeUrl(
   if (trimmed.length > 1000) {
     throw new HttpError(422, `${fieldName} must be at most 1000 characters`);
   }
-  if (CONTROL_CHAR_RE.test(trimmed)) {
+  if (hasDisallowedControlChars(trimmed)) {
     throw new HttpError(422, `${fieldName} contains invalid characters`);
   }
   let parsed: URL;
@@ -504,7 +521,7 @@ export function restrictedParams(
     if (paramCount > MAX_QUERY_PARAMS) {
       throw new HttpError(400, 'Too many query parameters');
     }
-    if (CONTROL_CHAR_RE.test(key) || CONTROL_CHAR_RE.test(value)) {
+    if (hasDisallowedControlChars(key) || hasDisallowedControlChars(value)) {
       throw new HttpError(400, 'Invalid query parameter characters');
     }
     // Never accept caller-supplied ownership filters
@@ -689,7 +706,8 @@ export function validateTaskCreate(rawBody: unknown): Record<string, unknown> {
 
   const time = validateTimeOfDay(rawBody.time, 'Task time');
   const subtasks = rawBody.subtasks === undefined ? [] : validateSubtasks(rawBody.subtasks);
-  const pinned = rawBody.pinned === undefined ? false : requireStrictBoolean(rawBody.pinned, 'pinned');
+  const pinned =
+    rawBody.pinned === undefined ? false : requireStrictBoolean(rawBody.pinned, 'pinned');
 
   return {
     title,
@@ -777,7 +795,10 @@ export function validateTaskPatch(rawBody: unknown): Record<string, unknown> {
   return patch;
 }
 
-export function validateQuickNotePayload(rawBody: unknown): { content: string; updated_at: string } {
+export function validateQuickNotePayload(rawBody: unknown): {
+  content: string;
+  updated_at: string;
+} {
   if (!isPlainObject(rawBody)) {
     throw new HttpError(422, 'Quick note payload must be a JSON object');
   }

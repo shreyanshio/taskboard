@@ -79,7 +79,7 @@ export function PomodoroCard() {
 
     const id = window.setInterval(syncClock, 250);
     return () => window.clearInterval(id);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pomStatus, pomMode]);
 
   const pomTotalSecs = pomPresetMins * 60;
@@ -104,14 +104,7 @@ export function PomodoroCard() {
 
       <div className="relative my-6 flex items-center justify-center">
         <svg width="148" height="148" viewBox="0 0 140 140" aria-hidden="true">
-          <circle
-            cx="70"
-            cy="70"
-            r={pomRingR}
-            fill="none"
-            stroke="var(--border)"
-            strokeWidth="6"
-          />
+          <circle cx="70" cy="70" r={pomRingR} fill="none" stroke="var(--border)" strokeWidth="6" />
           <motion.circle
             cx="70"
             cy="70"
@@ -131,11 +124,7 @@ export function PomodoroCard() {
             {formatTimerClock(pomLeft)}
           </span>
           <span className="mt-0.5 font-mono-tech text-[10px] text-[var(--ink-muted)] uppercase">
-            {pomStatus === 'running'
-              ? pomMode === 'break'
-                ? 'Resting'
-                : 'Focusing'
-              : pomStatus}
+            {pomStatus === 'running' ? (pomMode === 'break' ? 'Resting' : 'Focusing') : pomStatus}
           </span>
         </div>
       </div>

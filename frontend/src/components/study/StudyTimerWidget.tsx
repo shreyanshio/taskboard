@@ -50,10 +50,7 @@ export function StudyTimerWidget() {
             );
             const liveSecs = getLiveSubjectSeconds(subj);
             return (
-              <div
-                key={subj.id}
-                className="flex items-center justify-between gap-3 px-3.5 py-2.5"
-              >
+              <div key={subj.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span
                     className="h-2 w-2 shrink-0 rounded-full"

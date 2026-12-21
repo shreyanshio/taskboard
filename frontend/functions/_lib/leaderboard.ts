@@ -74,9 +74,7 @@ export async function getLeaderboard(env: Env, dateParam: string | null) {
     }
   }
 
-  const targetDate = dateParam
-    ? validateIsoDate(dateParam, 'date')
-    : todayKey(getAppTimezone(env));
+  const targetDate = dateParam ? validateIsoDate(dateParam, 'date') : todayKey(getAppTimezone(env));
 
   let histRows: Array<{ user_id: string | number; total_secs?: number | null }>;
   try {

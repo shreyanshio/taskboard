@@ -24,19 +24,26 @@ interface TaskEditorDialogProps {
   onSave: (taskId: string, values: EditValues) => Promise<void>;
 }
 
-const VALID_CATEGORIES = ['study', 'work', 'personal', 'health', 'other'] as const;
-const VALID_PRIORITIES = ['low', 'normal', 'high'] as const;
-
 function toCategory(value: string | undefined): EditValues['category'] {
-  return VALID_CATEGORIES.includes(value as EditValues['category'])
-    ? (value as EditValues['category'])
-    : 'study';
+  switch (value) {
+    case 'work':
+    case 'personal':
+    case 'health':
+    case 'other':
+      return value;
+    default:
+      return 'study';
+  }
 }
 
 function toPriority(value: string | undefined): EditValues['priority'] {
-  return VALID_PRIORITIES.includes(value as EditValues['priority'])
-    ? (value as EditValues['priority'])
-    : 'normal';
+  switch (value) {
+    case 'low':
+    case 'high':
+      return value;
+    default:
+      return 'normal';
+  }
 }
 
 export function TaskEditorDialog({ task, onClose, onSave }: TaskEditorDialogProps) {
@@ -72,7 +79,12 @@ export function TaskEditorDialog({ task, onClose, onSave }: TaskEditorDialogProp
   };
 
   return (
-    <Dialog open={Boolean(task)} onClose={onClose} title="Edit task" description="Update details, schedule, or priority.">
+    <Dialog
+      open={Boolean(task)}
+      onClose={onClose}
+      title="Edit task"
+      description="Update details, schedule, or priority."
+    >
       <form onSubmit={form.handleSubmit(submit)} className="space-y-4">
         <FormField
           label="Title"

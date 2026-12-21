@@ -1,15 +1,7 @@
 import * as React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { format, subDays } from 'date-fns';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import {
   BookOpen,
   CalendarDays,
@@ -18,12 +10,9 @@ import {
   Dumbbell,
   Flame,
   GraduationCap,
-  Layers,
   Pin,
-  ShieldCheck,
   Sprout,
   Target,
-  Trash2,
   TrendingUp,
   Trophy,
 } from 'lucide-react';
@@ -43,11 +32,12 @@ import { CategoryBadgeContent } from '@/components/shared/CategoryIcon';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { FormField, Input } from '@/components/ui/Input';
 import { ProgressIndicator } from '@/components/ui/ProgressIndicator';
+import { ProfileSettingsTab } from './ProfileSettingsTab';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Dialog } from '@/components/ui/Dialog';
+import { useLiveSubjects } from '@/hooks/useLiveSubjects';
 import {
   computeLevel,
   computeStreak,
@@ -74,18 +64,15 @@ import { profileService } from '@/services/profile.service';
 import { tasksService } from '@/services/tasks.service';
 import { useAuthStore } from '@/stores/auth.store';
 import { useStudyStore } from '@/stores/study.store';
-import { useThemeStore, type ThemePreference } from '@/stores/theme.store';
+import { useThemeStore } from '@/stores/theme.store';
 
 export function ProfilePage() {
   const qc = useQueryClient();
   const { profile, setProfile } = useAuthStore();
   const { preference, setTheme } = useThemeStore();
 
-  // Static selectors keep 1s timer ticks out of the heavy portfolio page
   const subjects = useStudyStore((s) => s.subjects);
-  const activeTimer = useStudyStore((s) => s.activeTimer);
-  const baseSecsOnStart = useStudyStore((s) => s.baseSecsOnStart);
-  const liveAnchorEpoch = useStudyStore((s) => s.liveAnchorEpoch);
+  const liveSubjects = useLiveSubjects();
 
   const {
     data: tasks = [],
@@ -103,33 +90,20 @@ export function ProfilePage() {
   const [sectionTab, setSectionTab] = React.useState<'portfolio' | 'settings'>('portfolio');
   const [period, setPeriod] = React.useState<AnalyticsPeriod>('7d');
 
-  const [name, setName] = React.useState(profile?.name ?? '');
-  const [statusMessage, setStatusMessage] = React.useState(profile?.status_message ?? '');
-  const [avatarUrl, setAvatarUrl] = React.useState(profile?.avatar_url ?? '');
+  const [profileDraft, setProfileDraft] = React.useState<{
+    name?: string;
+    statusMessage?: string;
+    avatarUrl?: string;
+  }>({});
   const [savingProfile, setSavingProfile] = React.useState(false);
   const [confirmClearTasks, setConfirmClearTasks] = React.useState(false);
 
-  React.useEffect(() => {
-    if (profile) {
-      setName(profile.name ?? '');
-      setStatusMessage(profile.status_message ?? '');
-      setAvatarUrl(profile.avatar_url ?? '');
-    }
-  }, [profile]);
+  const name = profileDraft.name ?? profile?.name ?? '';
+  const statusMessage = profileDraft.statusMessage ?? profile?.status_message ?? '';
+  const avatarUrl = profileDraft.avatarUrl ?? profile?.avatar_url ?? '';
 
   const today = todayDateKey();
   const yesterday = yesterdayDateKey();
-
-  const liveSubjects = React.useMemo(() => {
-    const nowSec = Math.floor(Date.now() / 1000);
-    return subjects.map((s) => ({
-      ...s,
-      liveSecs:
-        activeTimer && String(activeTimer.subject_id) === String(s.id)
-          ? baseSecsOnStart + Math.max(0, nowSec - liveAnchorEpoch)
-          : s.secs,
-    }));
-  }, [subjects, activeTimer, baseSecsOnStart, liveAnchorEpoch]);
 
   const todayStudySecs = React.useMemo(
     () => liveSubjects.reduce((acc, s) => acc + s.liveSecs, 0),
@@ -158,7 +132,10 @@ export function ProfilePage() {
   const yesterdayStudySecs = dailyStudyMap.get(yesterday) ?? 0;
   const dayDeltaPct = computePercentDelta(todayStudySecs, yesterdayStudySecs);
   const weekStudySecs = React.useMemo(() => sumStudyWindow(dailyStudyMap, 0, 7), [dailyStudyMap]);
-  const prevWeekStudySecs = React.useMemo(() => sumStudyWindow(dailyStudyMap, 7, 7), [dailyStudyMap]);
+  const prevWeekStudySecs = React.useMemo(
+    () => sumStudyWindow(dailyStudyMap, 7, 7),
+    [dailyStudyMap],
+  );
   const weekDeltaPct = computePercentDelta(weekStudySecs, prevWeekStudySecs);
   const monthStudySecs = React.useMemo(() => sumStudyWindow(dailyStudyMap, 0, 30), [dailyStudyMap]);
   const bestDay = React.useMemo(() => findBestStudyDay(dailyStudyMap), [dailyStudyMap]);
@@ -180,10 +157,7 @@ export function ProfilePage() {
   );
 
   const todaySubjectsStudied = React.useMemo(
-    () =>
-      liveSubjects
-        .filter((s) => s.liveSecs > 0)
-        .sort((a, b) => b.liveSecs - a.liveSecs),
+    () => liveSubjects.filter((s) => s.liveSecs > 0).sort((a, b) => b.liveSecs - a.liveSecs),
     [liveSubjects],
   );
 
@@ -301,14 +275,54 @@ export function ProfilePage() {
           : 'All Time';
 
   const milestones = [
-    { Icon: Sprout, name: 'First Entry', desc: 'Create your first task', earned: tasks.length >= 1 },
-    { Icon: CheckCircle2, name: 'Steady Pace', desc: 'Complete 5 tasks', earned: taskStats.done >= 5 },
-    { Icon: Flame, name: 'Three-Day Cadence', desc: '3-day completion streak', earned: streak >= 3 },
-    { Icon: Dumbbell, name: 'Weeklong Habit', desc: '7-day completion streak', earned: streak >= 7 },
-    { Icon: BookOpen, name: 'First Hour', desc: 'Log 1 hour of study', earned: lifetimeStudySeconds >= 3600 },
-    { Icon: Pin, name: 'Curator', desc: 'Pin an important task', earned: tasks.some((t) => t.pinned) },
-    { Icon: Trophy, name: 'Fifty Completed', desc: 'Complete 50 tasks', earned: taskStats.done >= 50 },
-    { Icon: GraduationCap, name: 'Ten Hours Logged', desc: 'Log 10 hours of study', earned: lifetimeStudySeconds >= 36000 },
+    {
+      Icon: Sprout,
+      name: 'First Entry',
+      desc: 'Create your first task',
+      earned: tasks.length >= 1,
+    },
+    {
+      Icon: CheckCircle2,
+      name: 'Steady Pace',
+      desc: 'Complete 5 tasks',
+      earned: taskStats.done >= 5,
+    },
+    {
+      Icon: Flame,
+      name: 'Three-Day Cadence',
+      desc: '3-day completion streak',
+      earned: streak >= 3,
+    },
+    {
+      Icon: Dumbbell,
+      name: 'Weeklong Habit',
+      desc: '7-day completion streak',
+      earned: streak >= 7,
+    },
+    {
+      Icon: BookOpen,
+      name: 'First Hour',
+      desc: 'Log 1 hour of study',
+      earned: lifetimeStudySeconds >= 3600,
+    },
+    {
+      Icon: Pin,
+      name: 'Curator',
+      desc: 'Pin an important task',
+      earned: tasks.some((t) => t.pinned),
+    },
+    {
+      Icon: Trophy,
+      name: 'Fifty Completed',
+      desc: 'Complete 50 tasks',
+      earned: taskStats.done >= 50,
+    },
+    {
+      Icon: GraduationCap,
+      name: 'Ten Hours Logged',
+      desc: 'Log 10 hours of study',
+      earned: lifetimeStudySeconds >= 36000,
+    },
   ];
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -326,6 +340,7 @@ export function ProfilePage() {
         avatar_url: trimmedAvatar || undefined,
       });
       setProfile(updated);
+      setProfileDraft({});
       toast.success('Profile updated');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to save profile');
@@ -390,11 +405,11 @@ export function ProfilePage() {
         )}
 
         {/* ═══ PROFILE HERO CARD ═══ */}
-        <Card
-          variant="carbon"
-          className="relative overflow-hidden p-6 sm:p-7"
-        >
-          <div aria-hidden="true" className="bg-carbon-grid pointer-events-none absolute inset-0 opacity-70" />
+        <Card variant="carbon" className="relative overflow-hidden p-6 sm:p-7">
+          <div
+            aria-hidden="true"
+            className="bg-carbon-grid pointer-events-none absolute inset-0 opacity-70"
+          />
 
           <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-center gap-4 sm:gap-5">
@@ -448,15 +463,28 @@ export function ProfilePage() {
 
             <div className="grid grid-cols-3 gap-3 sm:gap-4 lg:shrink-0">
               {[
-                { label: 'Study Hours', value: formatDuration(lifetimeStudySeconds), accent: 'text-[var(--voltage)]' },
-                { label: 'Completed', value: String(taskStats.done), accent: 'text-[var(--panel-ink)]' },
+                {
+                  label: 'Study Hours',
+                  value: formatDuration(lifetimeStudySeconds),
+                  accent: 'text-[var(--voltage)]',
+                },
+                {
+                  label: 'Completed',
+                  value: String(taskStats.done),
+                  accent: 'text-[var(--panel-ink)]',
+                },
                 { label: 'Streak', value: `${streak}d`, accent: 'text-[var(--panel-ink)]' },
               ].map((stat) => (
                 <div
                   key={stat.label}
                   className="rounded-[9px] border border-[var(--panel-border)] bg-[var(--panel-surface)] px-3.5 py-3 text-center sm:min-w-[116px]"
                 >
-                  <div className={cn('font-mono-tech text-lg font-semibold tabular-nums sm:text-xl', stat.accent)}>
+                  <div
+                    className={cn(
+                      'font-mono-tech text-lg font-semibold tabular-nums sm:text-xl',
+                      stat.accent,
+                    )}
+                  >
                     {stat.value}
                   </div>
                   <div className="mt-0.5 font-mono-tech text-[9.5px] tracking-[0.1em] text-[var(--panel-ink-muted)] uppercase">
@@ -534,7 +562,11 @@ export function ProfilePage() {
                   <StatCard
                     label="Streak Record"
                     value={`${streak}d`}
-                    sublabel={longestStreak > 0 ? `Longest recorded: ${longestStreak}d` : 'Complete a task today'}
+                    sublabel={
+                      longestStreak > 0
+                        ? `Longest recorded: ${longestStreak}d`
+                        : 'Complete a task today'
+                    }
                     tone="steel"
                     icon={<Flame className="h-4 w-4" />}
                   />
@@ -561,25 +593,30 @@ export function ProfilePage() {
                           </span>
                           {dayDeltaPct !== null && (
                             <Badge variant={dayDeltaPct >= 0 ? 'voltage' : 'steel'}>
-                              {dayDeltaPct >= 0 ? '+' : ''}{dayDeltaPct}% vs. yesterday
+                              {dayDeltaPct >= 0 ? '+' : ''}
+                              {dayDeltaPct}% vs. yesterday
                             </Badge>
                           )}
                         </div>
                       </div>
                       <span className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-secondary)] px-2.5 py-1 font-mono-tech text-[10px] text-[var(--ink-secondary)]">
-                        {todaySubjectsStudied.length} {todaySubjectsStudied.length === 1 ? 'subject' : 'subjects'}
+                        {todaySubjectsStudied.length}{' '}
+                        {todaySubjectsStudied.length === 1 ? 'subject' : 'subjects'}
                       </span>
                     </div>
 
                     {todaySubjectsStudied.length === 0 ? (
                       <p className="mt-5 text-xs leading-relaxed text-[var(--ink-muted)]">
-                        No study time logged today yet. Start a subject timer in Study Studio to track today&apos;s distribution.
+                        No study time logged today yet. Start a subject timer in Study Studio to
+                        track today&apos;s distribution.
                       </p>
                     ) : (
                       <div className="mt-5 space-y-3">
                         {todaySubjectsStudied.map((s) => {
                           const share =
-                            todayStudySecs > 0 ? Math.round((s.liveSecs / todayStudySecs) * 100) : 0;
+                            todayStudySecs > 0
+                              ? Math.round((s.liveSecs / todayStudySecs) * 100)
+                              : 0;
                           return (
                             <div key={s.id}>
                               <div className="mb-1 flex justify-between text-xs">
@@ -615,7 +652,8 @@ export function ProfilePage() {
                           </span>
                           {weekDeltaPct !== null && (
                             <Badge variant={weekDeltaPct >= 0 ? 'voltage' : 'steel'}>
-                              {weekDeltaPct >= 0 ? '+' : ''}{weekDeltaPct}% WoW
+                              {weekDeltaPct >= 0 ? '+' : ''}
+                              {weekDeltaPct}% WoW
                             </Badge>
                           )}
                         </div>
@@ -639,15 +677,31 @@ export function ProfilePage() {
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={weeklySeries}>
                             <CartesianGrid stroke="var(--grid-line)" vertical={false} />
-                            <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                            <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                            <XAxis
+                              dataKey="label"
+                              stroke="var(--ink-muted)"
+                              fontSize={11}
+                              tickLine={false}
+                              axisLine={false}
+                            />
+                            <YAxis
+                              stroke="var(--ink-muted)"
+                              fontSize={11}
+                              tickLine={false}
+                              axisLine={false}
+                            />
                             <Tooltip
                               contentStyle={EDITORIAL_TOOLTIP_STYLE}
                               labelStyle={EDITORIAL_TOOLTIP_LABEL_STYLE}
                               itemStyle={EDITORIAL_TOOLTIP_ITEM_STYLE}
                               cursor={EDITORIAL_BAR_CURSOR}
                             />
-                            <Bar dataKey="minutes" name="Minutes" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+                            <Bar
+                              dataKey="minutes"
+                              name="Minutes"
+                              fill="var(--chart-1)"
+                              radius={[4, 4, 0, 0]}
+                            />
                           </BarChart>
                         </ResponsiveContainer>
                       </div>
@@ -671,7 +725,8 @@ export function ProfilePage() {
 
                   {subjectShowcase.length === 0 ? (
                     <p className="text-xs text-[var(--ink-muted)]">
-                      No subjects added or recorded yet. Add subjects in Study Studio to build your academic showcase.
+                      No subjects added or recorded yet. Add subjects in Study Studio to build your
+                      academic showcase.
                     </p>
                   ) : (
                     <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -707,15 +762,21 @@ export function ProfilePage() {
                           <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[var(--border-subtle)] pt-2.5 font-mono-tech text-[10px]">
                             <div>
                               <div className="text-[var(--ink-muted)] uppercase">Today</div>
-                              <div className="text-[var(--ink-secondary)]">{formatDuration(subj.todaySecs)}</div>
+                              <div className="text-[var(--ink-secondary)]">
+                                {formatDuration(subj.todaySecs)}
+                              </div>
                             </div>
                             <div>
                               <div className="text-[var(--ink-muted)] uppercase">7 Days</div>
-                              <div className="text-[var(--ink-secondary)]">{formatDuration(subj.weekSecs)}</div>
+                              <div className="text-[var(--ink-secondary)]">
+                                {formatDuration(subj.weekSecs)}
+                              </div>
                             </div>
                             <div>
                               <div className="text-[var(--ink-muted)] uppercase">Total</div>
-                              <div className="text-[var(--ink-secondary)]">{formatDuration(subj.allTimeSecs)}</div>
+                              <div className="text-[var(--ink-secondary)]">
+                                {formatDuration(subj.allTimeSecs)}
+                              </div>
                             </div>
                           </div>
                         </div>
@@ -772,15 +833,32 @@ export function ProfilePage() {
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={taskStats.completionTrend}>
                             <CartesianGrid stroke="var(--grid-line)" vertical={false} />
-                            <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                            <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
+                            <XAxis
+                              dataKey="label"
+                              stroke="var(--ink-muted)"
+                              fontSize={11}
+                              tickLine={false}
+                              axisLine={false}
+                            />
+                            <YAxis
+                              stroke="var(--ink-muted)"
+                              fontSize={11}
+                              tickLine={false}
+                              axisLine={false}
+                              allowDecimals={false}
+                            />
                             <Tooltip
                               contentStyle={EDITORIAL_TOOLTIP_STYLE}
                               labelStyle={EDITORIAL_TOOLTIP_LABEL_STYLE}
                               itemStyle={EDITORIAL_TOOLTIP_ITEM_STYLE}
                               cursor={EDITORIAL_BAR_CURSOR}
                             />
-                            <Bar dataKey="completed" name="Completed" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+                            <Bar
+                              dataKey="completed"
+                              name="Completed"
+                              fill="var(--chart-1)"
+                              radius={[4, 4, 0, 0]}
+                            />
                           </BarChart>
                         </ResponsiveContainer>
                       </div>
@@ -797,7 +875,11 @@ export function ProfilePage() {
                                 {cat.done}/{cat.total} ({cat.pct}%)
                               </span>
                             </div>
-                            <ProgressIndicator value={cat.pct} customColor={cat.color} height="thin" />
+                            <ProgressIndicator
+                              value={cat.pct}
+                              customColor={cat.color}
+                              height="thin"
+                            />
                           </div>
                         ))}
                     </div>
@@ -889,7 +971,8 @@ export function ProfilePage() {
                         Milestones
                       </h3>
                       <p className="text-xs text-[var(--ink-secondary)]">
-                        Unlocked automatically from verified tasks, streaks, and recorded study hours
+                        Unlocked automatically from verified tasks, streaks, and recorded study
+                        hours
                       </p>
                     </div>
                     <Badge variant="voltage">
@@ -920,8 +1003,12 @@ export function ProfilePage() {
                             <Icon className="h-4 w-4" />
                           </div>
                           <div className="min-w-0">
-                            <div className="truncate text-xs font-semibold text-[var(--ink)]">{ach.name}</div>
-                            <div className="truncate text-[11px] text-[var(--ink-secondary)]">{ach.desc}</div>
+                            <div className="truncate text-xs font-semibold text-[var(--ink)]">
+                              {ach.name}
+                            </div>
+                            <div className="truncate text-[11px] text-[var(--ink-secondary)]">
+                              {ach.desc}
+                            </div>
                           </div>
                         </div>
                       );
@@ -932,99 +1019,20 @@ export function ProfilePage() {
             )}
           </div>
         ) : (
-          /* ═══ SETTINGS TAB ═══ */
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Card className="p-6">
-              <div className="mb-4 flex items-center gap-2">
-                <Layers className="h-4 w-4 text-[var(--ink-secondary)]" />
-                <h3 className="font-display text-xl font-semibold">Profile Details</h3>
-              </div>
-              <form onSubmit={handleSaveProfile} className="space-y-4">
-                <FormField label="Display name" htmlFor="prof-name">
-                  <Input
-                    id="prof-name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    maxLength={36}
-                  />
-                </FormField>
-                <FormField label="Focus note / Status" htmlFor="prof-status">
-                  <Input
-                    id="prof-status"
-                    value={statusMessage}
-                    onChange={(e) => setStatusMessage(e.target.value)}
-                    placeholder="e.g. Preparing for finals"
-                    maxLength={80}
-                  />
-                </FormField>
-                <FormField label="Avatar URL (https:// or http://)" htmlFor="prof-avatar">
-                  <Input
-                    id="prof-avatar"
-                    value={avatarUrl}
-                    onChange={(e) => setAvatarUrl(e.target.value)}
-                    placeholder="https://…"
-                  />
-                </FormField>
-                <Button type="submit" className="w-full" loading={savingProfile}>
-                  Save profile
-                </Button>
-              </form>
-            </Card>
-
-            <div className="space-y-6">
-              <Card className="p-6">
-                <h3 className="font-display text-xl font-semibold">Appearance</h3>
-                <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-                  Carbon dark mode, Soft Ivory light mode, or follow your system preference
-                </p>
-                <SegmentedTabs
-                  options={[
-                    { id: 'light', label: 'Light' },
-                    { id: 'dark', label: 'Dark' },
-                    { id: 'system', label: 'System' },
-                  ]}
-                  value={preference}
-                  onChange={(pref) => setTheme(pref as ThemePreference)}
-                  layoutId="profile-theme-pill"
-                  ariaLabel="Theme preference"
-                  className="mt-4 grid w-full grid-cols-3 [&>button]:text-center"
-                />
-              </Card>
-
-              <Card className="p-6">
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-[var(--ink)]" />
-                    <h3 className="font-display text-xl font-semibold">Account &amp; Security</h3>
-                  </div>
-                  <Badge variant="voltage">Google Sign-In</Badge>
-                </div>
-                <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-                  Signed in as{' '}
-                  <strong className="text-[var(--ink)]">{profile?.email || 'your Google account'}</strong>.
-                  Your account uses passwordless Google sign-in.
-                </p>
-
-                <div className="mt-6 border-t border-[var(--border-subtle)] pt-5">
-                  <h4 className="font-mono-tech text-xs font-medium tracking-[0.12em] text-[var(--danger)] uppercase">
-                    Danger Zone
-                  </h4>
-                  <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-                    Permanently delete all tasks in your account. This cannot be undone.
-                  </p>
-                  <Button
-                    type="button"
-                    variant="danger"
-                    size="sm"
-                    className="mt-3"
-                    onClick={() => setConfirmClearTasks(true)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" /> Clear all tasks
-                  </Button>
-                </div>
-              </Card>
-            </div>
-          </div>
+          <ProfileSettingsTab
+            name={name}
+            statusMessage={statusMessage}
+            avatarUrl={avatarUrl}
+            savingProfile={savingProfile}
+            email={profile?.email}
+            themePreference={preference}
+            onNameChange={(next) => setProfileDraft((prev) => ({ ...prev, name: next }))}
+            onStatusChange={(next) => setProfileDraft((prev) => ({ ...prev, statusMessage: next }))}
+            onAvatarChange={(next) => setProfileDraft((prev) => ({ ...prev, avatarUrl: next }))}
+            onThemeChange={setTheme}
+            onSaveProfile={handleSaveProfile}
+            onRequestClearTasks={() => setConfirmClearTasks(true)}
+          />
         )}
       </div>
 

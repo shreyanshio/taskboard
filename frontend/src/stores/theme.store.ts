@@ -29,13 +29,22 @@ function applyThemeToDom(resolved: 'light' | 'dark'): void {
   });
 }
 
+function parseThemePreference(raw: string | null): ThemePreference {
+  return raw === 'dark' || raw === 'system' ? raw : 'light';
+}
+
 export const useThemeStore = create<ThemeState>((set, get) => ({
   preference: 'light',
   resolved: 'light',
 
   initTheme: () => {
-    const saved = (localStorage.getItem(THEME_KEY) as ThemePreference | null) || 'light';
-    const valid: ThemePreference = saved === 'dark' || saved === 'system' ? saved : 'light';
+    let raw: string | null = null;
+    try {
+      raw = localStorage.getItem(THEME_KEY);
+    } catch {
+      raw = null;
+    }
+    const valid = parseThemePreference(raw);
     const resolved = resolveTheme(valid);
     applyThemeToDom(resolved);
     set({ preference: valid, resolved });
@@ -54,7 +63,11 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   },
 
   setTheme: (pref) => {
-    localStorage.setItem(THEME_KEY, pref);
+    try {
+      localStorage.setItem(THEME_KEY, pref);
+    } catch {
+      // ignore storage errors in restricted browsing contexts
+    }
     const resolved = resolveTheme(pref);
     applyThemeToDom(resolved);
     set({ preference: pref, resolved });

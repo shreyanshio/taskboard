@@ -1,0 +1,7 @@
+dist
+dev-dist
+.wrangler
+node_modules
+coverage
+package-lock.json
+public/icons

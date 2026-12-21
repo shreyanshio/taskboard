@@ -71,9 +71,7 @@ export const UpdatesList = React.memo(function UpdatesList({
                 </h3>
                 <div className="flex shrink-0 items-center gap-2">
                   {entry.category && (
-                    <Badge variant={CATEGORY_BADGE_VARIANT[entry.category]}>
-                      {entry.category}
-                    </Badge>
+                    <Badge variant={CATEGORY_BADGE_VARIANT[entry.category]}>{entry.category}</Badge>
                   )}
                   <time
                     dateTime={entry.date}

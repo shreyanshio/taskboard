@@ -3,7 +3,10 @@ import { apiRequest, buildRestQuery } from '@/lib/api';
 
 export const routinesService = {
   list(): Promise<Routine[]> {
-    const qs = buildRestQuery([['select', '*'], ['order', 'order.asc']]);
+    const qs = buildRestQuery([
+      ['select', '*'],
+      ['order', 'order.asc'],
+    ]);
     return apiRequest<Routine[]>(`/api/rest/routines${qs}`);
   },
 
@@ -40,7 +43,11 @@ export const routinesService = {
     return apiRequest<RoutineLog[]>(`/api/rest/routine_logs${qs}`, { signal });
   },
 
-  toggleLog(payload: { routine_id: string | number; date: string; done: boolean }): Promise<RoutineLog[]> {
+  toggleLog(payload: {
+    routine_id: string | number;
+    date: string;
+    done: boolean;
+  }): Promise<RoutineLog[]> {
     return apiRequest<RoutineLog[]>('/api/rest/routine_logs', {
       method: 'POST',
       headers: { 'x-upsert': 'true' },
@@ -48,7 +55,11 @@ export const routinesService = {
     });
   },
 
-  getAnalytics(month: number, year: number, signal?: AbortSignal): Promise<RoutineAnalyticsResponse> {
+  getAnalytics(
+    month: number,
+    year: number,
+    signal?: AbortSignal,
+  ): Promise<RoutineAnalyticsResponse> {
     return apiRequest<RoutineAnalyticsResponse>(
       `/api/routines/analytics?month=${month}&year=${year}`,
       { signal },

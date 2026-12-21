@@ -17,18 +17,9 @@ export function BrandLogoIcon({
   tone = 'auto',
   className,
 }: Pick<BrandMarkProps, 'size' | 'tone' | 'className'>) {
-  const tileBg =
-    tone === 'on-dark'
-      ? '#131B1F'
-      : tone === 'on-light'
-        ? '#111418'
-        : 'var(--carbon)';
+  const tileBg = tone === 'on-dark' ? '#131B1F' : tone === 'on-light' ? '#111418' : 'var(--carbon)';
   const tileBorder =
-    tone === 'on-dark'
-      ? '#2B383D'
-      : tone === 'on-light'
-        ? '#111418'
-        : 'var(--border-strong)';
+    tone === 'on-dark' ? '#2B383D' : tone === 'on-light' ? '#111418' : 'var(--border-strong)';
 
   return (
     <svg

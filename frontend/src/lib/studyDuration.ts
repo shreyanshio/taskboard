@@ -9,8 +9,7 @@ export interface DurationParts {
 }
 
 export type DurationValidationResult =
-  | { ok: true; totalSeconds: number; hours: number; minutes: number }
-  | { ok: false; error: string };
+  { ok: true; totalSeconds: number; hours: number; minutes: number } | { ok: false; error: string };
 
 export function splitSecondsToHoursMinutes(totalSeconds: number): DurationParts {
   const safe = Math.max(0, Math.round(Number(totalSeconds) || 0));

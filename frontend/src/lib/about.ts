@@ -59,5 +59,7 @@ export function normalizeUpdates(entries: readonly AppUpdateEntry[]): AppUpdateE
     });
   }
 
-  return unique.sort((a, b) => parsePublicationTimestamp(b.date) - parsePublicationTimestamp(a.date));
+  return unique.sort(
+    (a, b) => parsePublicationTimestamp(b.date) - parsePublicationTimestamp(a.date),
+  );
 }

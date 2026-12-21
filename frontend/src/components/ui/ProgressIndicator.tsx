@@ -37,7 +37,11 @@ export function ProgressIndicator({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={label}
-      className={cn('w-full overflow-hidden rounded-full bg-[var(--surface-secondary)]', heightCls, className)}
+      className={cn(
+        'w-full overflow-hidden rounded-full bg-[var(--surface-secondary)]',
+        heightCls,
+        className,
+      )}
     >
       <motion.div
         initial={false}

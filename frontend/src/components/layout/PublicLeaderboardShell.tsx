@@ -21,11 +21,7 @@ export function PublicLeaderboardShell({ subtitle = 'Public Standings' }: Public
             <BrandMark tone="auto" size={28} subtitle={subtitle} />
           </Link>
           <div className="flex items-center gap-2">
-            <IconButton
-              type="button"
-              onClick={toggleTheme}
-              aria-label="Toggle color theme"
-            >
+            <IconButton type="button" onClick={toggleTheme} aria-label="Toggle color theme">
               {resolved === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </IconButton>
             <Link to="/auth">

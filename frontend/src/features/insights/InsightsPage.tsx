@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { ProgressIndicator } from '@/components/ui/ProgressIndicator';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { useLiveSubjects } from '@/hooks/useLiveSubjects';
 import { useStudyHistoryQuery, useTasksQuery } from '@/hooks/useTaskBoardData';
 import {
   aggregateSubjects,
@@ -27,7 +28,6 @@ import {
 } from '@/lib/analytics';
 import { formatReadableDate, todayDateKey } from '@/lib/date';
 import { formatDuration } from '@/lib/utils';
-import { useStudyStore } from '@/stores/study.store';
 
 interface InsightObservation {
   id: string;
@@ -50,23 +50,9 @@ export function InsightsPage() {
     refetch: refetchHistory,
   } = useStudyHistoryQuery();
 
-  // Static selectors keep 1s timer ticks out of InsightsPage
-  const subjects = useStudyStore((s) => s.subjects);
-  const activeTimer = useStudyStore((s) => s.activeTimer);
-  const baseSecsOnStart = useStudyStore((s) => s.baseSecsOnStart);
-
   const today = todayDateKey();
 
-  const liveSubjects = React.useMemo(() => {
-    const nowSec = Math.floor(Date.now() / 1000);
-    return subjects.map((s) => ({
-      ...s,
-      liveSecs:
-        activeTimer && String(activeTimer.subject_id) === String(s.id)
-          ? baseSecsOnStart + Math.max(0, nowSec - activeTimer.started_at)
-          : s.secs,
-    }));
-  }, [subjects, activeTimer, baseSecsOnStart]);
+  const liveSubjects = useLiveSubjects();
 
   const todaySecs = React.useMemo(
     () => liveSubjects.reduce((acc, s) => acc + s.liveSecs, 0),
@@ -97,10 +83,7 @@ export function InsightsPage() {
     [history, liveSubjects, today],
   );
   const todaySubjects = React.useMemo(
-    () =>
-      liveSubjects
-        .filter((s) => s.liveSecs > 0)
-        .sort((a, b) => b.liveSecs - a.liveSecs),
+    () => liveSubjects.filter((s) => s.liveSecs > 0).sort((a, b) => b.liveSecs - a.liveSecs),
     [liveSubjects],
   );
 
@@ -266,15 +249,31 @@ export function InsightsPage() {
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={weekChart}>
                         <CartesianGrid stroke="var(--grid-line)" vertical={false} />
-                        <XAxis dataKey="label" stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                        <YAxis stroke="var(--ink-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                        <XAxis
+                          dataKey="label"
+                          stroke="var(--ink-muted)"
+                          fontSize={11}
+                          tickLine={false}
+                          axisLine={false}
+                        />
+                        <YAxis
+                          stroke="var(--ink-muted)"
+                          fontSize={11}
+                          tickLine={false}
+                          axisLine={false}
+                        />
                         <Tooltip
                           contentStyle={EDITORIAL_TOOLTIP_STYLE}
                           labelStyle={EDITORIAL_TOOLTIP_LABEL_STYLE}
                           itemStyle={EDITORIAL_TOOLTIP_ITEM_STYLE}
                           cursor={EDITORIAL_BAR_CURSOR}
                         />
-                        <Bar dataKey="minutes" name="Minutes" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+                        <Bar
+                          dataKey="minutes"
+                          name="Minutes"
+                          fill="var(--chart-1)"
+                          radius={[4, 4, 0, 0]}
+                        />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>

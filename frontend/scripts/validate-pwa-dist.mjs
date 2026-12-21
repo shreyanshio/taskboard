@@ -27,7 +27,9 @@ let manifest;
 try {
   manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 } catch (error) {
-  throw new Error(`Generated manifest is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+  throw new Error(
+    `Generated manifest is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
+  );
 }
 
 assert.equal(manifest.name, 'TASKBOARD', 'Manifest name must be TASKBOARD');
@@ -55,10 +57,11 @@ const requiredIcons = [
   { src: '/icons/icon-maskable-512.png', width: 512, height: 512, purpose: 'maskable' },
 ];
 for (const expected of requiredIcons) {
-  const entry = manifest.icons.find(icon =>
-    icon.src === expected.src &&
-    icon.sizes === `${expected.width}x${expected.height}` &&
-    (icon.purpose || 'any') === expected.purpose,
+  const entry = manifest.icons.find(
+    (icon) =>
+      icon.src === expected.src &&
+      icon.sizes === `${expected.width}x${expected.height}` &&
+      (icon.purpose || 'any') === expected.purpose,
   );
   assert.ok(entry, `Manifest is missing required icon declaration: ${expected.src}`);
   assertPng(expected.src.slice(1), expected.width, expected.height);
@@ -70,22 +73,45 @@ assert.ok(
   indexHtml.includes('rel="manifest"') && indexHtml.includes('manifest.webmanifest'),
   'Built index.html must reference the generated web manifest',
 );
-assert.ok(indexHtml.includes('apple-touch-icon'), 'Built index.html must reference the Apple touch icon');
+assert.ok(
+  indexHtml.includes('apple-touch-icon'),
+  'Built index.html must reference the Apple touch icon',
+);
 
 const offlineHtml = fs.readFileSync(offlinePath, 'utf8');
-assert.ok(offlineHtml.toLowerCase().includes('currently offline'), 'Offline page must explain the offline state');
-assert.ok(offlineHtml.includes('href="/"'), 'Offline page must provide a retry link to the application');
-assert.ok(!offlineHtml.toLowerCase().includes('<script'), 'Offline fallback must not execute inline scripts');
+assert.ok(
+  offlineHtml.toLowerCase().includes('currently offline'),
+  'Offline page must explain the offline state',
+);
+assert.ok(
+  offlineHtml.includes('href="/"'),
+  'Offline page must provide a retry link to the application',
+);
+assert.ok(
+  !offlineHtml.toLowerCase().includes('<script'),
+  'Offline fallback must not execute inline scripts',
+);
 
 const workerCode = fs.readFileSync(workerPath, 'utf8');
 assert.ok(workerCode.length > 1000, 'Generated service worker is unexpectedly small');
-for (const marker of ['offline.html', 'NetworkOnly', '/api/', 'supabase.co', 'authorization', 'cleanupOutdatedCaches']) {
-  assert.ok(workerCode.toLowerCase().includes(marker.toLowerCase()),
-    `Generated service worker is missing expected PWA/security marker: ${marker}`);
+for (const marker of [
+  'offline.html',
+  'NetworkOnly',
+  '/api/',
+  'supabase.co',
+  'authorization',
+  'cleanupOutdatedCaches',
+]) {
+  assert.ok(
+    workerCode.toLowerCase().includes(marker.toLowerCase()),
+    `Generated service worker is missing expected PWA/security marker: ${marker}`,
+  );
 }
 assert.ok(
   workerCode.includes('/offline.html'),
   'Generated service worker must use the explicit offline navigation fallback',
 );
 
-console.log('PWA artifact validation passed: manifest, icons, offline fallback, service worker and network-only security rules.');
+console.log(
+  'PWA artifact validation passed: manifest, icons, offline fallback, service worker and network-only security rules.',
+);
