@@ -35,9 +35,7 @@ import {
   validateTaskCreate,
   validateTaskPatch,
 } from '../functions/_lib/validation';
-import rateLimiterWorker, {
-  type RateLimiterEnv,
-} from '../../workers/rate-limiter/src/index';
+import rateLimiterWorker, { type RateLimiterEnv } from '../../workers/rate-limiter/src/index';
 import { ApiError, parseRetryAfterHeader, shouldRetryApiError } from '../src/lib/api';
 import { sanitizeImageUrl } from '../src/lib/url';
 import { useStudyStore } from '../src/stores/study.store';
@@ -196,9 +194,11 @@ afterEach(() => {
 function installSupabaseFetchMock(
   handler?: (url: URL, init: RequestInit | undefined) => Response | null,
 ) {
-  const recorded: Array<{ url: string; method: string; headers: Headers; body: string | null }> = [];
+  const recorded: Array<{ url: string; method: string; headers: Headers; body: string | null }> =
+    [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    const rawUrl =
+      typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     const url = new URL(rawUrl);
     const headers = new Headers(init?.headers);
     const body = typeof init?.body === 'string' ? init.body : null;
@@ -214,13 +214,21 @@ function installSupabaseFetchMock(
       const auth = headers.get('authorization') || '';
       if (auth === 'Bearer token-user-a') {
         return new Response(
-          JSON.stringify({ id: USER_A.auth_id, email: USER_A.email, user_metadata: { full_name: USER_A.name } }),
+          JSON.stringify({
+            id: USER_A.auth_id,
+            email: USER_A.email,
+            user_metadata: { full_name: USER_A.name },
+          }),
           { status: 200, headers: { 'content-type': 'application/json' } },
         );
       }
       if (auth === 'Bearer token-user-b') {
         return new Response(
-          JSON.stringify({ id: USER_B.auth_id, email: USER_B.email, user_metadata: { full_name: USER_B.name } }),
+          JSON.stringify({
+            id: USER_B.auth_id,
+            email: USER_B.email,
+            user_metadata: { full_name: USER_B.name },
+          }),
           { status: 200, headers: { 'content-type': 'application/json' } },
         );
       }
@@ -239,9 +247,12 @@ function installSupabaseFetchMock(
       if (authFilter === `eq.${USER_B.auth_id}`) {
         return new Response(JSON.stringify([USER_B]), { status: 200 });
       }
-      return new Response(JSON.stringify([{ id: USER_A.id, name: USER_A.name, avatar_url: USER_A.avatar_url }]), {
-        status: 200,
-      });
+      return new Response(
+        JSON.stringify([{ id: USER_A.id, name: USER_A.name, avatar_url: USER_A.avatar_url }]),
+        {
+          status: 200,
+        },
+      );
     }
 
     return new Response(JSON.stringify([]), { status: 200 });
@@ -252,9 +263,15 @@ function installSupabaseFetchMock(
 describe('Rate Limiter Worker', () => {
   it('rejects non-/check routes and non-POST methods', async () => {
     const { env } = createCountingLimiterEnv({});
-    const r404 = await rateLimiterWorker.fetch(new Request('https://internal/other', { method: 'POST' }), env);
+    const r404 = await rateLimiterWorker.fetch(
+      new Request('https://internal/other', { method: 'POST' }),
+      env,
+    );
     assert.equal(r404.status, 404);
-    const r405 = await rateLimiterWorker.fetch(new Request('https://internal/check', { method: 'GET' }), env);
+    const r405 = await rateLimiterWorker.fetch(
+      new Request('https://internal/check', { method: 'GET' }),
+      env,
+    );
     assert.equal(r405.status, 405);
   });
 
@@ -400,7 +417,11 @@ describe('Pages Function Rate Limiting & Abuse Resistance', () => {
 
   it('enforces readiness limit with 429 and Retry-After', async () => {
     installSupabaseFetchMock();
-    const { fetcher } = createMockLimiterFetcher({ ready: 2, preauth_burst: 30, preauth_sustained: 120 });
+    const { fetcher } = createMockLimiterFetcher({
+      ready: 2,
+      preauth_burst: 30,
+      preauth_sustained: 120,
+    });
     const env = makeEnv(fetcher);
 
     for (let i = 0; i < 2; i++) {
@@ -431,7 +452,12 @@ describe('Pages Function Rate Limiting & Abuse Resistance', () => {
       }
       return null;
     });
-    const { fetcher, calls } = createMockLimiterFetcher({ write: 2, preauth_burst: 50, preauth_sustained: 200, auth_verify: 50 });
+    const { fetcher, calls } = createMockLimiterFetcher({
+      write: 2,
+      preauth_burst: 50,
+      preauth_sustained: 200,
+      auth_verify: 50,
+    });
     const env = makeEnv(fetcher);
     const makePost = (pathUrl: string, token: string) =>
       new Request(`https://taskboard-5w6.pages.dev${pathUrl}`, {
@@ -445,7 +471,10 @@ describe('Pages Function Rate Limiting & Abuse Resistance', () => {
       });
 
     assert.equal((await handleApiRequest(makePost('/api/tasks', 'token-user-a'), env)).status, 200);
-    assert.equal((await handleApiRequest(makePost('/api/rest/tasks', 'token-user-a'), env)).status, 200);
+    assert.equal(
+      (await handleApiRequest(makePost('/api/rest/tasks', 'token-user-a'), env)).status,
+      200,
+    );
     // 3rd write by User A across equivalent routes must hit 429
     const userABlocked = await handleApiRequest(makePost('/api/tasks///', 'token-user-a'), env);
     assert.equal(userABlocked.status, 429);
@@ -500,17 +529,24 @@ describe('Authentication & Profile Initialization', () => {
     installSupabaseFetchMock();
     const env = makeEnv(createAllowAllLimiter());
 
-    const noTok = await handleApiRequest(new Request('https://taskboard-5w6.pages.dev/api/me'), env);
+    const noTok = await handleApiRequest(
+      new Request('https://taskboard-5w6.pages.dev/api/me'),
+      env,
+    );
     assert.equal(noTok.status, 401);
 
     const emptyTok = await handleApiRequest(
-      new Request('https://taskboard-5w6.pages.dev/api/me', { headers: { authorization: 'Bearer   ' } }),
+      new Request('https://taskboard-5w6.pages.dev/api/me', {
+        headers: { authorization: 'Bearer   ' },
+      }),
       env,
     );
     assert.equal(emptyTok.status, 401);
 
     const badTok = await handleApiRequest(
-      new Request('https://taskboard-5w6.pages.dev/api/me', { headers: { authorization: 'Bearer invalid-jwt' } }),
+      new Request('https://taskboard-5w6.pages.dev/api/me', {
+        headers: { authorization: 'Bearer invalid-jwt' },
+      }),
       env,
     );
     assert.equal(badTok.status, 401);
@@ -553,9 +589,12 @@ describe('Input Validation, REST Proxy & Body Size Guards', () => {
       duplex: 'half',
     } as RequestInit);
 
-    await assert.rejects(() => parseJsonBody(req), (err: unknown) => {
-      return err instanceof Error && (err as { status?: number }).status === 413;
-    });
+    await assert.rejects(
+      () => parseJsonBody(req),
+      (err: unknown) => {
+        return err instanceof Error && (err as { status?: number }).status === 413;
+      },
+    );
   });
 
   it('rejects non-JSON Content-Type with 415', async () => {
@@ -564,9 +603,12 @@ describe('Input Validation, REST Proxy & Body Size Guards', () => {
       headers: { 'content-type': 'text/plain' },
       body: '{"title":"hi"}',
     });
-    await assert.rejects(() => parseJsonBody(req), (err: unknown) => {
-      return err instanceof Error && (err as { status?: number }).status === 415;
-    });
+    await assert.rejects(
+      () => parseJsonBody(req),
+      (err: unknown) => {
+        return err instanceof Error && (err as { status?: number }).status === 415;
+      },
+    );
   });
 
   it('strictly validates dates, booleans, enums, subtasks, quick notes, routines, and URLs', () => {
@@ -577,15 +619,23 @@ describe('Input Validation, REST Proxy & Body Size Guards', () => {
     // No silent coercion of "false" -> true
     assert.throws(() => validateTaskCreate({ title: 'Test', date: '2026-12-20', pinned: 'false' }));
     assert.throws(() => validateTaskPatch({ done: 'false' }));
-    assert.throws(() => validateTaskCreate({ title: 'Test', date: '2026-12-20', category: 'invalid' }));
-    assert.throws(() => validateTaskCreate({ title: 'Test', date: '2026-12-20', priority: 'urgent' }));
+    assert.throws(() =>
+      validateTaskCreate({ title: 'Test', date: '2026-12-20', category: 'invalid' }),
+    );
+    assert.throws(() =>
+      validateTaskCreate({ title: 'Test', date: '2026-12-20', priority: 'urgent' }),
+    );
     assert.throws(() => validateTaskCreate({ title: 'Test', date: '2026-12-20', time: '25:99' }));
     assert.throws(() => validateSubtasks([{ text: 'ok', done: 'yes' }]));
     assert.throws(() => validateSubtasks([{ text: 'ok', done: true, extra: 1 }]));
-    assert.throws(() => validateSubtasks(Array.from({ length: 51 }, () => ({ text: 'x', done: false }))));
+    assert.throws(() =>
+      validateSubtasks(Array.from({ length: 51 }, () => ({ text: 'x', done: false }))),
+    );
     assert.throws(() => validateQuickNotePayload({ content: 'a'.repeat(20_001) }));
     assert.throws(() => validateRoutineCreate({ name: 'Read', order: 1.5 }));
-    assert.throws(() => validateRoutineLogCreate({ routine_id: 'r1', date: '2026-12-20', done: 1 }));
+    assert.throws(() =>
+      validateRoutineLogCreate({ routine_id: 'r1', date: '2026-12-20', done: 1 }),
+    );
 
     // Server overwrites quick_notes.updated_at
     const note = validateQuickNotePayload({ content: 'hello', updated_at: '2099-01-01T00:00:00Z' });
@@ -595,20 +645,32 @@ describe('Input Validation, REST Proxy & Body Size Guards', () => {
     assert.throws(() => validateProfilePatch({ xp_total: 999999 }));
     assert.throws(() => validateProfilePatch({ layout_sort: 'arbitrary-sql' }));
     assert.throws(() => validateProfilePatch({ name: { bad: true } }));
-    assert.throws(() => sanitizeSafeUrl('http://example.com/a.png', 'avatar_url', { httpsOnly: true }));
-    assert.throws(() => sanitizeSafeUrl('https://user:pass@example.com/a.png', 'avatar_url', { httpsOnly: true }));
+    assert.throws(() =>
+      sanitizeSafeUrl('http://example.com/a.png', 'avatar_url', { httpsOnly: true }),
+    );
+    assert.throws(() =>
+      sanitizeSafeUrl('https://user:pass@example.com/a.png', 'avatar_url', { httpsOnly: true }),
+    );
     assert.throws(() => sanitizeSafeUrl('javascript:alert(1)', 'avatar_url', { httpsOnly: true }));
     assert.equal(
-      sanitizeSafeUrl('https://lh3.googleusercontent.com/pic.png', 'avatar_url', { httpsOnly: true }),
+      sanitizeSafeUrl('https://lh3.googleusercontent.com/pic.png', 'avatar_url', {
+        httpsOnly: true,
+      }),
       'https://lh3.googleusercontent.com/pic.png',
     );
   });
 
   it('rejects caller-supplied user_id, duplicate params, and invalid filters in restrictedParams', () => {
     assert.throws(() => restrictedParams('tasks', new URLSearchParams('user_id=eq.other'), USER_A));
-    assert.throws(() => restrictedParams('tasks', new URLSearchParams('select=id&select=title'), USER_A));
-    assert.throws(() => restrictedParams('tasks', new URLSearchParams('limit=10&limit=20'), USER_A));
-    assert.throws(() => restrictedParams('tasks', new URLSearchParams('category=eq.DROP_TABLE'), USER_A));
+    assert.throws(() =>
+      restrictedParams('tasks', new URLSearchParams('select=id&select=title'), USER_A),
+    );
+    assert.throws(() =>
+      restrictedParams('tasks', new URLSearchParams('limit=10&limit=20'), USER_A),
+    );
+    assert.throws(() =>
+      restrictedParams('tasks', new URLSearchParams('category=eq.DROP_TABLE'), USER_A),
+    );
 
     const ok = restrictedParams(
       'routine_logs',
@@ -654,7 +716,10 @@ describe('Input Validation, REST Proxy & Body Size Guards', () => {
         new Request('https://taskboard-5w6.pages.dev/api/rest/study_history', {
           method,
           headers: authHeaders,
-          body: method === 'DELETE' ? undefined : JSON.stringify({ date: '2026-12-20', total_secs: 999999 }),
+          body:
+            method === 'DELETE'
+              ? undefined
+              : JSON.stringify({ date: '2026-12-20', total_secs: 999999 }),
         }),
         env,
       );
@@ -750,7 +815,9 @@ describe('Study-Time Integrity & SQL Migration Checks', () => {
   it('returns 503 instead of insecure fallback when study RPC migration is missing', async () => {
     installSupabaseFetchMock((url) => {
       if (url.pathname.startsWith('/rest/v1/rpc/')) {
-        return new Response(JSON.stringify({ code: 'PGRST202', message: 'not found' }), { status: 404 });
+        return new Response(JSON.stringify({ code: 'PGRST202', message: 'not found' }), {
+          status: 404,
+        });
       }
       return null;
     });
@@ -834,7 +901,10 @@ describe('Study-Time Integrity & SQL Migration Checks', () => {
       const state = useStudyStore.getState();
       const displayed = state.getLiveSubjectSeconds(state.subjects[0]);
       // Must be ~310s (300 credited + 10 since heartbeat), NOT ~610s!
-      assert.ok(displayed >= 309 && displayed <= 315, `Expected ~310s after reload, got ${displayed}s`);
+      assert.ok(
+        displayed >= 309 && displayed <= 315,
+        `Expected ~310s after reload, got ${displayed}s`,
+      );
 
       // Subsequent heartbeat advances both secs and last_heartbeat_at — still no double count
       useStudyStore.getState().hydrateFromProfile(
@@ -868,7 +938,10 @@ describe('Study-Time Integrity & SQL Migration Checks', () => {
         study_timer: null,
       });
       assert.equal(useStudyStore.getState().activeTimer, null);
-      assert.equal(useStudyStore.getState().getLiveSubjectSeconds(useStudyStore.getState().subjects[0]), 310);
+      assert.equal(
+        useStudyStore.getState().getLiveSubjectSeconds(useStudyStore.getState().subjects[0]),
+        310,
+      );
 
       // Malformed timer missing both timestamps is safely ignored
       useStudyStore.getState().hydrateFromProfile({
@@ -912,12 +985,18 @@ describe('Supabase Secret-Key Header Protection', () => {
       return null;
     });
     const env = makeEnv(createAllowAllLimiter());
-    await assert.rejects(() => sbRpc(env, 'pg_terminate_backend', {}), (err: unknown) => {
-      return (err as { status?: number }).status === 403;
-    });
-    await assert.rejects(() => sbRequest(env, 'GET', 'tasks'), (err: unknown) => {
-      return !(err instanceof Error && err.message.includes(TEST_SERVICE_KEY));
-    });
+    await assert.rejects(
+      () => sbRpc(env, 'pg_terminate_backend', {}),
+      (err: unknown) => {
+        return (err as { status?: number }).status === 403;
+      },
+    );
+    await assert.rejects(
+      () => sbRequest(env, 'GET', 'tasks'),
+      (err: unknown) => {
+        return !(err instanceof Error && err.message.includes(TEST_SERVICE_KEY));
+      },
+    );
   });
 });
 
@@ -942,14 +1021,17 @@ describe('Leaderboard, Readiness & Liveness', () => {
         );
       }
       if (url.pathname === '/rest/v1/study_history_verified') {
-        return new Response(
-          JSON.stringify([{ user_id: USER_A.id, total_secs: 900 }]),
-          { status: 200 },
-        );
+        return new Response(JSON.stringify([{ user_id: USER_A.id, total_secs: 900 }]), {
+          status: 200,
+        });
       }
       return null;
     });
-    const { fetcher } = createMockLimiterFetcher({ leaderboard: 2, preauth_burst: 50, preauth_sustained: 200 });
+    const { fetcher } = createMockLimiterFetcher({
+      leaderboard: 2,
+      preauth_burst: 50,
+      preauth_sustained: 200,
+    });
     const env = makeEnv(fetcher);
 
     // Anonymous all-time leaderboard succeeds WITHOUT hitting /auth/v1/user
@@ -960,7 +1042,10 @@ describe('Leaderboard, Readiness & Liveness', () => {
       env,
     );
     assert.equal(anonAll.status, 200);
-    assert.equal(anonAll.headers.get('cache-control'), 'public, max-age=30, stale-while-revalidate=30');
+    assert.equal(
+      anonAll.headers.get('cache-control'),
+      'public, max-age=30, stale-while-revalidate=30',
+    );
     const rows = (await anonAll.json()) as Array<Record<string, unknown>>;
     assert.equal(rows.length, 1);
     assert.equal('email' in rows[0], false);
@@ -981,7 +1066,10 @@ describe('Leaderboard, Readiness & Liveness', () => {
     assert.ok(histCall.url.includes('date=eq.2026-12-20'));
     assert.ok(histCall.url.includes('total_secs=gt.0'));
     assert.equal(histCall.url.includes('source='), false);
-    assert.equal(recorded.some((r) => r.url.includes('/rest/v1/study_history?')), false);
+    assert.equal(
+      recorded.some((r) => r.url.includes('/rest/v1/study_history?')),
+      false,
+    );
 
     // 3rd anonymous hit hits IP leaderboard rate limit (429)
     const anonLimited = await handleApiRequest(
@@ -1033,7 +1121,10 @@ describe('Leaderboard, Readiness & Liveness', () => {
     assert.doesNotMatch(headersFile, /Content-Security-Policy-Report-Only/);
 
     const workerPkg = JSON.parse(
-      fs.readFileSync(path.resolve(process.cwd(), '..', 'workers', 'rate-limiter', 'package.json'), 'utf8'),
+      fs.readFileSync(
+        path.resolve(process.cwd(), '..', 'workers', 'rate-limiter', 'package.json'),
+        'utf8',
+      ),
     ) as { scripts: Record<string, string> };
     assert.match(workerPkg.scripts.deploy, /wrangler\.js deploy --config wrangler\.jsonc/);
     assert.doesNotMatch(workerPkg.scripts.deploy, /npx\s+wrangler/);
@@ -1077,7 +1168,10 @@ describe('Frontend 429 Handling, URL Sanitizer & Zod v4', () => {
   });
 
   it('sanitizes external image URLs to credential-free https:// only', () => {
-    assert.equal(sanitizeImageUrl('https://lh3.googleusercontent.com/avatar'), 'https://lh3.googleusercontent.com/avatar');
+    assert.equal(
+      sanitizeImageUrl('https://lh3.googleusercontent.com/avatar'),
+      'https://lh3.googleusercontent.com/avatar',
+    );
     assert.equal(sanitizeImageUrl('http://example.com/avatar.png'), null);
     assert.equal(sanitizeImageUrl('javascript:alert(1)'), null);
     assert.equal(sanitizeImageUrl('data:image/svg+xml,<svg/>'), null);
@@ -1092,15 +1186,30 @@ describe('Frontend 429 Handling, URL Sanitizer & Zod v4', () => {
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     });
     assert.equal(
-      taskSchema.safeParse({ title: 'Calculus', category: 'study', priority: 'high', date: '2026-12-20' }).success,
+      taskSchema.safeParse({
+        title: 'Calculus',
+        category: 'study',
+        priority: 'high',
+        date: '2026-12-20',
+      }).success,
       true,
     );
     assert.equal(
-      taskSchema.safeParse({ title: '   ', category: 'study', priority: 'high', date: '2026-12-20' }).success,
+      taskSchema.safeParse({
+        title: '   ',
+        category: 'study',
+        priority: 'high',
+        date: '2026-12-20',
+      }).success,
       false,
     );
     assert.equal(
-      taskSchema.safeParse({ title: 'Calculus', category: 'other', priority: 'urgent', date: '2026-12-20' }).success,
+      taskSchema.safeParse({
+        title: 'Calculus',
+        category: 'other',
+        priority: 'urgent',
+        date: '2026-12-20',
+      }).success,
       false,
     );
   });
@@ -1121,10 +1230,22 @@ describe('PWA Manifest, Service Worker, Security Headers & Native Install Eligib
 
     for (const file of walk(srcRoot)) {
       const content = fs.readFileSync(file, 'utf8');
-      assert.doesNotMatch(content, /addEventListener\s*\(\s*['"]beforeinstallprompt['"]/, `Unexpected beforeinstallprompt listener in ${file}`);
+      assert.doesNotMatch(
+        content,
+        /addEventListener\s*\(\s*['"]beforeinstallprompt['"]/,
+        `Unexpected beforeinstallprompt listener in ${file}`,
+      );
       assert.doesNotMatch(content, /<install\b/i, `Unexpected <install> element in ${file}`);
-      assert.doesNotMatch(content, /\bdeferredPrompt\b/, `Unexpected deferredPrompt state in ${file}`);
-      assert.doesNotMatch(content, /Install TASKBOARD/, `Unexpected custom install UI copy in ${file}`);
+      assert.doesNotMatch(
+        content,
+        /\bdeferredPrompt\b/,
+        `Unexpected deferredPrompt state in ${file}`,
+      );
+      assert.doesNotMatch(
+        content,
+        /Install TASKBOARD/,
+        `Unexpected custom install UI copy in ${file}`,
+      );
     }
   });
 
@@ -1133,10 +1254,16 @@ describe('PWA Manifest, Service Worker, Security Headers & Native Install Eligib
     assert.match(headersFile, /worker-src 'self'/);
     assert.match(headersFile, /manifest-src 'self'/);
     assert.match(headersFile, /script-src 'self'/);
-    assert.match(headersFile, /\/sw\.js[\s\S]*Cache-Control:\s*no-cache, no-store, must-revalidate/i);
+    assert.match(
+      headersFile,
+      /\/sw\.js[\s\S]*Cache-Control:\s*no-cache, no-store, must-revalidate/i,
+    );
     assert.match(headersFile, /\/manifest\.webmanifest[\s\S]*application\/manifest\+json/i);
 
-    const offlineHtml = fs.readFileSync(path.resolve(process.cwd(), 'public', 'offline.html'), 'utf8');
+    const offlineHtml = fs.readFileSync(
+      path.resolve(process.cwd(), 'public', 'offline.html'),
+      'utf8',
+    );
     assert.doesNotMatch(offlineHtml, /<script/i);
     assert.match(offlineHtml, /internet connection/i);
   });
@@ -1146,8 +1273,16 @@ describe('PWA Manifest, Service Worker, Security Headers & Native Install Eligib
     const manifestPath = path.join(distDir, 'manifest.webmanifest');
     const swPath = path.join(distDir, 'sw.js');
 
-    for (const icon of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) {
-      assert.ok(fs.existsSync(path.resolve(process.cwd(), 'public', 'icons', icon)), `Missing public icon ${icon}`);
+    for (const icon of [
+      'icon-192.png',
+      'icon-512.png',
+      'icon-maskable-512.png',
+      'apple-touch-icon.png',
+    ]) {
+      assert.ok(
+        fs.existsSync(path.resolve(process.cwd(), 'public', 'icons', icon)),
+        `Missing public icon ${icon}`,
+      );
     }
 
     if (fs.existsSync(manifestPath)) {
@@ -1312,13 +1447,22 @@ describe('Monthly Habit Tracker & Input Bug Regressions', () => {
       path.resolve(process.cwd(), 'src', 'features', 'habits', 'RoutinesPage.tsx'),
       'utf8',
     );
-    assert.doesNotMatch(routinesSrc, /id="habit-code"/);
-    assert.doesNotMatch(routinesSrc, /habitTag/);
+    const manageDialogSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src', 'features', 'habits', 'ManageHabitDialog.tsx'),
+      'utf8',
+    );
+    const habitRowSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src', 'features', 'habits', 'HabitRow.tsx'),
+      'utf8',
+    );
+    const combinedHabitsSrc = `${routinesSrc}\n${manageDialogSrc}\n${habitRowSrc}`;
+    assert.doesNotMatch(combinedHabitsSrc, /id="habit-code"/);
+    assert.doesNotMatch(combinedHabitsSrc, /habitTag/);
     assert.match(routinesSrc, /id="new-habit-input"/);
-    assert.match(routinesSrc, /id="rename-habit-input"/);
-    assert.match(routinesSrc, /initialFocusRef=\{renameInputRef\}/);
-    assert.doesNotMatch(routinesSrc, /dangerouslySetInnerHTML/);
-    assert.doesNotMatch(routinesSrc, /localStorage/);
+    assert.match(manageDialogSrc, /id="rename-habit-input"/);
+    assert.match(manageDialogSrc, /initialFocusRef=\{renameInputRef\}/);
+    assert.doesNotMatch(combinedHabitsSrc, /dangerouslySetInnerHTML/);
+    assert.doesNotMatch(combinedHabitsSrc, /localStorage/);
 
     const dialogSrc = fs.readFileSync(
       path.resolve(process.cwd(), 'src', 'components', 'ui', 'Dialog.tsx'),
@@ -1479,7 +1623,12 @@ describe('Editable Study Sessions & Duration Validation', () => {
     );
     assert.equal(patchResp.status, 200);
     const updated = (await patchResp.json()) as {
-      session: { actual_seconds: number; original_seconds: number; started_at: string; ended_at: string };
+      session: {
+        actual_seconds: number;
+        original_seconds: number;
+        started_at: string;
+        ended_at: string;
+      };
       profile: { total_study_seconds: number; today_study_seconds: number };
     };
     assert.equal(updated.session.actual_seconds, 2100);
@@ -1576,7 +1725,10 @@ describe('About & Updates Page & Developer Profile Config', () => {
     const profileIdx = appShellSrc.indexOf("to: '/profile', label: 'Profile & Settings'");
     const aboutIdx = appShellSrc.indexOf("to: '/about', label: 'About & Updates'");
     assert.ok(profileIdx > 0, 'Profile & Settings nav item must remain present');
-    assert.ok(aboutIdx > profileIdx, 'About & Updates must appear directly below Profile & Settings');
+    assert.ok(
+      aboutIdx > profileIdx,
+      'About & Updates must appear directly below Profile & Settings',
+    );
 
     const routerSrc = fs.readFileSync(
       path.resolve(process.cwd(), 'src', 'app', 'router.tsx'),
@@ -1618,7 +1770,13 @@ describe('About & Updates Page & Developer Profile Config', () => {
     const normalized = normalizeUpdates([
       { id: 'u-old', title: 'Older', description: 'First', date: '2026-01-10', category: 'Fixes' },
       { id: 'u-bad', title: '   ', description: 'Missing title', date: '2026-12-01' },
-      { id: 'u-new', title: 'Newer', description: 'Latest', date: '2026-12-15', category: 'Features' },
+      {
+        id: 'u-new',
+        title: 'Newer',
+        description: 'Latest',
+        date: '2026-12-15',
+        category: 'Features',
+      },
       { id: 'u-new', title: 'Duplicate', description: 'Should be ignored', date: '2026-12-20' },
       { id: 'u-invalid-date', title: 'Undated', description: 'No valid date', date: 'not-a-date' },
     ]);
@@ -1636,11 +1794,7 @@ describe('Security Audit Hardening Regressions', () => {
     const recorded = installSupabaseFetchMock();
     const env = makeEnv(createAllowAllLimiter());
 
-    for (const badHeader of [
-      `Bearer ${'a'.repeat(4097)}`,
-      'Bearer token with spaces',
-      'Bearer ',
-    ]) {
+    for (const badHeader of [`Bearer ${'a'.repeat(4097)}`, 'Bearer token with spaces', 'Bearer ']) {
       const resp = await handleApiRequest(
         new Request('https://taskboard-5w6.pages.dev/api/me', {
           headers: {
@@ -1700,7 +1854,10 @@ describe('Security Audit Hardening Regressions', () => {
     if (fs.existsSync(sqlPath)) {
       const sql = fs.readFileSync(sqlPath, 'utf8');
       assert.match(sql, /study_history_manual_adjustments/);
-      assert.match(sql, /revoke all on public\.study_history_manual_adjustments from public, anon, authenticated, service_role/i);
+      assert.match(
+        sql,
+        /revoke all on public\.study_history_manual_adjustments from public, anon, authenticated, service_role/i,
+      );
       assert.match(sql, /v_verified_new := least\(p_duration_seconds, v_orig_secs\)/);
       assert.match(sql, /revoke all on function public\.tb_study_update_session_duration/i);
     }
