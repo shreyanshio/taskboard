@@ -6,13 +6,17 @@ on:
     branches: [main]
     paths:
       - 'workers/rate-limiter/**'
-      - 'frontend/package-lock.json'
 
 permissions:
   contents: read
 
+concurrency:
+  group: deploy-rate-limiter-production
+  cancel-in-progress: false
+
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -34,8 +38,19 @@ jobs:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
-            echo "::error::Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID repository secrets."
+          missing=""
+          if [ -z "$CF_TOKEN" ]; then
+            missing="CLOUDFLARE_API_TOKEN"
+          fi
+          if [ -z "$CF_ACCOUNT" ]; then
+            if [ -n "$missing" ]; then
+              missing="$missing, CLOUDFLARE_ACCOUNT_ID"
+            else
+              missing="CLOUDFLARE_ACCOUNT_ID"
+            fi
+          fi
+          if [ -n "$missing" ]; then
+            echo "::error::Missing required GitHub Actions repository secret(s): $missing. Add them under Settings -> Secrets and variables -> Actions -> Repository secrets."
             exit 1
           fi
 
