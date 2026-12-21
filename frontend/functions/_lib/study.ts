@@ -78,10 +78,10 @@ export function sanitizeStudySubjectMetadata(raw: unknown): SubjectMetadata[] {
 
 function unwrapProfileResult(result: unknown): UserProfile {
   const row = Array.isArray(result) ? result[0] : result;
-  if (!row || typeof row !== 'object' || Array.isArray(row)) {
+  if (!isPlainObject(row)) {
     throw new HttpError(502, 'Unexpected response from study tracking service.');
   }
-  return sanitizeProfileResponse(row as Record<string, unknown>);
+  return sanitizeProfileResponse(row);
 }
 
 export async function startStudySession(
@@ -100,9 +100,7 @@ export async function startStudySession(
   const subjectId = validateResourceId(String(rawBody.subject_id), 'subject_id');
 
   // Strictly reject unknown subjects — new subjects must be created via metadata sync first
-  const existingSubject = (profile.study_subjects ?? []).find(
-    (s) => String(s.id) === subjectId,
-  );
+  const existingSubject = (profile.study_subjects ?? []).find((s) => String(s.id) === subjectId);
   if (!existingSubject) {
     throw new HttpError(422, 'Selected study subject does not exist. Add the subject first.');
   }
@@ -211,11 +209,7 @@ export async function syncStudyMetadata(
  * Lists the authenticated user's recorded study sessions (excluding reset rows).
  * Scoped strictly to profile.id so users can only view their own sessions.
  */
-export async function listStudySessions(
-  env: Env,
-  profile: UserProfile,
-  limitParam: string | null,
-) {
+export async function listStudySessions(env: Env, profile: UserProfile, limitParam: string | null) {
   let limit = 50;
   if (limitParam !== null && limitParam.trim() !== '') {
     if (!/^\d{1,3}$/.test(limitParam.trim())) {
@@ -276,24 +270,17 @@ export async function updateStudySessionDuration(
     p_timezone: getAppTimezone(env),
   });
 
-  if (!result || typeof result !== 'object' || Array.isArray(result)) {
+  if (!isPlainObject(result)) {
     throw new HttpError(502, 'Unexpected response from study tracking service.');
   }
 
-  const payload = result as { session?: unknown; profile?: unknown };
-  if (
-    !payload.session ||
-    typeof payload.session !== 'object' ||
-    Array.isArray(payload.session) ||
-    !payload.profile ||
-    typeof payload.profile !== 'object' ||
-    Array.isArray(payload.profile)
-  ) {
+  const { session, profile: rawProfile } = result;
+  if (!isPlainObject(session) || !isPlainObject(rawProfile)) {
     throw new HttpError(502, 'Unexpected response from study tracking service.');
   }
 
   return {
-    session: payload.session as Record<string, unknown>,
-    profile: sanitizeProfileResponse(payload.profile as Record<string, unknown>),
+    session,
+    profile: sanitizeProfileResponse(rawProfile),
   };
 }

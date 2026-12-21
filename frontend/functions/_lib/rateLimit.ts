@@ -63,7 +63,10 @@ export async function hashRateLimitKey(raw: string): Promise<string> {
 }
 
 export function sanitizeLimiterCategory(raw: string): string {
-  const cleaned = raw.toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 32);
+  const cleaned = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '_')
+    .slice(0, 32);
   return cleaned || 'default';
 }
 
@@ -95,10 +98,10 @@ export async function enforceRateLimit(
 
   const category = sanitizeLimiterCategory(options.category ?? 'default');
   const rawWeight = options.weight ?? 1;
-  const weight = Number.isInteger(rawWeight)
-    ? Math.max(1, Math.min(MAX_WEIGHT, rawWeight))
-    : 1;
-  const keyHash = await hashRateLimitKey(`tb-rl-v1:${options.policy}:${category}:${options.identity}`);
+  const weight = Number.isInteger(rawWeight) ? Math.max(1, Math.min(MAX_WEIGHT, rawWeight)) : 1;
+  const keyHash = await hashRateLimitKey(
+    `tb-rl-v1:${options.policy}:${category}:${options.identity}`,
+  );
 
   let resp: Response;
   try {
@@ -131,13 +134,14 @@ export async function enforceRateLimit(
     throw unavailableError();
   }
 
-  const payload = data as Record<string, unknown>;
-  if (typeof payload.allowed !== 'boolean') {
+  const allowed = 'allowed' in data ? data.allowed : undefined;
+  const retryAfterRaw = 'retryAfter' in data ? data.retryAfter : undefined;
+  if (typeof allowed !== 'boolean') {
     throw unavailableError();
   }
 
-  if (!payload.allowed) {
-    const rawRetry = Number(payload.retryAfter);
+  if (!allowed) {
+    const rawRetry = Number(retryAfterRaw);
     const retryAfter =
       Number.isFinite(rawRetry) && rawRetry >= 1 && rawRetry <= 3600
         ? Math.ceil(rawRetry)
