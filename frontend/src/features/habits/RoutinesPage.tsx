@@ -37,14 +37,17 @@ import {
 } from '@/hooks/useTaskBoardData';
 import { todayDateKey } from '@/lib/date';
 import {
+  applyRoutineLogUpdate,
   buildMonthDays,
   deriveHabitInitial,
   formatMonthLabel,
   makeHabitCellKey,
   normalizeHabitName,
   parseYearMonthFromDateKey,
+  rollbackRoutineLogUpdate,
   shiftYearMonth,
 } from '@/lib/habits';
+import { ApiError } from '@/lib/api';
 import { routinesService } from '@/services/routines.service';
 import { cn } from '@/lib/utils';
 import type { Routine, RoutineLog } from '@/types';
@@ -53,19 +56,26 @@ const MIN_YEAR = 2000;
 const MAX_YEAR = 2100;
 const EMPTY_DATE_SET = new Set<string>();
 
-function updateSingleCellInLogs(
-  existing: RoutineLog[] | undefined,
-  routineId: string | number,
-  dateStr: string,
-  nextDone: boolean,
-): RoutineLog[] {
-  const list = existing ?? [];
-  const targetId = String(routineId);
-  const idx = list.findIndex((l) => String(l.routine_id) === targetId && l.date === dateStr);
-  if (idx >= 0) {
-    return list.map((l, i) => (i === idx ? { ...l, done: nextDone } : l));
+function describeHabitSaveError(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.status === 0) {
+      return 'Could not save habit completion due to a network error. Please check your connection and try again.';
+    }
+    if (err.status === 401) {
+      return 'Your session has expired. Please sign in again to save habits.';
+    }
+    if (err.status === 403) {
+      return 'You do not have permission to update this habit.';
+    }
+    if (err.status === 429) {
+      return err.message;
+    }
+    if (err.status === 400 || err.status === 422) {
+      return err.message || 'Could not save habit completion because the request was invalid.';
+    }
+    return err.message || 'Could not save habit completion right now. Please try again.';
   }
-  return [...list, { routine_id: routineId, date: dateStr, done: nextDone }];
+  return err instanceof Error ? err.message : 'Could not update habit completion';
 }
 
 export function RoutinesPage() {
@@ -92,8 +102,9 @@ export function RoutinesPage() {
   const mutatingRef = React.useRef(false);
   const renameInputRef = React.useRef<HTMLInputElement>(null);
 
-  // Per-cell in-flight tracker to avoid duplicate concurrent toggles on the same cell
+  // Per-cell in-flight tracker and sequence counter to prevent duplicate or out-of-order writes
   const pendingCellsRef = React.useRef<Set<string>>(new Set());
+  const cellSeqRef = React.useRef<Map<string, number>>(new Map());
   const [pendingCellCount, setPendingCellCount] = React.useState<number>(0);
   const [pendingCellSnapshot, setPendingCellSnapshot] = React.useState<Set<string>>(
     () => new Set(),
@@ -242,22 +253,32 @@ export function RoutinesPage() {
 
   const handleToggleCell = React.useCallback(
     async (routineId: string | number, dateStr: string, currentDone: boolean) => {
-      const targetYear = year;
-      const targetMonth = month;
+      // Derive target month/year directly from the clicked cell's calendar date
+      // so navigating months mid-interaction can never target the wrong cache key.
+      const { year: targetYear, month: targetMonth } = parseYearMonthFromDateKey(dateStr);
       const cellKey = makeHabitCellKey(targetYear, targetMonth, routineId, dateStr);
       if (pendingCellsRef.current.has(cellKey)) return;
+
+      const seq = (cellSeqRef.current.get(cellKey) ?? 0) + 1;
+      cellSeqRef.current.set(cellKey, seq);
 
       const nextDone = !currentDone;
       const logsKey = queryKeys.routineLogs(targetMonth, targetYear);
 
       pendingCellsRef.current.add(cellKey);
-      setPendingCellCount(pendingCellsRef.current.size);
-      setPendingCellSnapshot(new Set(pendingCellsRef.current));
+      if (isMountedRef.current) {
+        setPendingCellCount(pendingCellsRef.current.size);
+        setPendingCellSnapshot(new Set(pendingCellsRef.current));
+      }
 
       await qc.cancelQueries({ queryKey: logsKey });
-      qc.setQueryData<RoutineLog[]>(logsKey, (old) =>
-        updateSingleCellInLogs(old, routineId, dateStr, nextDone),
-      );
+
+      let previousEntry: RoutineLog | undefined;
+      qc.setQueryData<RoutineLog[]>(logsKey, (old) => {
+        const applied = applyRoutineLogUpdate(old, routineId, dateStr, nextDone);
+        previousEntry = applied.previousEntry;
+        return applied.next;
+      });
 
       try {
         const savedRows = await routinesService.toggleLog({
@@ -265,21 +286,32 @@ export function RoutinesPage() {
           date: dateStr,
           done: nextDone,
         });
+        if (cellSeqRef.current.get(cellKey) !== seq) {
+          return;
+        }
         const saved = Array.isArray(savedRows) ? savedRows[0] : undefined;
-        if (saved && typeof saved.done === 'boolean') {
-          qc.setQueryData<RoutineLog[]>(logsKey, (old) =>
-            updateSingleCellInLogs(old, routineId, dateStr, saved.done),
+        if (
+          saved &&
+          typeof saved.done === 'boolean' &&
+          String(saved.routine_id) === String(routineId) &&
+          saved.date === dateStr
+        ) {
+          qc.setQueryData<RoutineLog[]>(
+            logsKey,
+            (old) => applyRoutineLogUpdate(old, routineId, dateStr, saved.done).next,
           );
         }
         await qc.invalidateQueries({
           queryKey: queryKeys.routineAnalytics(targetMonth, targetYear),
         });
       } catch (err) {
-        // Roll back only this specific cell so concurrent toggles on other cells remain intact
-        qc.setQueryData<RoutineLog[]>(logsKey, (old) =>
-          updateSingleCellInLogs(old, routineId, dateStr, currentDone),
-        );
-        toast.error(err instanceof Error ? err.message : 'Could not update habit completion');
+        if (cellSeqRef.current.get(cellKey) === seq) {
+          // Restore the exact previous entry (removing the optimistic row if it did not exist)
+          qc.setQueryData<RoutineLog[]>(logsKey, (old) =>
+            rollbackRoutineLogUpdate(old, routineId, dateStr, previousEntry),
+          );
+        }
+        toast.error(describeHabitSaveError(err));
       } finally {
         pendingCellsRef.current.delete(cellKey);
         if (isMountedRef.current) {
@@ -288,7 +320,7 @@ export function RoutinesPage() {
         }
       }
     },
-    [month, qc, year],
+    [qc],
   );
 
   const openManageDialog = React.useCallback((routine: Routine) => {
