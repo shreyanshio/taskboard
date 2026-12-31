@@ -126,8 +126,25 @@ export async function sbRequest<T>(
 
   const rawText = await resp.text();
   if (!resp.ok) {
-    console.error(`[supabase] ${method} ${table} failed with HTTP ${resp.status}`);
-    if (resp.status === 409) {
+    // Log only the safe PostgreSQL/PostgREST error code (never body text, SQL, or secrets).
+    let pgCode = '';
+    try {
+      const parsed = JSON.parse(rawText) as { code?: unknown };
+      if (typeof parsed.code === 'string' && /^[A-Z0-9_]{3,16}$/i.test(parsed.code)) {
+        pgCode = parsed.code;
+      }
+    } catch {
+      // ignore non-JSON error body
+    }
+    const codeSuffix = pgCode ? ` code=${pgCode}` : '';
+    console.error(`[supabase] ${method} ${table} failed with HTTP ${resp.status}${codeSuffix}`);
+    if (pgCode === '42P10' || pgCode === '42703' || pgCode === 'PGRST204') {
+      throw new HttpError(
+        503,
+        'Database schema mismatch detected. Please try again after the required migration is applied.',
+      );
+    }
+    if (resp.status === 409 || pgCode === '23505') {
       throw new HttpError(409, 'Conflict with existing database record.');
     }
     if (resp.status >= 400 && resp.status < 500) {

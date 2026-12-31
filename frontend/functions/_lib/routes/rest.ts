@@ -10,6 +10,7 @@ import {
   isPlainObject,
   MAX_REST_BATCH_ITEMS,
   restrictedParams,
+  restrictedPostParams,
   validateProfilePatch,
   validateQuickNotePayload,
   validateResourceId,
@@ -124,24 +125,8 @@ export async function handleRestProxyRoute(
     throw new HttpError(405, `${method} is not allowed on users`);
   }
 
-  const params = restrictedParams(table, url.searchParams, profile);
-
-  if (method === 'GET') {
-    const readPolicy =
-      table === 'study_history' ? 'study_history' : table === 'tasks' ? 'read' : 'rest_read';
-    await enforceRateLimit(env, { policy: readPolicy, identity: userIdKey, category: table });
-    const rows = await sbRequest<unknown>(env, 'GET', table, { params });
-    if (table === 'users' && Array.isArray(rows)) {
-      return jsonResponse(
-        rows
-          .filter((r): r is Record<string, unknown> => isPlainObject(r))
-          .map(sanitizeProfileResponse),
-      );
-    }
-    return jsonResponse(rows);
-  }
-
   if (method === 'POST') {
+    const postBaseParams = restrictedPostParams(table, url.searchParams);
     const raw = await parseJsonBody(request);
     const validatedItems = validateRestBatchPost(table, raw);
     const weight = batchWeight(validatedItems.length);
@@ -169,9 +154,10 @@ export async function handleRestProxyRoute(
       : 'return=representation';
     // PostgREST requires explicit on_conflict for non-PK unique constraints
     // so toggling an existing (user_id, routine_id, date) row updates instead of 409.
+    // Do NOT forward GET/PATCH/DELETE filter params (like user_id=eq.<id>) on POST/UPSERT.
     const postParams: Array<[string, string]> = allowUpsert
-      ? [...params, ['on_conflict', 'user_id,routine_id,date']]
-      : params;
+      ? [...postBaseParams, ['on_conflict', 'user_id,routine_id,date']]
+      : postBaseParams;
 
     const created = await sbRequest<unknown>(env, 'POST', table, {
       params: postParams,
@@ -179,6 +165,23 @@ export async function handleRestProxyRoute(
       body: Array.isArray(raw) ? cleaned : cleaned[0],
     });
     return jsonResponse(created);
+  }
+
+  const params = restrictedParams(table, url.searchParams, profile);
+
+  if (method === 'GET') {
+    const readPolicy =
+      table === 'study_history' ? 'study_history' : table === 'tasks' ? 'read' : 'rest_read';
+    await enforceRateLimit(env, { policy: readPolicy, identity: userIdKey, category: table });
+    const rows = await sbRequest<unknown>(env, 'GET', table, { params });
+    if (table === 'users' && Array.isArray(rows)) {
+      return jsonResponse(
+        rows
+          .filter((r): r is Record<string, unknown> => isPlainObject(r))
+          .map(sanitizeProfileResponse),
+      );
+    }
+    return jsonResponse(rows);
   }
 
   if (method === 'PATCH') {

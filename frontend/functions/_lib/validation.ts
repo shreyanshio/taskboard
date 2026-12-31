@@ -70,7 +70,8 @@ export const ALLOWED_REST_SELECT_COLUMNS: Record<string, Set<string>> = {
     'current_level',
   ]),
   routines: new Set(['id', 'user_id', 'name', 'icon', 'order', 'archived', 'created_at']),
-  routine_logs: new Set(['id', 'user_id', 'routine_id', 'date', 'done', 'created_at']),
+  // public.routine_logs has columns (id, user_id, routine_id, date, done) — no created_at column
+  routine_logs: new Set(['id', 'user_id', 'routine_id', 'date', 'done']),
 };
 
 export const ALLOWED_REST_FILTER_COLUMNS: Record<string, Set<string>> = {
@@ -90,7 +91,7 @@ export const ALLOWED_REST_ORDER_COLUMNS: Record<string, Set<string>> = {
   study_history: new Set(['date', 'total_secs', 'updated_at']),
   leaderboard_view: new Set(['total_study_seconds', 'today_study_seconds', 'xp_total']),
   routines: new Set(['id', 'order', 'created_at']),
-  routine_logs: new Set(['date', 'routine_id', 'created_at']),
+  routine_logs: new Set(['date', 'routine_id']),
 };
 
 export const PROFILE_EDIT_FIELDS = new Set([
@@ -586,6 +587,44 @@ export function restrictedParams(
     sanitized.push(['user_id', `eq.${profile.id}`]);
   } else if (table === 'users') {
     sanitized.push(['id', `eq.${profile.id}`]);
+  }
+
+  return sanitized;
+}
+
+/**
+ * Validates query parameters specifically for PostgREST POST / UPSERT requests.
+ * Only allows safe `select` projection (defaulting to the table's allowlisted columns).
+ * Rejects row filters, ordering, pagination, `user_id`, and client-supplied `on_conflict`
+ * because PostgREST INSERT/UPSERT ownership is enforced strictly via the server-written body.
+ */
+export function restrictedPostParams(
+  table: string,
+  searchParams: URLSearchParams,
+): Array<[string, string]> {
+  const sanitized: Array<[string, string]> = [];
+  let hasSelect = false;
+  let paramCount = 0;
+
+  searchParams.forEach((value, key) => {
+    paramCount++;
+    if (paramCount > MAX_QUERY_PARAMS) {
+      throw new HttpError(400, 'Too many query parameters');
+    }
+    if (hasDisallowedControlChars(key) || hasDisallowedControlChars(value)) {
+      throw new HttpError(400, 'Invalid query parameter characters');
+    }
+    if (key === 'select') {
+      if (hasSelect) throw new HttpError(400, 'Duplicate select parameter');
+      sanitized.push(['select', validateSelectParam(table, value)]);
+      hasSelect = true;
+      return;
+    }
+    throw new HttpError(400, `Query parameter '${key}' is not allowed on POST`);
+  });
+
+  if (!hasSelect) {
+    sanitized.push(['select', [...ALLOWED_REST_SELECT_COLUMNS[table]].join(',')]);
   }
 
   return sanitized;

@@ -127,3 +127,60 @@ export function deriveHabitInitial(name: string): string {
   const match = trimmed.match(/[A-Za-z0-9]/);
   return (match ? match[0] : trimmed.slice(0, 1)).toUpperCase();
 }
+
+export interface RoutineLogEntry {
+  routine_id: string | number;
+  date: string;
+  done: boolean;
+}
+
+/**
+ * Applies an optimistic single-cell update to a month's routine log list and
+ * returns the exact prior entry (if any) so rollbacks never insert phantom rows.
+ */
+export function applyRoutineLogUpdate<T extends RoutineLogEntry>(
+  existing: T[] | undefined,
+  routineId: string | number,
+  dateStr: string,
+  nextDone: boolean,
+): { next: Array<T | RoutineLogEntry>; previousEntry: T | undefined } {
+  const list = existing ?? [];
+  const targetId = String(routineId);
+  const idx = list.findIndex((l) => String(l.routine_id) === targetId && l.date === dateStr);
+  if (idx >= 0) {
+    const previousEntry = list[idx];
+    return {
+      next: list.map((l, i) => (i === idx ? { ...l, done: nextDone } : l)),
+      previousEntry,
+    };
+  }
+  return {
+    next: [...list, { routine_id: routineId, date: dateStr, done: nextDone }],
+    previousEntry: undefined,
+  };
+}
+
+/**
+ * Restores a single cell to its exact previous state: puts `previousEntry` back
+ * if one existed, or removes the optimistic entry if the cell was previously absent.
+ */
+export function rollbackRoutineLogUpdate<T extends RoutineLogEntry>(
+  existing: T[] | undefined,
+  routineId: string | number,
+  dateStr: string,
+  previousEntry: T | undefined,
+): T[] {
+  const list = existing ?? [];
+  const targetId = String(routineId);
+  const idx = list.findIndex((l) => String(l.routine_id) === targetId && l.date === dateStr);
+  if (previousEntry !== undefined) {
+    if (idx >= 0) {
+      return list.map((l, i) => (i === idx ? previousEntry : l));
+    }
+    return [...list, previousEntry];
+  }
+  if (idx >= 0) {
+    return list.filter((_, i) => i !== idx);
+  }
+  return list;
+}

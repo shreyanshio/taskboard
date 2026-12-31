@@ -48,7 +48,8 @@ export const routinesService = {
     date: string;
     done: boolean;
   }): Promise<RoutineLog[]> {
-    return apiRequest<RoutineLog[]>('/api/rest/routine_logs', {
+    const qs = buildRestQuery([['select', 'routine_id,date,done']]);
+    return apiRequest<RoutineLog[]>(`/api/rest/routine_logs${qs}`, {
       method: 'POST',
       headers: { 'x-upsert': 'true' },
       body: JSON.stringify(payload),
