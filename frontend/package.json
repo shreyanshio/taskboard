@@ -41,7 +41,7 @@
     "zustand": "^5.0.5"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261214.1",
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@eslint/js": "^9.39.5",
     "@tailwindcss/vite": "^4.1.7",
     "@types/react": "^19.1.4",
@@ -52,13 +52,13 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.1.7",
     "typescript": "^5.8.3",
-    "typescript-eslint": "^8.76.0",
+    "typescript-eslint": "^8.77.0",
     "vite-plugin-pwa": "2.0.0",
-    "wrangler": "^4.175.0"
+    "wrangler": "^4.177.0"
   },
   "overrides": {
     "glob": "^15.0.20",
